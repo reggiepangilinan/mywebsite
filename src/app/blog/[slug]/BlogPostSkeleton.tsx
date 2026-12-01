@@ -4,7 +4,7 @@ import styles from './blog-post.module.css'
 
 export default function BlogPostSkeleton() {
   return (
-    <div className={styles.main}>
+    <div className={`${styles.main} ${styles.skeletonWrapper}`}>
       <div className="container">
         <div className={styles.blogPostSection}>
           <header className={styles.header}>
