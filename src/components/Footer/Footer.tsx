@@ -7,7 +7,8 @@ export default function Footer() {
       <div className="container">
         <div className={styles.footerContent}>
           <p className={styles.copyright}>
-            © 2025 {new URL(SITE_CONFIG.url).hostname} All rights reserved.
+            © {new Date().getFullYear()} {new URL(SITE_CONFIG.url).hostname}{' '}
+            All rights reserved.
           </p>
           <div className={styles.socialLinks}>
             <a

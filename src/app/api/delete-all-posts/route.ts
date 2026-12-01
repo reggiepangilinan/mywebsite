@@ -2,6 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { deleteAllBlogPosts } from '@/lib/contentful'
 
 export async function POST(request: NextRequest) {
+  if (process.env.ENABLE_DELETE_ALL_POSTS !== 'true') {
+    return NextResponse.json(
+      {
+        success: false,
+        error:
+          'Endpoint is disabled. Set ENABLE_DELETE_ALL_POSTS=true to enable.',
+      },
+      { status: 403 }
+    )
+  }
+
   try {
     const { spaceId, managementToken } = await request.json()
 
