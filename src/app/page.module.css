@@ -161,12 +161,12 @@
 /* Animated gradient for Learn More button text and border in dark mode only */
 [data-theme='dark'] .secondary {
   background: transparent;
-  background: linear-gradient(45deg, #38bdf8, #22d3ee, #0ea5e9, #38bdf8);
+  background: linear-gradient(45deg, #ffffff, #a3a3a3, #e5e5e5, #ffffff);
   background-size: 400% 400%;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  border: 1px solid #38bdf8;
+  border: 1px solid #ffffff;
   position: relative;
   animation:
     borderGradientShift 8s ease-in-out infinite,
@@ -175,16 +175,16 @@
 
 @keyframes borderGradientShift {
   0% {
-    border-color: #38bdf8;
+    border-color: #ffffff;
   }
   33% {
-    border-color: #22d3ee;
+    border-color: #a3a3a3;
   }
   66% {
-    border-color: #0ea5e9;
+    border-color: #e5e5e5;
   }
   100% {
-    border-color: #38bdf8;
+    border-color: #ffffff;
   }
 }
 

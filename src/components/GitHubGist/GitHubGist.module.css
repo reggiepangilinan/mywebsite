@@ -216,30 +216,31 @@
   text-shadow: none !important;
 }
 
-/* Custom Prism.js syntax highlighting — Dark theme (Ocean Blue & Cyan) */
+/* Custom Prism.js syntax highlighting — Dark theme (Minimalist Monochrome) */
 .codeContent :global(.token.comment),
 .codeContent :global(.token.prolog),
 .codeContent :global(.token.doctype),
 .codeContent :global(.token.cdata) {
-  color: #94a3b8;
+  color: #737373;
   font-style: italic;
 }
 
 .codeContent :global(.token.punctuation) {
-  color: #cbd5e1;
+  color: #a3a3a3;
 }
 
 .codeContent :global(.token.property),
 .codeContent :global(.token.tag),
 .codeContent :global(.token.deleted) {
-  color: #f87171;
+  color: #e5e5e5;
 }
 
 .codeContent :global(.token.boolean),
 .codeContent :global(.token.number),
 .codeContent :global(.token.constant),
 .codeContent :global(.token.symbol) {
-  color: #fb923c;
+  color: #d4d4d4;
+  font-weight: 500;
 }
 
 .codeContent :global(.token.selector),
@@ -248,7 +249,7 @@
 .codeContent :global(.token.char),
 .codeContent :global(.token.builtin),
 .codeContent :global(.token.inserted) {
-  color: #4ade80;
+  color: #b8b8b8;
 }
 
 .codeContent :global(.token.operator),
@@ -256,50 +257,53 @@
 .codeContent :global(.token.url),
 .codeContent :global(.language-css .token.string),
 .codeContent :global(.style .token.string) {
-  color: #22d3ee;
+  color: #a3a3a3;
 }
 
 .codeContent :global(.token.atrule),
 .codeContent :global(.token.attr-value),
 .codeContent :global(.token.keyword) {
-  color: #38bdf8;
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .codeContent :global(.token.function),
 .codeContent :global(.token.class-name) {
-  color: #fcd34d;
+  color: #ffffff;
+  font-weight: 500;
 }
 
 .codeContent :global(.token.regex),
 .codeContent :global(.token.important),
 .codeContent :global(.token.variable) {
-  color: #22d3ee;
+  color: #e5e5e5;
 }
 
-/* Light theme overrides (Ocean Blue & Teal — WCAG AA+) */
+/* Light theme overrides (Minimalist Monochrome) */
 [data-theme='light'] .codeContent :global(.token.comment),
 [data-theme='light'] .codeContent :global(.token.prolog),
 [data-theme='light'] .codeContent :global(.token.doctype),
 [data-theme='light'] .codeContent :global(.token.cdata) {
-  color: #64748b;
+  color: #737373;
   font-style: italic;
 }
 
 [data-theme='light'] .codeContent :global(.token.punctuation) {
-  color: #334155;
+  color: #525252;
 }
 
 [data-theme='light'] .codeContent :global(.token.property),
 [data-theme='light'] .codeContent :global(.token.tag),
 [data-theme='light'] .codeContent :global(.token.deleted) {
-  color: #be123c;
+  color: #262626;
 }
 
 [data-theme='light'] .codeContent :global(.token.boolean),
 [data-theme='light'] .codeContent :global(.token.number),
 [data-theme='light'] .codeContent :global(.token.constant),
 [data-theme='light'] .codeContent :global(.token.symbol) {
-  color: #b45309;
+  color: #404040;
+  font-weight: 500;
 }
 
 [data-theme='light'] .codeContent :global(.token.selector),
@@ -308,7 +312,7 @@
 [data-theme='light'] .codeContent :global(.token.char),
 [data-theme='light'] .codeContent :global(.token.builtin),
 [data-theme='light'] .codeContent :global(.token.inserted) {
-  color: #15803d;
+  color: #525252;
 }
 
 [data-theme='light'] .codeContent :global(.token.operator),
@@ -316,49 +320,51 @@
 [data-theme='light'] .codeContent :global(.token.url),
 [data-theme='light'] .codeContent :global(.language-css .token.string),
 [data-theme='light'] .codeContent :global(.style .token.string) {
-  color: #0e7490;
+  color: #525252;
 }
 
 [data-theme='light'] .codeContent :global(.token.atrule),
 [data-theme='light'] .codeContent :global(.token.attr-value),
 [data-theme='light'] .codeContent :global(.token.keyword) {
-  color: #0369a1;
+  color: #0a0a0a;
+  font-weight: 600;
 }
 
 [data-theme='light'] .codeContent :global(.token.function),
 [data-theme='light'] .codeContent :global(.token.class-name) {
-  color: #0f766e;
+  color: #171717;
+  font-weight: 500;
 }
 
 [data-theme='light'] .codeContent :global(.token.regex),
 [data-theme='light'] .codeContent :global(.token.important),
 [data-theme='light'] .codeContent :global(.token.variable) {
-  color: #0e7490;
+  color: #262626;
 }
 
 /* Custom syntax highlighting for our basic highlighter - Dark theme */
 .codeContent :global(.keyword) {
-  color: #38bdf8 !important;
-  font-weight: 500;
+  color: #ffffff !important;
+  font-weight: 600;
   background: none !important;
   text-shadow: none !important;
 }
 
 .codeContent :global(.string) {
-  color: #4ade80 !important;
+  color: #b8b8b8 !important;
   background: none !important;
   text-shadow: none !important;
 }
 
 .codeContent :global(.comment) {
-  color: #94a3b8 !important;
+  color: #737373 !important;
   font-style: italic;
   background: none !important;
   text-shadow: none !important;
 }
 
 .codeContent :global(.literal) {
-  color: #fb923c !important;
+  color: #d4d4d4 !important;
   background: none !important;
   text-shadow: none !important;
 }
@@ -376,56 +382,56 @@
 
 [data-theme='dark'] .codeContent :global(.operator) {
   background: none !important;
-  color: #cbd5e1 !important;
+  color: #a3a3a3 !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.punctuation) {
   background: none !important;
-  color: #cbd5e1 !important;
+  color: #a3a3a3 !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.number) {
   background: none !important;
-  color: #fb923c !important;
+  color: #d4d4d4 !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.function) {
   background: none !important;
-  color: #fcd34d !important;
+  color: #ffffff !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.class-name) {
   background: none !important;
-  color: #fcd34d !important;
+  color: #ffffff !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.keyword) {
-  color: #38bdf8 !important;
-  font-weight: 500;
+  color: #ffffff !important;
+  font-weight: 600;
   background: none !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.string) {
-  color: #4ade80 !important;
+  color: #b8b8b8 !important;
   background: none !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.comment) {
-  color: #94a3b8 !important;
+  color: #737373 !important;
   font-style: italic;
   background: none !important;
   text-shadow: none !important;
 }
 
 [data-theme='dark'] .codeContent :global(.literal) {
-  color: #fb923c !important;
+  color: #d4d4d4 !important;
   background: none !important;
   text-shadow: none !important;
 }
@@ -457,56 +463,56 @@
 
 [data-theme='light'] .codeContent :global(.operator) {
   background: none !important;
-  color: #334155 !important;
+  color: #525252 !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.punctuation) {
   background: none !important;
-  color: #334155 !important;
+  color: #525252 !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.number) {
   background: none !important;
-  color: #b45309 !important;
+  color: #404040 !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.function) {
   background: none !important;
-  color: #0f766e !important;
+  color: #171717 !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.class-name) {
   background: none !important;
-  color: #0f766e !important;
+  color: #171717 !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.keyword) {
-  color: #0369a1 !important;
-  font-weight: 500;
+  color: #0a0a0a !important;
+  font-weight: 600;
   background: none !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.string) {
-  color: #15803d !important;
+  color: #525252 !important;
   background: none !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.comment) {
-  color: #64748b !important;
+  color: #737373 !important;
   font-style: italic;
   background: none !important;
   text-shadow: none !important;
 }
 
 [data-theme='light'] .codeContent :global(.literal) {
-  color: #b45309 !important;
+  color: #404040 !important;
   background: none !important;
   text-shadow: none !important;
 }

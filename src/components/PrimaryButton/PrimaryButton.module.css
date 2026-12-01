@@ -4,7 +4,7 @@
   gap: var(--space-sm);
   padding: var(--space-md) var(--space-xl);
   background: var(--gradient-primary);
-  color: white;
+  color: var(--color-primary-contrast);
   text-decoration: none;
   border-radius: var(--radius-lg);
   font-weight: var(--font-weight-semibold);
@@ -18,9 +18,9 @@
 
 .primaryButton:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(3, 105, 161, 0.35);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
   text-decoration: none;
-  color: white;
+  color: var(--color-primary-contrast);
 }
 
 .primaryButton:focus {
