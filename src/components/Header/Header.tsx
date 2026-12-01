@@ -1,22 +1,24 @@
 'use client'
 import Link from 'next/link'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { SITE_CONFIG } from '@/config/site'
 import styles from './Header.module.css'
 import ThemeToggle from '@/components/ThemeToggle'
 import { normalizePathname } from '@/lib/url-utils'
 
+const emptySubscribe = () => () => {}
+
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
   const pathname = usePathname()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const firstMenuItemRef = useRef<HTMLAnchorElement>(null)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   // Normalize paths to handle trailing slashes consistently
   const normalizePath = (path: string): string => {

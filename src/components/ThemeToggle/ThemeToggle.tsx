@@ -1,21 +1,27 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import styles from './ThemeToggle.module.css'
 
+const emptySubscribe = () => () => {}
+
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark')
-  const [mounted, setMounted] = useState(false)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'dark'
+    return (localStorage.getItem('theme') as 'light' | 'dark') || 'dark'
+  })
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
 
   useEffect(() => {
-    setMounted(true)
-    const savedTheme = (localStorage.getItem('theme') as 'light' | 'dark') || 'dark'
-    setTheme(savedTheme)
-    document.documentElement.setAttribute('data-theme', savedTheme)
-  }, [])
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
 
   const toggleTheme = () => {
     if (!mounted) return
-    
+
     const newTheme = theme === 'light' ? 'dark' : 'light'
     setTheme(newTheme)
     localStorage.setItem('theme', newTheme)
@@ -40,11 +46,11 @@ export default function ThemeToggle() {
       aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
     >
       <div className={styles.toggleTrack}>
-        <div 
+        <div
           className={`${styles.toggleThumb} ${theme === 'dark' ? styles.dark : styles.light}`}
           style={{
             backgroundColor: theme === 'dark' ? '#8b5cf6' : 'var(--color-text)',
-            color: theme === 'dark' ? '#000000' : '#fbbf24'
+            color: theme === 'dark' ? '#000000' : '#fbbf24',
           }}
         >
           {theme === 'light' ? (

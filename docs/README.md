@@ -32,6 +32,8 @@ Feature implementation and best practice guides:
 - [Monitoring & Analytics](./guides/MONITORING_ANALYTICS.md) - Performance monitoring setup
 - [Modern Image Optimization](./guides/MODERN_IMAGE_OPTIMIZATION.md) - Image optimization strategies
 - [Open to Work Mode](./guides/OPEN_TO_WORK_MODE.md) - Open to work feature implementation
+- [GitHub Gist Embedding](./guides/GITHUB_GIST_EMBEDDING.md) - API-based GitHub Gist code block embedding in blog posts
+- [Rendering Strategies Guide](./guides/RENDERING_STRATEGIES_GUIDE.md) - Overview of SSG, SSR, and ISR rendering strategies
 
 ### ⚙️ [Configuration](./configuration/)
 System configuration and optimization documentation:

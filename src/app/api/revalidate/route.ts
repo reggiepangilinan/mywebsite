@@ -49,15 +49,24 @@ function validateSlug(slug: unknown): string | null {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+    const { secret, path, tag, type = 'path', ...restPayload } = body
 
-    // Enhanced logging for debugging webhook issues
+    // Enhanced logging for debugging webhook issues (never log secrets)
     console.log(`[REVALIDATION REQUEST] ${new Date().toISOString()}`)
     console.log(
-      '[REVALIDATION REQUEST] Full payload:',
-      JSON.stringify(body, null, 2)
+      '[REVALIDATION REQUEST] Sanitized payload:',
+      JSON.stringify(
+        {
+          hasSecret: Boolean(secret),
+          path,
+          tag,
+          type,
+          ...restPayload,
+        },
+        null,
+        2
+      )
     )
-
-    const { secret, path, tag, type = 'path' } = body
 
     // Security: Verify the secret token
     const expectedSecret = process.env.REVALIDATION_SECRET
@@ -100,7 +109,7 @@ export async function POST(request: NextRequest) {
 
       for (const tagToRevalidate of tagsToRevalidate) {
         if (tagToRevalidate) {
-          revalidateTag(tagToRevalidate)
+          revalidateTag(tagToRevalidate, 'max')
           results.push(`Revalidated tag: ${tagToRevalidate}`)
         }
       }

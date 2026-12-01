@@ -141,7 +141,7 @@ export const SITE_CONFIG = {
     /** Paths that crawlers are allowed to access */
     allow: ['/'],
     /** Paths that crawlers should not access */
-    disallow: ['/dev-info', '/api'],
+    disallow: ['/dev-info', '/debug', '/api'],
     /** Optional delay between crawler requests (in seconds) */
     crawlDelay: undefined, // Optional crawl delay in seconds
   },
@@ -184,6 +184,10 @@ export const SITE_CONFIG = {
       'build',
       'dist',
       '.git',
+      '.github/',
+      '.agents/',
+      '.env.example',
+      'AGENTS.md',
       'src/config/site.ts', // Allow hardcoded values in the config file itself
       'eslint.config.mjs', // Allow in eslint config
       'scripts/check-hardcoded-values.js', // Allow in scanner script

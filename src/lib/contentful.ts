@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient, Entry, EntrySkeletonType, Asset } from 'contentful'
-import { createClient as createManagementClient } from 'contentful-management'
+import {
+  createClient as createManagementClient,
+  isPublished,
+} from 'contentful-management'
 import { Document } from '@contentful/rich-text-types'
 import { logAppEvent } from './app-logger'
 
@@ -208,17 +211,25 @@ export async function deleteAllBlogPosts(
   try {
     await logAppEvent('Bulk', 'Starting bulk deletion of all blog posts')
 
-    const managementClient = createManagementClient({
-      accessToken: managementToken,
-    })
-
-    const space = await managementClient.getSpace(spaceId)
-    const environment = await space.getEnvironment('master')
+    const managementClient = createManagementClient(
+      {
+        accessToken: managementToken,
+      },
+      {
+        type: 'plain',
+        defaults: {
+          spaceId,
+          environmentId: 'master',
+        },
+      }
+    )
 
     // Get all blog post entries
-    const entries = await environment.getEntries({
-      content_type: 'blogPost',
-      limit: 1000, // Contentful max limit
+    const entries = await managementClient.entry.getMany({
+      query: {
+        content_type: 'blogPost',
+        limit: 1000, // Contentful max limit
+      },
     })
 
     await logAppEvent(
@@ -233,8 +244,8 @@ export async function deleteAllBlogPosts(
     for (const entry of entries.items) {
       try {
         // First unpublish if published
-        if (entry.isPublished()) {
-          await entry.unpublish()
+        if (isPublished(entry)) {
+          await managementClient.entry.unpublish({ entryId: entry.sys.id })
           await logAppEvent(
             'Bulk',
             `Unpublished entry: ${entry.fields.title?.['en-US'] || entry.sys.id}`
@@ -242,7 +253,7 @@ export async function deleteAllBlogPosts(
         }
 
         // Then delete
-        await entry.delete()
+        await managementClient.entry.delete({ entryId: entry.sys.id })
         deletedCount++
         await logAppEvent(
           'Bulk',

@@ -15,8 +15,10 @@ export function useBlogScrollAnimation(priority = false) {
 
     if (isSmallMobile) {
       // On very small screens, just show content immediately
-      setIsVisible(true)
-      return
+      const immediateTimer = setTimeout(() => {
+        setIsVisible(true)
+      }, 0)
+      return () => clearTimeout(immediateTimer)
     }
 
     // Blog-specific settings optimized for content with images
