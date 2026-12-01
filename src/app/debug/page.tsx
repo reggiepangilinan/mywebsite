@@ -45,7 +45,10 @@ export default function DebugPage() {
   }
 
   useEffect(() => {
-    loadLogs()
+    const frameId = requestAnimationFrame(() => {
+      loadLogs()
+    })
+    return () => cancelAnimationFrame(frameId)
   }, [])
 
   return (

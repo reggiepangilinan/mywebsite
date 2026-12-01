@@ -2,13 +2,16 @@
   "name": "mywebsite",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
-    "dev": "NODE_OPTIONS=\"--no-deprecation\" next dev --turbopack",
+    "dev": "NODE_OPTIONS=\"--no-deprecation\" next dev",
     "dev:chrome": "concurrently \"npm run dev\" \"node scripts/open-browser.js\"",
     "build": "NODE_OPTIONS=\"--no-deprecation\" next build",
     "start": "next start",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "type-check": "tsc --noEmit",
     "check:hardcoded": "node scripts/check-hardcoded-values.js",
     "check:site-config": "npm run lint && npm run check:hardcoded",
@@ -21,29 +24,28 @@
     "pre-commit": "lint-staged"
   },
   "dependencies": {
-    "@contentful/rich-text-react-renderer": "^16.0.2",
-    "@contentful/rich-text-types": "^17.0.1",
+    "@contentful/rich-text-react-renderer": "^16.2.2",
+    "@contentful/rich-text-types": "^17.2.7",
     "@types/prismjs": "^1.26.5",
-    "contentful": "^11.7.2",
-    "contentful-management": "^11.53.0",
-    "next": "15.3.3",
+    "contentful": "^11.12.10",
+    "contentful-management": "^12.21.1",
+    "next": "16.4.6",
     "prismjs": "^1.30.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@netlify/plugin-nextjs": "^5.11.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "concurrently": "^9.1.2",
-    "eslint": "^9",
-    "eslint-config-next": "15.3.3",
+    "@netlify/plugin-nextjs": "^5.16.10",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^10.0.7",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
-    "lint-staged": "^16.1.2",
-    "prettier": "^3.5.3",
-    "typescript": "^5"
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [

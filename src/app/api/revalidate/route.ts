@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
 
       for (const tagToRevalidate of tagsToRevalidate) {
         if (tagToRevalidate) {
-          revalidateTag(tagToRevalidate)
+          revalidateTag(tagToRevalidate, 'max')
           results.push(`Revalidated tag: ${tagToRevalidate}`)
         }
       }

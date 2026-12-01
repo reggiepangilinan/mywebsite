@@ -15,8 +15,10 @@ export function useScrollAnimation(threshold = 0.1, rootMargin = '0px') {
 
     if (isSmallMobile) {
       // On very small screens, just show content immediately
-      setIsVisible(true)
-      return
+      const immediateTimer = setTimeout(() => {
+        setIsVisible(true)
+      }, 0)
+      return () => clearTimeout(immediateTimer)
     }
 
     // Check if this is an individual blog post page with images (not blog list)
