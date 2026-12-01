@@ -49,8 +49,10 @@ export default function ThemeToggle() {
         <div
           className={`${styles.toggleThumb} ${theme === 'dark' ? styles.dark : styles.light}`}
           style={{
-            backgroundColor: theme === 'dark' ? '#8b5cf6' : 'var(--color-text)',
-            color: theme === 'dark' ? '#000000' : '#fbbf24',
+            backgroundColor:
+              theme === 'dark' ? 'var(--color-primary)' : 'var(--color-text)',
+            color:
+              theme === 'dark' ? 'var(--color-primary-contrast)' : '#fbbf24',
           }}
         >
           {theme === 'light' ? (

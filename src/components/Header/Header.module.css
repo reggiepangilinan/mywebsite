@@ -212,7 +212,7 @@
     align-items: center;
     position: relative;
   }
-  
+
   .navRight {
     position: fixed;
     top: 68px; /* Start below the header */
@@ -235,9 +235,10 @@
     transform: translateX(100%);
     opacity: 0;
     visibility: hidden;
-    transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
-                opacity 0.3s ease,
-                visibility 0s linear 0.4s;
+    transition:
+      transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+      opacity 0.3s ease,
+      visibility 0s linear 0.4s;
     z-index: 1001;
     overflow-y: auto;
     box-sizing: border-box;
@@ -252,11 +253,12 @@
     transform: translateX(0);
     opacity: 1;
     visibility: visible;
-    transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
-                opacity 0.3s ease,
-                visibility 0s linear;
+    transition:
+      transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+      opacity 0.3s ease,
+      visibility 0s linear;
   }
-  
+
   .navLinks {
     flex-direction: column;
     gap: 0;
@@ -304,7 +306,7 @@
   }
 
   .navLink.active {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    background: var(--gradient-text);
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -349,7 +351,7 @@
 
   .mobileSocialLink:hover {
     background-color: var(--color-bg-secondary);
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    background: var(--gradient-text);
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -380,7 +382,7 @@
   .navRight > .mobileSocialLinks {
     width: 100%;
   }
-  
+
   .navRight .themeToggle {
     margin-top: auto;
     align-self: flex-start;

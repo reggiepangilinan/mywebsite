@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-md) var(--space-xl);
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  background: var(--gradient-primary);
   color: white;
   text-decoration: none;
   border-radius: var(--radius-lg);
@@ -18,7 +18,7 @@
 
 .primaryButton:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 8px 25px rgba(3, 105, 161, 0.35);
   text-decoration: none;
   color: white;
 }

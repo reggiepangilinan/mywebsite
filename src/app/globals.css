@@ -23,18 +23,25 @@ body {
 /* Default to dark theme */
 :root,
 html {
-  /* Dark theme as default */
-  --color-bg: #0a0a0a;
-  --color-bg-secondary: #1a1a1a;
-  --color-text: #ededed;
-  --color-text-secondary: #b0b0b0;
-  --color-text-muted: #888888;
-  --color-border: #333333;
-  --color-primary: #7c3aed;
-  --color-primary-hover: #8b5cf6;
-  --color-card-bg: #1a1a1a;
-  --color-card-shadow: rgba(0, 0, 0, 0.2);
-  --color-card-shadow-hover: rgba(0, 0, 0, 0.3);
+  /* Dark theme as default — Ocean Blue & Cyan (WCAG AA/AAA) */
+  --color-bg: #0b1120;
+  --color-bg-secondary: #111827;
+  --color-bg-tertiary: #1e293b;
+  --color-text: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-border: #263244;
+  --color-border-hover: #38bdf8;
+  --color-primary: #38bdf8;
+  --color-primary-hover: #7dd3fc;
+  --color-primary-light: #7dd3fc;
+  --color-primary-contrast: #0b1120;
+  --color-secondary: #22d3ee;
+  --color-white: #ffffff;
+  --color-focus: #38bdf8;
+  --color-card-bg: #111827;
+  --color-card-shadow: rgba(0, 0, 0, 0.3);
+  --color-card-shadow-hover: rgba(0, 0, 0, 0.45);
 
   /* Typography */
   --font-family:
@@ -103,13 +110,16 @@ html {
   --z-tooltip: 1050;
 
   /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  --gradient-text: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  --gradient-primary: linear-gradient(135deg, #0369a1 0%, #0e7490 100%);
+  --gradient-text: linear-gradient(135deg, #38bdf8 0%, #22d3ee 100%);
 
-  /* Code blocks (dark theme) */
-  --code-bg: #1e293b;
+  /* Code blocks & inline code (dark theme) */
+  --code-bg: #0f172a;
   --code-text: #e2e8f0;
-  --code-border: #374151;
+  --code-border: #334155;
+  --inline-code-bg: #172536;
+  --inline-code-text: #7dd3fc;
+  --inline-code-border: #29405b;
   --text-secondary: #94a3b8;
 
   /* Layout */
@@ -118,24 +128,38 @@ html {
 }
 
 [data-theme='light'] {
-  /* Light theme */
+  /* Light theme — Ocean Blue & Teal (WCAG AA/AAA) */
   --color-bg: #ffffff;
-  --color-bg-secondary: #f8f9fa;
-  --color-text: #333333;
-  --color-text-secondary: #666666;
-  --color-text-muted: #888888;
-  --color-border: #e5e7eb;
-  --color-primary: #667eea;
-  --color-primary-hover: #5a67d8;
+  --color-bg-secondary: #f8fafc;
+  --color-bg-tertiary: #f1f5f9;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-hover: #0284c7;
+  --color-primary: #0369a1;
+  --color-primary-hover: #075985;
+  --color-primary-light: #0284c7;
+  --color-primary-contrast: #ffffff;
+  --color-secondary: #0f766e;
+  --color-white: #ffffff;
+  --color-focus: #0284c7;
   --color-card-bg: #ffffff;
-  --color-card-shadow: rgba(0, 0, 0, 0.05);
-  --color-card-shadow-hover: rgba(0, 0, 0, 0.1);
+  --color-card-shadow: rgba(15, 23, 42, 0.06);
+  --color-card-shadow-hover: rgba(15, 23, 42, 0.12);
 
-  /* Code blocks (light theme) */
-  --code-bg: #f1f5f9;
-  --code-text: #334155;
+  /* Gradients (light theme) */
+  --gradient-primary: linear-gradient(135deg, #0369a1 0%, #0e7490 100%);
+  --gradient-text: linear-gradient(135deg, #0369a1 0%, #0d9488 100%);
+
+  /* Code blocks & inline code (light theme) */
+  --code-bg: #f8fafc;
+  --code-text: #1e293b;
   --code-border: #cbd5e1;
-  --text-secondary: #64748b;
+  --inline-code-bg: #f0f9ff;
+  --inline-code-text: #0c4a6e;
+  --inline-code-border: #bae6fd;
+  --text-secondary: #475569;
 }
 
 * {
