@@ -149,7 +149,7 @@ export default function RootLayout({
           sizes="180x180"
           href="/apple-touch-icon.png"
         />
-        <link rel="mask-icon" href="/favicon.svg" color="#3b82f6" />
+        <link rel="mask-icon" href="/favicon.svg" color="#111111" />
 
         {/* Additional icon sizes for various use cases */}
         <link
@@ -180,14 +180,14 @@ export default function RootLayout({
                   html.style.visibility = 'visible';
                   // Apply critical styles immediately
                   html.style.backgroundColor = theme === 'dark' ? '#0a0a0a' : '#ffffff';
-                  html.style.color = theme === 'dark' ? '#ededed' : '#333333';
+                  html.style.color = theme === 'dark' ? '#fafafa' : '#0a0a0a';
                 } catch (e) {
                   const html = document.documentElement;
                   html.setAttribute('data-theme', 'dark');
                   html.style.colorScheme = 'dark';
                   html.style.visibility = 'visible';
                   html.style.backgroundColor = '#0a0a0a';
-                  html.style.color = '#ededed';
+                  html.style.color = '#fafafa';
                 }
               })();
             `,

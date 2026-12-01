@@ -13,16 +13,16 @@
   text-align: center;
 }
 
-/* Dark theme hero - lighter black background */
+/* Dark theme hero - deep slate background */
 :root .hero,
 [data-theme='dark'] .hero {
-  background: #1a1a1a;
-  color: white;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
-/* Light theme hero - keep the purple gradient */
+/* Light theme hero */
 [data-theme='light'] .hero {
-  background: white;
+  background: var(--color-bg);
   color: var(--color-text);
 }
 
@@ -67,10 +67,12 @@
 }
 
 @keyframes wave {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg);
   }
-  10%, 30% {
+  10%,
+  30% {
     transform: rotate(14deg);
   }
   20% {
@@ -159,28 +161,30 @@
 /* Animated gradient for Learn More button text and border in dark mode only */
 [data-theme='dark'] .secondary {
   background: transparent;
-  background: linear-gradient(45deg, #3b82f6, #8b5cf6, #06b6d4, #3b82f6);
+  background: linear-gradient(45deg, #ffffff, #a3a3a3, #e5e5e5, #ffffff);
   background-size: 400% 400%;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  border: 1px solid #3b82f6;
+  border: 1px solid #ffffff;
   position: relative;
-  animation: borderGradientShift 8s ease-in-out infinite, gradientShift 8s ease-in-out infinite;
+  animation:
+    borderGradientShift 8s ease-in-out infinite,
+    gradientShift 8s ease-in-out infinite;
 }
 
 @keyframes borderGradientShift {
   0% {
-    border-color: #3b82f6;
+    border-color: #ffffff;
   }
   33% {
-    border-color: #8b5cf6;
+    border-color: #a3a3a3;
   }
   66% {
-    border-color: #06b6d4;
+    border-color: #e5e5e5;
   }
   100% {
-    border-color: #3b82f6;
+    border-color: #ffffff;
   }
 }
 
@@ -255,7 +259,7 @@
 
 /* Dark theme features - same as hero background */
 [data-theme='dark'] .features {
-  background: #1a1a1a;
+  background: var(--color-bg);
 }
 
 .featuresHeading {
@@ -275,7 +279,7 @@
 }
 
 .featuresHeading .text {
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  background: var(--gradient-text);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -296,10 +300,14 @@
   text-align: center;
   box-shadow: 0 4px 16px var(--color-card-shadow);
   border: 1px solid var(--color-border);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
   opacity: 0;
   transform: translateY(50px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
 }
 
 .featureVisible {
@@ -310,20 +318,24 @@
 .featureVisible:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px var(--color-card-shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .feature:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px var(--color-card-shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .featureTitle {
   font-family: var(--font-family);
   font-size: 1.5rem;
   font-weight: var(--font-weight-bold);
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  background: var(--gradient-text);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -355,12 +367,12 @@
     display: block;
     text-align: center;
   }
-  
+
   .buttonGroup {
     flex-direction: column;
     align-items: center;
   }
-  
+
   .button {
     width: 200px;
   }
