@@ -65,7 +65,7 @@ export async function generateMetadata({
   const { title, subtitle, excerpt, featuredImage, publishDate, tags, author } =
     fields
 
-  const description = subtitle ? `${subtitle} - ${excerpt}` : excerpt
+  const description = excerpt || subtitle || SITE_CONFIG.blog.description
   const imageUrl = getOgImageUrl(featuredImage)
 
   return generatePageMetadata({

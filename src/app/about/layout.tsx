@@ -1,22 +1,25 @@
 import type { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
+import { getMetadataAssetBaseUrl } from '@/lib/seo'
+
+const assetBaseUrl = getMetadataAssetBaseUrl()
 
 export const metadata: Metadata = {
-  title: `About Me - ${SITE_CONFIG.name}`,
+  title: `About ${SITE_CONFIG.name} — Engineering Leader`,
   description:
-    'Learn about my engineering leadership journey, technical skills, and professional experience across enterprise environments. Specializing in React, Next.js, TypeScript, and Azure.',
+    'Engineering leadership journey, technical skills, and enterprise experience across React, Next.js, TypeScript, and Azure.',
 
   openGraph: {
-    title: `About ${SITE_CONFIG.name} - Engineering Leadership & Fullstack Development`,
+    title: `About ${SITE_CONFIG.name} — Engineering Leader`,
     description:
-      'Seasoned engineering leader delivering performant, scalable, and user-centric digital platforms across enterprise environments. Expert in React, Next.js, TypeScript, and Azure.',
+      'Engineering leader delivering scalable web platforms with React, Next.js, TypeScript, and Azure.',
     url: `${SITE_CONFIG.url}/about`,
     images: [
       {
-        url: `${SITE_CONFIG.url}${SITE_CONFIG.images.ogDefault}`,
+        url: `${assetBaseUrl}${SITE_CONFIG.images.ogDefault}`,
         width: 1200,
         height: 630,
-        alt: `${SITE_CONFIG.name} - About Me`,
+        alt: `About ${SITE_CONFIG.name}`,
         type: 'image/png',
       },
     ],
@@ -24,10 +27,10 @@ export const metadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: `About ${SITE_CONFIG.name} - Engineering Leadership & Fullstack Development`,
+    title: `About ${SITE_CONFIG.name} — Engineering Leader`,
     description:
-      'Seasoned engineering leader delivering performant, scalable, and user-centric digital platforms across enterprise environments.',
-    images: [`${SITE_CONFIG.url}${SITE_CONFIG.images.ogDefault}`],
+      'Engineering leader delivering scalable web platforms with React, Next.js, TypeScript, and Azure.',
+    images: [`${assetBaseUrl}${SITE_CONFIG.images.ogDefault}`],
   },
 
   alternates: {
