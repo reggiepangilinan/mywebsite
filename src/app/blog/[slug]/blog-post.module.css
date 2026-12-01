@@ -10,13 +10,13 @@
 .featuredImageContainer {
   position: relative;
   width: 100%;
+  max-height: 600px;
   margin: var(--space-3xl) 0;
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 30px var(--color-card-shadow);
   background: var(--color-bg-secondary);
-  /* Add loading state and skeleton */
-  min-height: 400px; /* Prevent layout shift */
+  border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,15 +24,10 @@
 
 .featuredImage {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
   object-fit: cover;
   transition: transform 0.3s ease;
-  /* Improved loading experience */
-  opacity: 0;
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
 }
 
 .featuredImage:hover {
@@ -247,59 +242,6 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Enhanced image loading and performance improvements */
-.featuredImageContainer {
-  /* Add loading state and skeleton */
-  min-height: 400px; /* Prevent layout shift */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.featuredImage {
-  /* Improved loading experience */
-  opacity: 0;
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
-}
-
-.featuredImage.loaded {
-  opacity: 1;
-}
-
-/* Loading skeleton for featured image */
-.featuredImageContainer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    90deg,
-    var(--color-bg-secondary) 25%,
-    rgba(255, 255, 255, 0.1) 50%,
-    var(--color-bg-secondary) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 2s infinite;
-  z-index: 1;
-}
-
-.featuredImageContainer:has(.featuredImage.loaded)::before {
-  display: none;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 /* Mobile responsive */
 @media (max-width: 768px) {
   .main {
@@ -409,35 +351,15 @@
   }
 }
 
-/* Blog post specific animation adjustments */
+/* Keep blog post content stable with zero delayed reveal animations */
 .blogPostSection {
-  /* Ensure blog content is always accessible */
   min-height: auto;
 }
 
-/* Blog posts should have very gentle visibility when images are present */
-.blogPostSection:has(img) {
-  /* Browser support for :has() - very subtle and natural appearance */
-  animation: blogContentGentle 0.5s ease-out 1s forwards;
-}
-
-/* Fallback for browsers without :has() support */
 .blogPostSection .content {
-  /* Ensure content area is stable and accessible */
   opacity: 1;
   min-height: 200px;
   contain: layout style;
-}
-
-@keyframes blogContentGentle {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-xs)); /* Very minimal movement */
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* Image error handling and fallbacks */
@@ -544,66 +466,29 @@
   }
 }
 
-/* Progressive content revelation */
-.progressiveContent {
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
-}
-
-.progressiveContent.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Faster image loading improvements - enhanced shimmer effect */
-
-.featuredImageContainer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    90deg,
-    var(--color-bg-secondary) 25%,
-    rgba(255, 255, 255, 0.1) 50%,
-    var(--color-bg-secondary) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  z-index: 1;
-  opacity: 1;
-  transition: opacity 0.3s ease;
-}
-
-.featuredImageContainer:has(.featuredImage.loaded)::before {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Immediate content visibility with progressive enhancement */
+/* Render blog post immediately at opacity: 1 to prevent any hydration/CSS flash */
 .blogPostSection {
-  /* Content should be visible immediately, then enhanced */
   opacity: 1;
-  transform: none;
 }
 
-.immediateContent {
-  /* Text content shows immediately without waiting */
-  opacity: 1;
-  animation: none;
-}
-
-/* Only images get the gentle loading treatment */
-.featuredImageContainer .featuredImage {
+/* Delay skeleton appearance slightly so fast ISR hits never flash a skeleton */
+.skeletonWrapper {
   opacity: 0;
-  transition: opacity 0.3s ease;
+  animation: skeletonReveal 0.18s ease-out 0.15s forwards;
 }
 
-.featuredImageContainer .featuredImage.loaded {
-  opacity: 1;
+@keyframes skeletonReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonWrapper {
+    animation: none;
+    opacity: 1;
+  }
 }

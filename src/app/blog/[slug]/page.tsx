@@ -1,12 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
-import { Suspense } from 'react'
 import { SITE_CONFIG } from '@/config/site'
 import { getBlogPost, getBlogPostForISR } from '@/lib/contentful'
 import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
 import { generatePageMetadata } from '@/lib/seo'
-import AnimatedSection from '@/components/AnimatedSection'
 import RichTextRenderer from '@/components/RichTextRenderer'
 import { blogConfig } from '@/config/blog'
 import { logAppEvent } from '@/lib/app-logger'
@@ -81,7 +79,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     `Individual blog post render started - slug: ${slug}`
   )
 
-  // Use ISR-specific function with fetch and Next.js cache control
+  // Deduplicated via React cache() with generateMetadata()
   const post = await getBlogPostForISR(slug)
 
   if (!post) {
@@ -135,92 +133,53 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { width, height } = getImageDimensions()
 
   return (
-    <main className={styles.main}>
+    <div className={styles.main}>
       <div className="container">
-        <AnimatedSection
-          className={`${styles.blogPostSection} ${styles.immediateContent}`}
-        >
+        <article className={styles.blogPostSection}>
           <header className={styles.header}>
-            <div className={`${styles.progressiveContent} ${styles.visible}`}>
-              <h1 className={styles.title} data-title={title}>
-                {title}
-              </h1>
-            </div>
+            <h1 className={styles.title} data-title={title}>
+              {title}
+            </h1>
 
-            {subtitle && (
-              <div
-                className={`${styles.progressiveContent} ${styles.visible}`}
-                style={{ animationDelay: '0.1s' }}
-              >
-                <p className={styles.subtitle}>{subtitle}</p>
-              </div>
-            )}
+            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
 
-            <div
-              className={`${styles.progressiveContent} ${styles.visible}`}
-              style={{ animationDelay: '0.2s' }}
-            >
-              <div className={styles.meta}>
-                <time dateTime={publishDate} className={styles.date}>
-                  {formatDate(publishDate)}
-                </time>
-                {author && <span className={styles.author}>by {author}</span>}
-              </div>
+            <div className={styles.meta}>
+              <time dateTime={publishDate} className={styles.date}>
+                {formatDate(publishDate)}
+              </time>
+              {author && <span className={styles.author}>by {author}</span>}
             </div>
 
             {tags && tags.length > 0 && (
-              <div
-                className={`${styles.progressiveContent} ${styles.visible}`}
-                style={{ animationDelay: '0.3s' }}
-              >
-                <div className={styles.tags}>
-                  {tags.map((tag: string) => (
-                    <span key={tag} className={styles.tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+              <div className={styles.tags}>
+                {tags.map((tag: string) => (
+                  <span key={tag} className={styles.tag}>
+                    {tag}
+                  </span>
+                ))}
               </div>
             )}
           </header>
 
           {hasFeaturedImage && (
-            <Suspense
-              fallback={
-                <div className={styles.featuredImageContainer}>
-                  <div
-                    className={styles.contentSkeleton}
-                    style={{
-                      width: '100%',
-                      height: `${Math.min(height, 600)}px`, // Use actual image height, capped at 600px
-                      borderRadius: 'var(--radius-xl)',
-                    }}
-                  ></div>
-                </div>
-              }
-            >
-              <BlogPostImage
-                src={imageUrl}
-                alt={imageAlt}
-                width={width}
-                height={height}
-                caption={imageCaption}
-              />
-            </Suspense>
+            <BlogPostImage
+              src={imageUrl}
+              alt={imageAlt}
+              width={width}
+              height={height}
+              caption={imageCaption}
+            />
           )}
 
-          <div
-            className={`${styles.content} ${styles.progressiveContent} ${styles.visible}`}
-            style={{ animationDelay: '0.4s' }}
-          >
+          <div className={styles.content}>
             {typeof resolvedContent === 'string' ? (
               <div dangerouslySetInnerHTML={{ __html: resolvedContent }} />
             ) : (
               <RichTextRenderer content={resolvedContent} />
             )}
           </div>
-        </AnimatedSection>
+        </article>
       </div>
-    </main>
+    </div>
   )
 }

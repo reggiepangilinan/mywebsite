@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { cache } from 'react'
 import { createClient, Entry, EntrySkeletonType, Asset } from 'contentful'
 import {
   createClient as createManagementClient,
@@ -92,96 +93,55 @@ export async function getBlogPosts(
   }
 }
 
-export async function getBlogPost(slug: string): Promise<BlogPost | null> {
-  if (!client) {
-    console.error(
-      'Contentful client not configured - returning null for blog post'
-    )
-    return null
-  }
-
-  try {
-    logAppEvent('Contentful', `Fetching blog post (regular) - slug: ${slug}`)
-
-    const response = await client.getEntries<BlogPostSkeleton>({
-      content_type: 'blogPost',
-      'fields.slug[match]': slug,
-      limit: 1,
-      include: 2, // Include linked assets (featured images)
-    } as any)
-
-    if (response.items.length === 0) {
-      logAppEvent('Contentful', `Blog post not found - slug: ${slug}`)
-      return null
-    }
-
-    logAppEvent(
-      'Contentful',
-      `Blog post fetched successfully - slug: ${slug}, title: ${response.items[0].fields.title}`
-    )
-
-    return response.items[0]
-  } catch (error) {
-    logAppEvent('Error', `Failed to fetch blog post - slug: ${slug}`, error)
-    return null
-  }
-}
-
-// Alternative version that uses fetch with Next.js cache control
-export async function getBlogPostForISR(
-  slug: string
-): Promise<BlogPost | null> {
-  if (!client) {
-    await logAppEvent(
-      'Contentful',
-      'Client not configured - returning null for blog post'
-    )
-    return null
-  }
-
-  try {
-    await logAppEvent(
-      'ISR',
-      `Fetching blog post with ISR using SDK - slug: ${slug}`
-    )
-
-    // Use the Contentful SDK but with Next.js cache control
-    const response = await client.getEntries<BlogPostSkeleton>({
-      content_type: 'blogPost',
-      'fields.slug[match]': slug,
-      limit: 1,
-      include: 2, // Include linked assets (featured images)
-    } as any)
-
-    if (response.items.length === 0) {
+// Deduplicate per-request blog post fetches across generateMetadata() and page render
+const fetchBlogPostBySlug = cache(
+  async (slug: string): Promise<BlogPost | null> => {
+    if (!client) {
       await logAppEvent(
-        'ISR',
-        `Blog post not found via SDK ISR - slug: ${slug}`
+        'Contentful',
+        'Client not configured - returning null for blog post'
       )
       return null
     }
 
-    await logAppEvent(
-      'ISR',
-      `Blog post fetched successfully via SDK ISR - slug: ${slug}, title: ${response.items[0].fields.title}`
-    )
+    try {
+      await logAppEvent('Contentful', `Fetching blog post - slug: ${slug}`)
 
-    return response.items[0]
-  } catch (error) {
-    await logAppEvent(
-      'Error',
-      `Failed to fetch blog post with ISR SDK for slug ${slug}`,
-      {
-        error: error instanceof Error ? error.message : error,
+      const response = await client.getEntries<BlogPostSkeleton>({
+        content_type: 'blogPost',
+        'fields.slug[match]': slug,
+        limit: 1,
+        include: 2, // Include linked assets (featured images)
+      } as any)
+
+      if (response.items.length === 0) {
+        await logAppEvent('Contentful', `Blog post not found - slug: ${slug}`)
+        return null
       }
-    )
-    await logAppEvent(
-      'ISR',
-      `Falling back to regular getBlogPost - slug: ${slug}`
-    )
-    // Fallback to regular client
-    return getBlogPost(slug)
+
+      await logAppEvent(
+        'Contentful',
+        `Blog post fetched successfully - slug: ${slug}, title: ${response.items[0].fields.title}`
+      )
+
+      return response.items[0]
+    } catch (error) {
+      await logAppEvent('Error', `Failed to fetch blog post - slug: ${slug}`, {
+        error: error instanceof Error ? error.message : error,
+      })
+      return null
+    }
   }
+)
+
+export async function getBlogPost(slug: string): Promise<BlogPost | null> {
+  return fetchBlogPostBySlug(slug)
+}
+
+export async function getBlogPostForISR(
+  slug: string
+): Promise<BlogPost | null> {
+  return fetchBlogPostBySlug(slug)
 }
 
 export async function getAllBlogSlugs(): Promise<string[]> {
