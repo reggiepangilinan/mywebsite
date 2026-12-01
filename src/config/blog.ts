@@ -10,7 +10,7 @@ export const blogConfig = {
   // Maximum length for blog post excerpts
   excerptMaxLength: 250,
 
-  // Date formatting options
+  // Date formatting options (full date + time for detail/legacy views)
   dateFormat: {
     year: 'numeric' as const,
     month: 'long' as const,
@@ -18,5 +18,12 @@ export const blogConfig = {
     hour: 'numeric' as const,
     minute: '2-digit' as const,
     hour12: true as const,
+  },
+
+  // Clean editorial date formatting for blog listing pages (no timestamp)
+  listDateFormat: {
+    year: 'numeric' as const,
+    month: 'long' as const,
+    day: 'numeric' as const,
   },
 }

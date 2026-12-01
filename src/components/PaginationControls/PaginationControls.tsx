@@ -15,7 +15,9 @@ export default function PaginationControls({
   totalPages,
   basePath = '/blog',
 }: PaginationControlsProps) {
-  // Always show pagination, even for single page
+  if (totalPages <= 1) {
+    return null
+  }
 
   const getPageUrl = (page: number) => {
     if (page === 1) {

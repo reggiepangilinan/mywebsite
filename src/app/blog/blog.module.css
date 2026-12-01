@@ -1,22 +1,65 @@
-.main {
+.page {
   padding: var(--space-5xl) 0;
 }
 
-.title {
-  font-size: var(--font-size-4xl);
-  font-weight: var(--font-weight-bold);
-  margin-bottom: var(--space-xs);
-  margin-top: 0;
-  text-align: left;
-  color: var(--color-primary);
-  position: relative;
+.content {
+  max-width: 960px;
+  margin: 0;
 }
 
-.title::before {
-  content: 'Blog Posts';
-  position: absolute;
-  top: 0;
-  left: 0;
+/* ==========================================================================
+   Page Masthead
+   ========================================================================== */
+
+.pageHeader {
+  padding-bottom: var(--space-3xl);
+  margin-bottom: var(--space-4xl);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.eyebrowRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.eyebrowDot {
+  color: var(--color-text-muted);
+  opacity: 0.55;
+  font-size: var(--font-size-xs);
+  user-select: none;
+}
+
+.postCount {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.title {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-align: left;
   background: var(--gradient-text);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -24,259 +67,56 @@
 }
 
 .pageIndicator {
-  display: inline-block;
-  margin-left: var(--space-xs);
-  padding: 2px var(--space-xs);
-  background: var(--color-primary);
-  color: white;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  border-radius: var(--space-xs);
-  vertical-align: middle;
-  position: relative;
-  z-index: 1;
-}
-
-.content {
-  max-width: 1000px;
-  margin: 0;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-full);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 
 .intro {
-  font-size: var(--font-size-xl);
-  line-height: 1.6;
-  margin-top: 0;
-  margin-bottom: var(--space-5xl);
+  font-size: var(--font-size-lg);
+  line-height: 1.65;
+  margin: var(--space-lg) 0 0 0;
+  max-width: 60ch;
   text-align: left;
   color: var(--color-text-secondary);
 }
 
-.postsSection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4xl);
-}
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
 
-.postItem {
-  display: block;
-  width: 100%;
-}
-
-.postImage {
-  width: 100%;
-  height: 300px;
-  overflow: hidden;
-  border-radius: 12px;
-  margin-bottom: 24px;
-}
-
-.postImageLink {
-  display: block;
-  width: 100%;
-  height: 100%;
-  text-decoration: none;
-  border: none;
-  outline: none;
-}
-
-.image {
-  object-fit: cover;
-  width: 100%;
-  height: 100%;
-  transition: transform 0.3s ease;
-}
-
-.postImageLink:hover .image {
-  transform: scale(1.02);
-}
-
-.titleLink {
-  display: inline-block;
-  text-decoration: none;
-  color: inherit;
-  border: none;
-  outline: none;
-}
-
-.titleLink:hover,
-.titleLink:focus,
-.titleLink:active,
-.titleLink:visited {
-  text-decoration: none;
-  border: none;
-  outline: none;
-}
-
-.postTitle {
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1.3;
-  margin: 0 0 5px 0;
-  color: var(--color-text);
-  transition: color 0.2s ease;
-}
-
-.titleLink:hover .postTitle {
-  color: var(--color-primary);
-}
-
-.postSubtitle {
-  font-size: 1.125rem;
-  color: var(--color-text-secondary);
-  font-style: italic;
-  line-height: 1.6;
-  margin: 0 0 5px 0;
-}
-
-.postMeta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 10px 0;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.date {
-  color: var(--color-text-muted);
-}
-
-.author {
-  color: var(--color-text-muted);
-}
-
-.author::before {
-  content: '•';
-  margin-right: 8px;
-  margin-left: -4px;
-}
-
-.postExcerpt {
-  font-size: 1rem;
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-  margin: 0 0 8px 0;
-}
-
-.readMore {
-  display: inline-block;
-  color: var(--color-primary);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9rem;
-  margin-bottom: 16px;
-  transition: color 0.2s ease;
-  border: none;
-  outline: none;
-}
-
-.readMore:hover,
-.readMore:focus,
-.readMore:active {
-  color: var(--color-secondary);
-  text-decoration: none;
-  border: none;
-  outline: none;
-}
-
-.postTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tag {
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
-  padding: 6px 12px;
-  border-radius: 16px;
-  font-size: 12px;
-  font-weight: 500;
-  border: 1px solid var(--color-border);
-}
-
-.emptyState {
-  text-align: center;
-  padding: 80px 20px;
-  color: var(--color-text-secondary);
-}
-
-.emptyState h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0 0 16px 0;
-  color: var(--color-text);
-}
-
-.emptyState p {
-  font-size: 1rem;
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-  margin: 0;
-  max-width: 400px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-/* Mobile responsive */
 @media (max-width: 768px) {
-  .main {
-    padding: 40px 0;
+  .page {
+    padding: var(--space-3xl) 0;
   }
 
-  .title {
-    font-size: 2rem;
+  .pageHeader {
+    padding-bottom: var(--space-2xl);
+    margin-bottom: var(--space-3xl);
   }
 
   .intro {
-    font-size: 1.125rem;
-    margin-bottom: 40px;
-  }
-
-  .postsSection {
-    gap: 30px;
-  }
-
-  .postImage {
-    height: 200px;
-    margin-bottom: 20px;
-  }
-
-  .postTitle {
-    font-size: 1.5rem;
-  }
-
-  .postSubtitle {
-    font-size: 1rem;
-  }
-
-  .emptyState {
-    padding: 60px 20px;
+    font-size: var(--font-size-base);
+    margin-top: var(--space-md);
   }
 }
 
 @media (max-width: 480px) {
-  .main {
-    padding: 30px 0;
+  .page {
+    padding: var(--space-2xl) 0;
   }
 
-  .title {
-    font-size: 1.75rem;
-  }
-
-  .intro {
-    font-size: 1rem;
-  }
-
-  .postTitle {
-    font-size: 1.25rem;
-  }
-
-  .postImage {
-    height: 180px;
-  }
-
-  .postsSection {
-    gap: 20px;
+  .pageHeader {
+    padding-bottom: var(--space-xl);
+    margin-bottom: var(--space-2xl);
   }
 }
