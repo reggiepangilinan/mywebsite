@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { optimizeContentfulImage } from '@/lib/contentful-image-optimizer'
 import styles from './blog-post.module.css'
@@ -24,16 +24,16 @@ export default function BlogPostImage({
   height,
   caption,
 }: BlogPostImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null)
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
 
-  // Optimize Contentful image URL with modern formats
+  // Optimize Contentful image URL preserving natural aspect ratio (no fit=fill without height)
   const optimizedSrc = src.includes('ctfassets.net')
     ? optimizeContentfulImage(src, {
         width: Math.min(width, 1200),
         quality: 85,
-        format: 'webp', // Use WebP for better compression
-        fit: 'fill',
+        format: 'webp',
       })
     : src
 
@@ -41,6 +41,14 @@ export default function BlogPostImage({
   const [useOriginal, setUseOriginal] = useState(false)
   const [disableOptimization, setDisableOptimization] = useState(false)
   const finalSrc = useOriginal ? src : optimizedSrc
+
+  // Handle cached / SSR-preloaded images whose onLoad fired before React hydrated
+  useEffect(() => {
+    const img = imgRef.current
+    if (img && img.complete && img.naturalWidth > 0) {
+      setIsLoaded(true)
+    }
+  }, [finalSrc])
 
   if (hasError) {
     return (
@@ -60,14 +68,18 @@ export default function BlogPostImage({
   }
 
   return (
-    <div className={styles.featuredImageContainer}>
+    <figure
+      className={styles.featuredImageContainer}
+      style={{ aspectRatio: `${width} / ${height}` }}
+    >
       <Image
+        ref={imgRef}
         src={finalSrc}
         alt={alt}
         width={width}
         height={height}
         className={`${styles.featuredImage} ${isLoaded ? styles.loaded : ''}`}
-        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1200px"
+        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1000px"
         placeholder={!disableOptimization ? 'blur' : 'empty'}
         blurDataURL={disableOptimization ? undefined : STATIC_BLUR_DATA_URL}
         unoptimized={!src.includes('ctfassets.net') || disableOptimization}
@@ -75,14 +87,11 @@ export default function BlogPostImage({
         onLoad={() => setIsLoaded(true)}
         onError={() => {
           if (!useOriginal) {
-            // Try with original URL if optimized fails
             setUseOriginal(true)
           } else if (!disableOptimization) {
-            // Try with Next.js optimization disabled
             setDisableOptimization(true)
-            setUseOriginal(false) // Reset to try optimized URL again but unoptimized
+            setUseOriginal(false)
           } else {
-            // If everything fails, mark as error
             setHasError(true)
           }
         }}
@@ -90,6 +99,6 @@ export default function BlogPostImage({
       {caption && isLoaded && (
         <figcaption className={styles.imageCaption}>{caption}</figcaption>
       )}
-    </div>
+    </figure>
   )
 }

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import AnimatedSection from '@/components/AnimatedSection'
 import BlogListImage from '@/components/BlogListImage'
 import { BlogPost } from '@/lib/contentful'
 import { blogConfig } from '@/config/blog'
@@ -69,17 +68,15 @@ export default function BlogPostList({
 }: BlogPostListProps) {
   if (posts.length === 0) {
     return (
-      <AnimatedSection delay={150}>
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>{emptyState.title}</h2>
-          <p className={styles.emptyDescription}>{emptyState.description}</p>
-          {emptyState.showBackToFirst && (
-            <Link href="/blog" className={styles.backToFirst}>
-              <span aria-hidden="true">←</span> Back to first page
-            </Link>
-          )}
-        </div>
-      </AnimatedSection>
+      <div className={styles.emptyState}>
+        <h2 className={styles.emptyTitle}>{emptyState.title}</h2>
+        <p className={styles.emptyDescription}>{emptyState.description}</p>
+        {emptyState.showBackToFirst && (
+          <Link href="/blog" className={styles.backToFirst}>
+            <span aria-hidden="true">←</span> Back to first page
+          </Link>
+        )}
+      </div>
     )
   }
 
@@ -105,80 +102,77 @@ export default function BlogPostList({
     )
 
     return (
-      <AnimatedSection key={post.sys.id} delay={100}>
-        <article
-          className={`${styles.featuredPost} ${
-            imageUrl ? styles.featuredPostWithImage : ''
-          }`}
-        >
-          {imageUrl && (
-            <div className={styles.featuredMedia}>
-              <BlogListImage
-                src={imageUrl}
-                alt={imageAlt}
-                href={postHref}
-                linkClassName={styles.mediaLink}
-                className={styles.mediaImage}
-                width={960}
-                height={600}
-                sizes="(max-width: 860px) 100vw, 560px"
-                priority
-              />
-            </div>
+      <article
+        key={post.sys.id}
+        className={`${styles.featuredPost} ${
+          imageUrl ? styles.featuredPostWithImage : ''
+        }`}
+      >
+        {imageUrl && (
+          <div className={styles.featuredMedia}>
+            <BlogListImage
+              src={imageUrl}
+              alt={imageAlt}
+              href={postHref}
+              linkClassName={styles.mediaLink}
+              className={styles.mediaImage}
+              width={960}
+              height={600}
+              sizes="(max-width: 860px) 100vw, 560px"
+              priority
+            />
+          </div>
+        )}
+
+        <div className={styles.featuredBody}>
+          <div className={styles.metaRow}>
+            <span className={styles.latestBadge}>Latest</span>
+            <time dateTime={publishDate} className={styles.date}>
+              {formatListDate(publishDate)}
+            </time>
+            {author && (
+              <>
+                <span className={styles.metaDot} aria-hidden="true">
+                  ·
+                </span>
+                <span className={styles.author}>{author}</span>
+              </>
+            )}
+          </div>
+
+          <div className={styles.headingGroup}>
+            <Link href={postHref} className={styles.titleLink}>
+              <h2 className={styles.featuredTitle}>{title}</h2>
+            </Link>
+            {subtitle && <p className={styles.featuredSubtitle}>{subtitle}</p>}
+          </div>
+
+          {excerpt && (
+            <p className={styles.featuredExcerpt}>
+              {truncateText(excerpt, blogConfig.excerptMaxLength)}
+            </p>
           )}
 
-          <div className={styles.featuredBody}>
-            <div className={styles.metaRow}>
-              <span className={styles.latestBadge}>Latest</span>
-              <time dateTime={publishDate} className={styles.date}>
-                {formatListDate(publishDate)}
-              </time>
-              {author && (
-                <>
-                  <span className={styles.metaDot} aria-hidden="true">
-                    ·
+          <div className={styles.featuredFooter}>
+            {tags && tags.length > 0 && (
+              <div className={styles.tags} aria-label="Post tags">
+                {tags.map((tag: string) => (
+                  <span key={tag} className={styles.tag}>
+                    {tag}
                   </span>
-                  <span className={styles.author}>{author}</span>
-                </>
-              )}
-            </div>
-
-            <div className={styles.headingGroup}>
-              <Link href={postHref} className={styles.titleLink}>
-                <h2 className={styles.featuredTitle}>{title}</h2>
-              </Link>
-              {subtitle && (
-                <p className={styles.featuredSubtitle}>{subtitle}</p>
-              )}
-            </div>
-
-            {excerpt && (
-              <p className={styles.featuredExcerpt}>
-                {truncateText(excerpt, blogConfig.excerptMaxLength)}
-              </p>
+                ))}
+              </div>
             )}
 
-            <div className={styles.featuredFooter}>
-              {tags && tags.length > 0 && (
-                <div className={styles.tags} aria-label="Post tags">
-                  {tags.map((tag: string) => (
-                    <span key={tag} className={styles.tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <Link href={postHref} className={styles.readMore}>
-                <span>Read article</span>
-                <span className={styles.arrow} aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            </div>
+            <Link href={postHref} className={styles.readMore}>
+              <span>Read article</span>
+              <span className={styles.arrow} aria-hidden="true">
+                →
+              </span>
+            </Link>
           </div>
-        </article>
-      </AnimatedSection>
+        </div>
+      </article>
     )
   }
 
@@ -192,7 +186,7 @@ export default function BlogPostList({
             featuredPost ? styles.rowsListAfterFeatured : ''
           }`}
         >
-          {listPosts.map((post, index) => {
+          {listPosts.map((post) => {
             const fields = post.fields as unknown as BlogPostFieldsShape
             const {
               title,
@@ -209,81 +203,79 @@ export default function BlogPostList({
               featuredImage,
               title
             )
-            const animationDelay = Math.min(150 + index * 60, 450)
 
             return (
-              <AnimatedSection key={post.sys.id} delay={animationDelay}>
-                <article
-                  className={`${styles.postRow} ${
-                    imageUrl ? styles.postRowWithImage : ''
-                  }`}
-                >
-                  <div className={styles.rowBody}>
-                    <div className={styles.metaRow}>
-                      <time dateTime={publishDate} className={styles.date}>
-                        {formatListDate(publishDate)}
-                      </time>
-                      {author && (
-                        <>
-                          <span className={styles.metaDot} aria-hidden="true">
-                            ·
-                          </span>
-                          <span className={styles.author}>{author}</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className={styles.headingGroup}>
-                      <Link href={postHref} className={styles.titleLink}>
-                        <h2 className={styles.postTitle}>{title}</h2>
-                      </Link>
-                      {subtitle && (
-                        <p className={styles.postSubtitle}>{subtitle}</p>
-                      )}
-                    </div>
-
-                    {excerpt && (
-                      <p className={styles.postExcerpt}>
-                        {truncateText(excerpt, blogConfig.excerptMaxLength)}
-                      </p>
-                    )}
-
-                    <div className={styles.rowFooter}>
-                      {tags && tags.length > 0 && (
-                        <div className={styles.tags} aria-label="Post tags">
-                          {tags.map((tag: string) => (
-                            <span key={tag} className={styles.tag}>
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      <Link href={postHref} className={styles.readMore}>
-                        <span>Read article</span>
-                        <span className={styles.arrow} aria-hidden="true">
-                          →
+              <article
+                key={post.sys.id}
+                className={`${styles.postRow} ${
+                  imageUrl ? styles.postRowWithImage : ''
+                }`}
+              >
+                <div className={styles.rowBody}>
+                  <div className={styles.metaRow}>
+                    <time dateTime={publishDate} className={styles.date}>
+                      {formatListDate(publishDate)}
+                    </time>
+                    {author && (
+                      <>
+                        <span className={styles.metaDot} aria-hidden="true">
+                          ·
                         </span>
-                      </Link>
-                    </div>
+                        <span className={styles.author}>{author}</span>
+                      </>
+                    )}
                   </div>
 
-                  {imageUrl && (
-                    <div className={styles.rowMedia}>
-                      <BlogListImage
-                        src={imageUrl}
-                        alt={imageAlt}
-                        href={postHref}
-                        linkClassName={styles.mediaLink}
-                        className={styles.mediaImage}
-                        width={520}
-                        height={325}
-                        sizes="(max-width: 768px) 100vw, 260px"
-                      />
-                    </div>
+                  <div className={styles.headingGroup}>
+                    <Link href={postHref} className={styles.titleLink}>
+                      <h2 className={styles.postTitle}>{title}</h2>
+                    </Link>
+                    {subtitle && (
+                      <p className={styles.postSubtitle}>{subtitle}</p>
+                    )}
+                  </div>
+
+                  {excerpt && (
+                    <p className={styles.postExcerpt}>
+                      {truncateText(excerpt, blogConfig.excerptMaxLength)}
+                    </p>
                   )}
-                </article>
-              </AnimatedSection>
+
+                  <div className={styles.rowFooter}>
+                    {tags && tags.length > 0 && (
+                      <div className={styles.tags} aria-label="Post tags">
+                        {tags.map((tag: string) => (
+                          <span key={tag} className={styles.tag}>
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <Link href={postHref} className={styles.readMore}>
+                      <span>Read article</span>
+                      <span className={styles.arrow} aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                  </div>
+                </div>
+
+                {imageUrl && (
+                  <div className={styles.rowMedia}>
+                    <BlogListImage
+                      src={imageUrl}
+                      alt={imageAlt}
+                      href={postHref}
+                      linkClassName={styles.mediaLink}
+                      className={styles.mediaImage}
+                      width={520}
+                      height={325}
+                      sizes="(max-width: 768px) 100vw, 260px"
+                    />
+                  </div>
+                )}
+              </article>
             )
           })}
         </div>

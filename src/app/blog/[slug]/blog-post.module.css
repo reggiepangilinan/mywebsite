@@ -10,13 +10,13 @@
 .featuredImageContainer {
   position: relative;
   width: 100%;
+  max-height: 600px;
   margin: var(--space-3xl) 0;
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 30px var(--color-card-shadow);
   background: var(--color-bg-secondary);
-  /* Add loading state and skeleton */
-  min-height: 400px; /* Prevent layout shift */
+  border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,15 +24,10 @@
 
 .featuredImage {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
   object-fit: cover;
   transition: transform 0.3s ease;
-  /* Improved loading experience */
-  opacity: 0;
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
 }
 
 .featuredImage:hover {
@@ -544,66 +539,24 @@
   }
 }
 
-/* Progressive content revelation */
-.progressiveContent {
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
-}
-
-.progressiveContent.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Faster image loading improvements - enhanced shimmer effect */
-
-.featuredImageContainer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    90deg,
-    var(--color-bg-secondary) 25%,
-    rgba(255, 255, 255, 0.1) 50%,
-    var(--color-bg-secondary) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  z-index: 1;
-  opacity: 1;
-  transition: opacity 0.3s ease;
-}
-
-.featuredImageContainer:has(.featuredImage.loaded)::before {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Immediate content visibility with progressive enhancement */
+/* Hydration-safe, subtle entrance animation for blog post content */
 .blogPostSection {
-  /* Content should be visible immediately, then enhanced */
-  opacity: 1;
-  transform: none;
+  animation: postReveal 0.22s ease-out both;
 }
 
-.immediateContent {
-  /* Text content shows immediately without waiting */
-  opacity: 1;
-  animation: none;
+@keyframes postReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Only images get the gentle loading treatment */
-.featuredImageContainer .featuredImage {
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.featuredImageContainer .featuredImage.loaded {
-  opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+  .blogPostSection {
+    animation: none;
+  }
 }

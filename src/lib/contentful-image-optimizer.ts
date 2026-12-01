@@ -42,7 +42,7 @@ export function optimizeContentfulImage(
     height,
     quality = 80,
     format = 'webp', // Default to WebP for better compression
-    fit = 'fill',
+    fit,
     focus = 'center',
   } = options
 
@@ -58,10 +58,13 @@ export function optimizeContentfulImage(
   // Add format (WebP/AVIF support)
   params.append('fm', format)
 
-  // Add fitting and focus
-  params.append('fit', fit)
-  if (focus && fit === 'crop') {
-    params.append('f', focus)
+  // Only append fit when explicitly specified or both width & height are set
+  const effectiveFit = fit ?? (width && height ? 'fill' : undefined)
+  if (effectiveFit) {
+    params.append('fit', effectiveFit)
+    if (focus && (effectiveFit === 'crop' || effectiveFit === 'fill')) {
+      params.append('f', focus)
+    }
   }
 
   // Add progressive loading for JPEG fallbacks

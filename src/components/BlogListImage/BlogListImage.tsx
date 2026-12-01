@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -31,6 +31,7 @@ export default function BlogListImage({
   sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 560px',
   priority = false,
 }: BlogListImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null)
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
 
@@ -43,6 +44,14 @@ export default function BlogListImage({
   const [useOriginal, setUseOriginal] = useState(false)
   const [disableOptimization, setDisableOptimization] = useState(false)
   const finalSrc = useOriginal ? src : optimizedSrc
+
+  // Sync loaded state for cached images that finish before hydration
+  useEffect(() => {
+    const img = imgRef.current
+    if (img && img.complete && img.naturalWidth > 0) {
+      setIsLoaded(true)
+    }
+  }, [finalSrc])
 
   if (hasError) {
     return (
@@ -70,6 +79,7 @@ export default function BlogListImage({
   return (
     <Link href={href} className={linkClassName} aria-label={alt}>
       <Image
+        ref={imgRef}
         src={finalSrc}
         alt={alt}
         width={width}
@@ -84,20 +94,16 @@ export default function BlogListImage({
         onLoad={() => setIsLoaded(true)}
         onError={() => {
           if (!useOriginal) {
-            // Try with original URL if optimized fails
             setUseOriginal(true)
           } else if (!disableOptimization) {
-            // Try with Next.js optimization disabled
             setDisableOptimization(true)
             setUseOriginal(false)
           } else {
-            // If everything fails, show error state
             setHasError(true)
           }
         }}
         style={{
           objectFit: 'cover',
-          opacity: isLoaded ? 1 : 0.85,
         }}
       />
     </Link>
