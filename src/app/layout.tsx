@@ -40,24 +40,24 @@ export const metadata: Metadata = {
       'Engineering Leadership & Full Stack Development. I build scalable solutions for the web using React, Next.js, TypeScript, and Azure.',
     images: [
       {
-        url: `${SITE_CONFIG.url}${SITE_CONFIG.images.profile}`,
-        width: 400,
-        height: 400,
+        url: `${SITE_CONFIG.url}${SITE_CONFIG.images.ogDefault}`,
+        width: 1200,
+        height: 630,
         alt: `${SITE_CONFIG.name} - Engineering Leader & Full Stack Developer`,
-        type: 'image/webp',
+        type: 'image/png',
       },
     ],
   },
 
   // Twitter Card metadata
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     site: SITE_CONFIG.social.twitter,
     creator: SITE_CONFIG.social.twitter,
     title: `${SITE_CONFIG.name} - Engineering Leader & Full Stack Developer`,
     description:
       'Engineering Leadership & Full Stack Development. I build scalable solutions for the web using React, Next.js, TypeScript, and Azure.',
-    images: [`${SITE_CONFIG.url}${SITE_CONFIG.images.profile}`],
+    images: [`${SITE_CONFIG.url}${SITE_CONFIG.images.ogDefault}`],
   },
 
   // Additional metadata

@@ -38,6 +38,21 @@ export function generatePageMetadata({
       : joinUrl(baseUrl, image)
     : defaultImage
 
+  const inferImageType = (imgUrl: string): string => {
+    const lower = imgUrl.toLowerCase()
+    if (
+      lower.includes('fm=jpg') ||
+      lower.includes('fm=jpeg') ||
+      /\.jpe?g(\?|$)/.test(lower)
+    ) {
+      return 'image/jpeg'
+    }
+    if (lower.includes('fm=webp') || /\.webp(\?|$)/.test(lower)) {
+      return 'image/webp'
+    }
+    return 'image/png'
+  }
+
   const allKeywords = [...SITE_CONFIG.keywords, ...keywords]
 
   return {
@@ -62,13 +77,14 @@ export function generatePageMetadata({
           width: 1200,
           height: 630,
           alt: title || SITE_CONFIG.name,
-          type: 'image/png',
+          type: inferImageType(pageImage),
         },
       ],
       ...(type === 'article' && {
         article: {
           publishedTime: publishDate,
           authors: [author || SITE_CONFIG.author],
+          ...(keywords.length > 0 && { tags: keywords }),
         },
       }),
     },

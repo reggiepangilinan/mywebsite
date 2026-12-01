@@ -13,20 +13,21 @@ export const metadata: Metadata = {
     url: `${SITE_CONFIG.url}/about`,
     images: [
       {
-        url: `${SITE_CONFIG.url}${SITE_CONFIG.images.profile}`,
-        width: 400,
-        height: 400,
+        url: `${SITE_CONFIG.url}${SITE_CONFIG.images.ogDefault}`,
+        width: 1200,
+        height: 630,
         alt: `${SITE_CONFIG.name} - About Me`,
-        type: 'image/webp',
+        type: 'image/png',
       },
     ],
   },
 
   twitter: {
+    card: 'summary_large_image',
     title: `About ${SITE_CONFIG.name} - Engineering Leadership & Fullstack Development`,
     description:
       'Seasoned engineering leader delivering performant, scalable, and user-centric digital platforms across enterprise environments.',
-    images: [`${SITE_CONFIG.url}${SITE_CONFIG.images.profile}`],
+    images: [`${SITE_CONFIG.url}${SITE_CONFIG.images.ogDefault}`],
   },
 
   alternates: {
