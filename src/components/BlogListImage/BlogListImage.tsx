@@ -9,8 +9,11 @@ interface BlogListImageProps {
   alt: string
   href: string
   className?: string
+  linkClassName?: string
   width?: number
   height?: number
+  sizes?: string
+  priority?: boolean
 }
 
 // Static blur placeholder to avoid hydration issues
@@ -22,15 +25,18 @@ export default function BlogListImage({
   alt,
   href,
   className,
+  linkClassName,
   width = 800,
-  height = 400,
+  height = 500,
+  sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 560px',
+  priority = false,
 }: BlogListImageProps) {
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
 
-  // Optimize Contentful image URL for blog list (smaller size)
+  // Optimize Contentful image URL for blog list
   const optimizedSrc = src.includes('ctfassets.net')
-    ? `${src}?w=${Math.min(width, 800)}&h=${Math.min(height, 400)}&fit=fill&f=center&q=75&fm=webp`
+    ? `${src}?w=${Math.min(width, 1200)}&h=${Math.min(height, 750)}&fit=fill&f=center&q=80&fm=webp`
     : src
 
   // Fallback to original if optimization fails
@@ -40,21 +46,20 @@ export default function BlogListImage({
 
   if (hasError) {
     return (
-      <Link href={href} className={className}>
+      <Link href={href} className={linkClassName ?? className}>
         <div
           style={{
             width: '100%',
-            height: `${height}px`,
-            backgroundColor: '#f3f4f6',
+            height: '100%',
+            minHeight: '160px',
+            backgroundColor: 'var(--color-bg-secondary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            borderRadius: '8px',
-            color: '#6b7280',
+            color: 'var(--color-text-muted)',
           }}
         >
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🖼️</div>
             <div style={{ fontSize: '0.875rem' }}>Image unavailable</div>
           </div>
         </div>
@@ -63,18 +68,19 @@ export default function BlogListImage({
   }
 
   return (
-    <Link href={href} className={className}>
+    <Link href={href} className={linkClassName} aria-label={alt}>
       <Image
         src={finalSrc}
         alt={alt}
         width={width}
         height={height}
-        className={`${className} ${isLoaded ? 'loaded' : ''}`}
-        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+        className={`${className ?? ''} ${isLoaded ? 'loaded' : ''}`.trim()}
+        sizes={sizes}
         placeholder="blur"
         blurDataURL={disableOptimization ? undefined : STATIC_BLUR_DATA_URL}
         unoptimized={disableOptimization}
-        loading="lazy"
+        priority={priority}
+        loading={priority ? undefined : 'lazy'}
         onLoad={() => setIsLoaded(true)}
         onError={() => {
           if (!useOriginal) {
@@ -91,8 +97,7 @@ export default function BlogListImage({
         }}
         style={{
           objectFit: 'cover',
-          transition: 'opacity 0.3s ease',
-          opacity: isLoaded ? 1 : 0.8,
+          opacity: isLoaded ? 1 : 0.85,
         }}
       />
     </Link>

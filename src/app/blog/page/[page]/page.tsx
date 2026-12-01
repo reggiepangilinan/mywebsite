@@ -1,12 +1,10 @@
 import { getBlogPosts } from '@/lib/contentful'
 import AnimatedSection from '@/components/AnimatedSection'
-import Link from 'next/link'
-import BlogListImage from '@/components/BlogListImage'
+import BlogPostList from '@/components/BlogPostList'
+import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
-import { joinUrl } from '@/lib/url-utils'
 import { SITE_CONFIG } from '@/config/site'
 import styles from '../../blog.module.css'
-import PaginationControls from '@/components/PaginationControls'
 import { notFound } from 'next/navigation'
 
 // Use ISR for paginated pages (pages 2+) for cost efficiency
@@ -36,146 +34,49 @@ export default async function BlogPagePaginated({
     notFound()
   }
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString(
-      'en-US',
-      blogConfig.dateFormat
-    )
-  }
-
-  const getImageUrl = (featuredImage: unknown) => {
-    const image = featuredImage as { fields?: { file?: { url?: string } } }
-    if (!image?.fields?.file?.url) return null
-    return `https:${image.fields.file.url}`
-  }
-
-  const truncateText = (text: string, maxLength: number) => {
-    if (text.length <= maxLength) return text
-    return text.slice(0, maxLength).trim() + '...'
-  }
-
   return (
-    <main className={styles.main}>
+    <div className={styles.page}>
       <div className="container">
-        <AnimatedSection delay={0}>
-          <h1 className={styles.title}>
-            Blog Posts{' '}
-            <span className={styles.pageIndicator}>Page {pageNumber}</span>
-          </h1>
-        </AnimatedSection>
-
         <div className={styles.content}>
-          <AnimatedSection delay={200}>
-            <p className={styles.intro}>
-              Technical insights, tutorials, and thoughts on software
-              engineering, leadership, and technology.
-            </p>
+          <AnimatedSection delay={0}>
+            <header className={styles.pageHeader}>
+              <div className={styles.eyebrowRow}>
+                <span className={styles.eyebrow}>Writing</span>
+                {total > 0 && (
+                  <>
+                    <span className={styles.eyebrowDot} aria-hidden="true">
+                      ·
+                    </span>
+                    <span className={styles.postCount}>
+                      {total} {total === 1 ? 'article' : 'articles'}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className={styles.titleRow}>
+                <h1 className={styles.title}>Blog Posts</h1>
+                <span className={styles.pageIndicator}>Page {pageNumber}</span>
+              </div>
+
+              <p className={styles.intro}>
+                Technical insights, tutorials, and thoughts on software
+                engineering, leadership, and technology.
+              </p>
+            </header>
           </AnimatedSection>
 
-          {posts.length > 0 ? (
-            <div className={styles.postsSection}>
-              {posts.map((post, index) => {
-                const fields = post.fields as {
-                  title: string
-                  subtitle?: string
-                  slug: string
-                  excerpt: string
-                  featuredImage?: unknown
-                  publishDate: string
-                  tags?: string[]
-                  author?: string
-                }
+          <BlogPostList
+            posts={posts}
+            showFeaturedLead={false}
+            emptyState={{
+              title: 'No posts found',
+              description: "This page doesn't contain any blog posts.",
+              showBackToFirst: true,
+            }}
+          />
 
-                const {
-                  title,
-                  subtitle,
-                  slug,
-                  excerpt,
-                  featuredImage,
-                  publishDate,
-                  tags,
-                  author,
-                } = fields
-
-                const imageUrl = getImageUrl(featuredImage)
-
-                return (
-                  <AnimatedSection key={post.sys.id} delay={400 + index * 100}>
-                    <article className={styles.postCard}>
-                      {imageUrl && (
-                        <div className={styles.postImageWrapper}>
-                          <BlogListImage
-                            src={imageUrl}
-                            alt={title}
-                            href={joinUrl('/blog', slug)}
-                            className={styles.postImage}
-                            width={400}
-                            height={200}
-                          />
-                        </div>
-                      )}
-
-                      <div className={styles.postContent}>
-                        <Link
-                          href={joinUrl('/blog', slug)}
-                          className={styles.titleLink}
-                        >
-                          <h2 className={styles.postTitle}>{title}</h2>
-                        </Link>
-
-                        {subtitle && (
-                          <p className={styles.postSubtitle}>{subtitle}</p>
-                        )}
-
-                        <div className={styles.postMeta}>
-                          <time dateTime={publishDate} className={styles.date}>
-                            {formatDate(publishDate)}
-                          </time>
-                          {author && (
-                            <span className={styles.author}>by {author}</span>
-                          )}
-                        </div>
-
-                        <p className={styles.postExcerpt}>
-                          {truncateText(excerpt, blogConfig.excerptMaxLength)}
-                        </p>
-
-                        <Link
-                          href={joinUrl('/blog', slug)}
-                          className={styles.readMore}
-                        >
-                          Read more
-                        </Link>
-
-                        {tags && tags.length > 0 && (
-                          <div className={styles.postTags}>
-                            {tags.map((tag: string) => (
-                              <span key={tag} className={styles.tag}>
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  </AnimatedSection>
-                )
-              })}
-            </div>
-          ) : (
-            <AnimatedSection delay={400}>
-              <div className={styles.emptyState}>
-                <h2>No posts found</h2>
-                <p>This page doesn&apos;t contain any blog posts.</p>
-                <Link href="/blog" className={styles.backToFirst}>
-                  ← Back to first page
-                </Link>
-              </div>
-            </AnimatedSection>
-          )}
-
-          {/* Pagination Controls - Bottom */}
-          <AnimatedSection delay={500}>
+          <AnimatedSection delay={250}>
             <PaginationControls
               currentPage={pageNumber}
               totalPages={totalPages}
@@ -186,7 +87,7 @@ export default async function BlogPagePaginated({
           </AnimatedSection>
         </div>
       </div>
-    </main>
+    </div>
   )
 }
 
