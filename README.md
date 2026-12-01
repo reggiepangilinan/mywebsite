@@ -1,169 +1,168 @@
 # Personal Website
 
-A modern personal portfolio website built with Next.js 15, TypeScript, and CSS Modules.
+A modern personal portfolio and blog built with **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript**, and **CSS Modules**, hosted on **Netlify** with **Contentful CMS**.
 
 ## ✨ Features
 
-- 🚀 **Next.js 15**: Latest React framework with App Router
-- 📱 **Responsive Design**: Mobile-first, modern layout
-- 🎨 **CSS Modules**: Scoped styling without conflicts
-- 📝 **Dynamic Blog**: Contentful CMS integration with ISR
-- ⚡ **ISR**: Incremental Static Regeneration for optimal performance
-- 🔍 **Dynamic SEO**: Auto-generated robots.txt and sitemap.xml
-- 💼 **Open to Work Mode**: Toggle professional content visibility
-- 🛠️ **Developer Tools**: Built-in API testing dashboard at `/dev-info`
-- 🔧 **TypeScript**: Type-safe development
+- 🚀 **Next.js 16 & React 19**: App Router, Turbopack, and React 19
+- 📱 **Responsive Design**: Mobile-first layout with dark/light theme toggle
+- 🎨 **CSS Modules**: Scoped styling with design tokens in `src/app/globals.css` (no Tailwind CSS)
+- 📝 **Dynamic Blog**: Contentful CMS integration with RichText rendering, pagination, and API-based GitHub Gist embedding
+- ⚡ **Hybrid SSG + ISR**: Static Home/About pages + 24-hour ISR and on-demand webhook revalidation (`/api/revalidate`)
+- 🔍 **Dynamic SEO**: Auto-generated `/robots.txt`, `/sitemap.xml`, and `/sitemap-isr.xml`
+- 💼 **Open to Work Mode**: Build-time toggle for professional profile sections and resume download
+- 🛡️ **Automated Quality & Guards**: ESLint 9 flat config, TypeScript checks, `SITE_CONFIG` hardcoded-value guards, docs cross-reference checks, GitHub Actions CI, and Dependabot
+- 🛠️ **Developer Tools**: Built-in diagnostic routes (`/dev-info`, `/debug`, `/api/status`, `/api/revalidate`)
 
 ## 🏗️ Architecture
 
-- **Static Pages**: Home, About (fast SSG)
-- **Dynamic Blog**: Contentful-powered with ISR revalidation
-- **Centralized Configuration**: ISR and SEO settings in `/src/config/`
-- **Dynamic SEO**: Cost-effective robots.txt and sitemap.xml generation
+- **Static Pages (SSG)**: `/` and `/about` (`OPEN_TO_WORK_MODE` evaluated at build time)
+- **Dynamic Blog & ISR**: Contentful-powered `/blog`, `/blog/page/[page]`, and `/blog/[slug]` with 24-hour ISR (`src/config/isr.ts`) and webhook revalidation
+- **Centralized Configuration**: Site metadata/guards (`src/config/site.ts`), ISR (`src/config/isr.ts`), and blog settings (`src/config/blog.ts`)
+- **Request Proxy & Headers**: Security headers, CSP, and double-slash URL normalization in `src/proxy.ts`
+- **Hosting**: Netlify with `@netlify/plugin-nextjs` (`netlify.toml`, Node.js 22 LTS)
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+
-- npm or yarn
+
+- Node.js 22+
+- npm
 
 ### Installation
+
 ```bash
 # Clone the repository
 git clone <repository-url>
 cd mywebsite
 
 # Install dependencies
-npm install
+npm ci
 
 # Start development server
 npm run dev
 ```
 
+Open [http://localhost:3000](http://localhost:3000) to view the site.
+
 ### Environment Setup
-Create `.env.local` with your Contentful credentials:
+
+Local development and production builds work **without** Contentful credentials via the graceful fallback in `src/lib/contentful.ts`.
+
+To enable live Contentful data or optional flags locally, copy [`.env.example`](./.env.example) to `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+Supported environment variables:
+
 ```bash
 CONTENTFUL_SPACE_ID=your_space_id
 CONTENTFUL_ACCESS_TOKEN=your_access_token
+REVALIDATION_SECRET=your_webhook_secret
 
-# Optional: Control job search content visibility
+# Optional: Control job search content visibility (requires rebuild)
 OPEN_TO_WORK_MODE=false
+
+# Optional: Diagnostic logging
+ENABLE_ISR_LOGS=false
+DEBUG=false
+
+# Optional: Dangerous bulk delete endpoint guard (/api/delete-all-posts)
+ENABLE_DELETE_ALL_POSTS=false
 ```
 
 ### 💼 Open to Work Mode
+
 Control the visibility of professional content on the About page:
-- Set `OPEN_TO_WORK_MODE=true` to show Open to Work announcement, Key Skills, Tech Stack, Experience, and Resume download
+
+- Set `OPEN_TO_WORK_MODE=true` to show the Open to Work banner, Key Skills, Tech Stack, Recent Experience, and Resume download
 - Set to `false` or omit to hide job search related content
-- **Rebuild required** - changes require rebuild and redeploy as the About page is statically generated
+- **Rebuild required** — changes take effect on rebuild/redeploy because `/about` is statically generated
 - See [Open to Work Mode Guide](./docs/guides/OPEN_TO_WORK_MODE.md) for details
 
 ## 📚 Documentation
 
-For detailed setup, configuration, and deployment instructions, see the [docs folder](./docs/):
-
-- **[Setup Guides](./docs/setup/)** - Blog, favicon, and initial configuration
-- **[Feature Guides](./docs/guides/)** - SEO, social sharing, and advanced features  
-- **[Configuration](./docs/configuration/)** - ISR, performance, and cost optimization
-- **[Deployment](./docs/deployment/)** - Netlify setup and logging
+- **[Agent Maintenance Guide](./AGENTS.md)** — Repository conventions, guard rules, security constraints, and PR workflow for Antigravity and coding agents
+- **[Documentation Index](./docs/README.md)** — Full catalog of setup, feature, configuration, and deployment docs:
+  - **[Setup Guides](./docs/setup/)** — Blog, favicon, email, and repository setup
+  - **[Feature Guides](./docs/guides/)** — SEO, webhooks, Gist embedding, Open to Work mode, and code quality
+  - **[Configuration](./docs/configuration/)** — ISR, rendering strategy, and cost optimization
+  - **[Deployment](./docs/deployment/)** — Netlify setup, revalidation, and logging
+  - **[Guards](./docs/guards/)** — Automated `SITE_CONFIG` pattern validation
 
 ## 🛠️ Available Scripts
 
 ```bash
-npm run dev          # Start development server
+npm run dev          # Start development server (Turbopack)
 npm run build        # Build for production
 npm run start        # Start production server
-npm run lint         # Run ESLint
+npm run lint         # Run ESLint (flat config)
+npm run lint:fix     # Run ESLint with auto-fix
+npm run type-check   # Run TypeScript compiler check
+npm run guards       # Validate/sync SITE_CONFIG guards, lint, hardcoded-value scan, and docs check
+npm run sync:guards  # Regenerate scripts/guard-config.js from src/config/site.ts
 ```
-
-Open [http://localhost:3000](http://localhost:3000) to view the site.
 
 ## 📁 Project Structure
 
-```
+```text
+.agents/                    # Antigravity cloud environment setup
+.github/                    # GitHub Actions CI, Dependabot, and Copilot instructions
+AGENTS.md                   # Agent maintenance guide and workflow conventions
 src/
-├── app/                    # Next.js App Router
-│   ├── about/             # About page
-│   ├── blog/              # Blog pages (ISR enabled)
-│   ├── dev-info/          # Development dashboard
-│   ├── api/               # API routes
-│   └── robots.txt/        # Dynamic SEO routes
-├── components/            # React components (see conventions below)
-├── config/               # Configuration files
-├── lib/                  # Utilities and services
-└── hooks/                # Custom React hooks
-docs/                     # All documentation
-public/                   # Static assets
+├── app/                    # Next.js App Router pages, SEO routes, and API routes
+│   ├── about/              # About page (SSG)
+│   ├── blog/               # Blog listing, pagination, and posts (ISR)
+│   ├── dev-info/           # Development dashboard
+│   ├── debug/              # RichText localStorage debug viewer
+│   ├── api/                # API routes (/api/revalidate, /api/status, /api/delete-all-posts)
+│   ├── robots.txt/         # Dynamic robots.txt
+│   ├── sitemap.xml/        # Dynamic sitemap.xml
+│   └── sitemap-isr.xml/    # ISR-cached sitemap
+├── components/             # Reusable React components (folder-per-component convention)
+├── config/                 # Centralized configuration (site.ts, isr.ts, blog.ts)
+├── contexts/               # React contexts (ThemeContext)
+├── hooks/                  # Custom React hooks
+├── lib/                    # Contentful client, SEO helpers, URL utilities, and loggers
+└── proxy.ts                # Next.js 16 proxy for URL normalization & security headers
+scripts/                    # Guard validation, syncing, and helper scripts
+docs/                       # Project documentation
+public/                     # Static assets
 ```
 
 ## 📋 Development Conventions
 
 ### Component Structure
-Each component has its own folder containing:
-- `ComponentName.tsx` - Main component file
-- `ComponentName.module.css` - CSS modules for styling
-- `index.tsx` - Re-export for clean imports
 
-Example structure:
-```
-src/components/
-├── Header/
-│   ├── Header.tsx
-│   ├── Header.module.css
-│   └── index.tsx
-├── Footer/
-│   ├── Footer.tsx
-│   ├── Footer.module.css
-│   └── index.tsx
+Each component under `src/components/` lives in its own folder:
+
+```text
+src/components/ComponentName/
+├── ComponentName.tsx          # Main component file
+├── ComponentName.module.css   # CSS Modules for styling
+└── index.tsx                  # Re-export for clean imports
 ```
 
-This allows importing components cleanly:
-```typescript
-import Header from '@/components/Header'
-```
+Import components via `@/components/ComponentName`.
 
-### Documentation Organization
-All documentation is organized under the `docs/` folder:
-- `setup/` - Initial setup guides
-- `guides/` - Feature and development guides  
-- `configuration/` - Configuration and optimization
-- `deployment/` - Deployment instructions
+### Centralized Site Config & Guards
 
-## 🔧 Key Technologies
+Never hardcode personal domain, email, name, social handles/URLs, or profile/OG image paths in source files — always import `SITE_CONFIG` from `@/config/site`. Run `npm run guards` before committing.
 
-- **Next.js 15** - React framework with App Router
-- **TypeScript** - Type safety
-- **CSS Modules** - Scoped styling
-- **Contentful** - Headless CMS for blog content
-- **ISR** - Incremental Static Regeneration for performance
+## 🚀 Deployment & Workflow
 
-## 📊 Performance Features
-
-- **Hybrid Rendering**: Static pages + ISR for dynamic content
-- **Dynamic SEO**: Cost-effective robots.txt and sitemap.xml generation
-- **Optimized Caching**: Strategic cache headers for minimal costs
-- **Image Optimization**: Next.js Image component with WebP support
-
-## 🛠️ Development Tools
-
-- **Dev Dashboard**: Visit `/dev-info` for API testing and ISR monitoring
-- **API Endpoints**: `/api/status`, `/robots.txt`, `/sitemap.xml`
-- **Debug Logging**: Console-based logging with Netlify compatibility
-
-## 🚀 Deployment
-
-For deployment instructions, see the [Netlify Deployment Guide](./docs/deployment/NETLIFY_DEPLOY.md).
-
-## 🔧 Troubleshooting
-
-For troubleshooting common issues, see the [Repository Setup Guide](./docs/setup/REPOSITORY_SETUP.md#troubleshooting).
+- **CI**: GitHub Actions (`.github/workflows/ci.yml`) runs `lint`, `type-check`, `guards`, and `build` on every PR and push to `main`.
+- **Dependency Updates**: Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm packages and GitHub Actions.
+- **Previews & Production**: Every Pull Request gets a Netlify Deploy Preview; merging to `main` deploys to production. See the [Netlify Deployment Guide](./docs/deployment/NETLIFY_DEPLOY.md) for details.
 
 ## 🤝 Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+1. Create a feature branch from `main`
+2. Make your changes following [AGENTS.md](./AGENTS.md)
+3. Verify locally with `npm run lint && npm run type-check && npm run guards && npm run build`
+4. Open a Pull Request and confirm GitHub Actions CI and the Netlify Deploy Preview pass before merging
 
 ## 📄 License
 
