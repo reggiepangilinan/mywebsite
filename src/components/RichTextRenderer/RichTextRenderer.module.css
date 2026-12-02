@@ -1,19 +1,19 @@
 .richTextContent {
-  line-height: 1.6;
+  line-height: 1.75;
   color: var(--color-text);
   word-wrap: break-word;
   overflow-wrap: break-word;
-  margin-top: var(--space-5xl);
+  margin-top: var(--space-2xl);
   font-family: var(--font-family);
-  font-size: var(--font-size-base);
+  font-size: 1.0625rem;
 }
 
 /* Typography */
 .paragraph {
-  margin: 0 0 var(--space-xl) 0;
+  margin: 0 0 1.5rem 0;
   margin-top: 0;
-  line-height: 1.6;
-  font-size: var(--font-size-base);
+  line-height: 1.75;
+  font-size: 1.0625rem;
   font-weight: var(--font-weight-regular);
 }
 
@@ -26,71 +26,71 @@
   margin-bottom: 0;
 }
 
-/* Reset paragraph styling completely in blockquotes */
-.paragraph:last-child {
-  margin-bottom: 0;
-}
-
 /* Headings */
 .heading2 {
-  font-size: var(--font-size-3xl);
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
   font-weight: var(--font-weight-bold);
-  line-height: 1.3;
-  margin: var(--space-4xl) 0 var(--space-lg) 0;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  margin: 2.75rem 0 1rem 0;
   color: var(--color-text);
   font-family: var(--font-family);
 }
 
 .heading3 {
-  font-size: var(--font-size-2xl);
+  font-size: 1.3125rem;
   font-weight: var(--font-weight-semibold);
-  line-height: 1.4;
-  margin: var(--space-3xl) 0 var(--space-md) 0;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  margin: 2.25rem 0 0.75rem 0;
   color: var(--color-text);
   font-family: var(--font-family);
 }
 
 .heading4 {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: 1.4;
-  margin: var(--space-2xl) 0 var(--space-sm) 0;
+  letter-spacing: -0.01em;
+  margin: 1.75rem 0 0.5rem 0;
   color: var(--color-text);
   font-family: var(--font-family);
 }
 
 .heading5 {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.4;
-  margin: var(--space-xl) 0 var(--space-xs) 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.45;
+  margin: 1.5rem 0 0.5rem 0;
   color: var(--color-text);
   font-family: var(--font-family);
 }
 
 .heading6 {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.4;
-  margin: var(--space-lg) 0 var(--space-xs) 0;
-  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.45;
+  margin: 1.5rem 0 0.5rem 0;
+  color: var(--color-text-secondary);
   font-family: var(--font-family);
 }
 
 /* Lists */
 .unorderedList,
 .orderedList {
-  margin: var(--space-xl) 0;
-  padding-left: var(--space-4xl);
-  font-size: var(--font-size-base);
-  line-height: 1.6;
+  margin: 1.5rem 0;
+  padding-left: 1.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
 }
 
 /* Base unordered list styles */
 .unorderedList {
-  list-style-type: disc; /* • */
-  padding-left: var(--space-xl);
-  margin: var(--space-md) 0;
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 1.25rem 0;
 }
 
 .orderedList {
@@ -98,9 +98,9 @@
 }
 
 .listItem {
-  margin: var(--space-sm) 0;
-  line-height: 1.6;
-  font-size: var(--font-size-base);
+  margin: 0.5rem 0;
+  line-height: 1.7;
+  font-size: 1.0625rem;
 }
 
 .listItem:first-child {

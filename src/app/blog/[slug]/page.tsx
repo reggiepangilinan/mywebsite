@@ -1,11 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
 import { getBlogPost, getBlogPostForISR } from '@/lib/contentful'
+import { optimizeContentfulImage } from '@/lib/contentful-image-optimizer'
 import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
-import { generatePageMetadata } from '@/lib/seo'
+import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
+import { estimateReadingTime } from '@/lib/reading-time'
+import { joinUrl } from '@/lib/url-utils'
 import RichTextRenderer from '@/components/RichTextRenderer'
+import PostShareBar from '@/components/PostShareBar'
 import { blogConfig } from '@/config/blog'
 import { logAppEvent } from '@/lib/app-logger'
 import { ISR_CONFIG } from '@/config/isr'
@@ -25,8 +30,22 @@ interface BlogPostPageProps {
   }>
 }
 
-// Remove generateStaticParams to enable full on-demand rendering
-// Blog posts will be rendered only when requested, not at build time
+function getOgImageUrl(featuredImage: any): string {
+  if (!featuredImage?.fields?.file?.url) return SITE_CONFIG.images.ogDefault
+  const rawUrl = featuredImage.fields.file.url
+  const absoluteUrl = rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl
+  if (absoluteUrl.includes('ctfassets.net')) {
+    return optimizeContentfulImage(absoluteUrl, {
+      width: 1200,
+      height: 630,
+      fit: 'fill',
+      focus: 'center',
+      format: 'jpg',
+      quality: 85,
+    })
+  }
+  return absoluteUrl
+}
 
 export async function generateMetadata({
   params,
@@ -46,15 +65,8 @@ export async function generateMetadata({
   const { title, subtitle, excerpt, featuredImage, publishDate, tags, author } =
     fields
 
-  const description = subtitle ? `${subtitle} - ${excerpt}` : excerpt
-
-  const getMetaImageUrl = () => {
-    if (!featuredImage?.fields?.file?.url) return SITE_CONFIG.images.ogDefault
-    const url = featuredImage.fields.file.url
-    return url.startsWith('//') ? `https:${url}` : url
-  }
-
-  const imageUrl = getMetaImageUrl()
+  const description = excerpt || subtitle || SITE_CONFIG.blog.description
+  const imageUrl = getOgImageUrl(featuredImage)
 
   return generatePageMetadata({
     title,
@@ -97,17 +109,28 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   const fields = post.fields as any
 
-  const { title, subtitle, content, featuredImage, publishDate, tags, author } =
-    fields
+  const {
+    title,
+    subtitle,
+    excerpt,
+    content,
+    featuredImage,
+    publishDate,
+    tags,
+    author,
+  } = fields
 
   // Resolve rich text assets for production compatibility
   const resolvedContent =
     typeof content === 'string' ? content : await resolveRichTextAssets(content)
 
+  const readingTime = estimateReadingTime(resolvedContent)
+  const canonicalUrl = joinUrl(SITE_CONFIG.url, `/blog/${slug}`)
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString(
       'en-US',
-      blogConfig.dateFormat
+      blogConfig.listDateFormat
     )
   }
 
@@ -132,33 +155,62 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const imageCaption = featuredImage?.fields?.description
   const { width, height } = getImageDimensions()
 
+  const jsonLd = generateBlogPostJsonLd({
+    title,
+    description: subtitle ? `${subtitle} - ${excerpt}` : excerpt || title,
+    author: author || SITE_CONFIG.author,
+    publishDate,
+    url: `/blog/${slug}`,
+    image: getOgImageUrl(featuredImage),
+  })
+
   return (
     <div className={styles.main}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="container">
         <article className={styles.blogPostSection}>
+          <nav className={styles.breadcrumb} aria-label="Blog navigation">
+            <Link href="/blog" className={styles.backLink}>
+              <span className={styles.backArrow} aria-hidden="true">
+                ←
+              </span>
+              <span>Back to Blog</span>
+            </Link>
+          </nav>
+
           <header className={styles.header}>
-            <h1 className={styles.title} data-title={title}>
-              {title}
-            </h1>
+            <h1 className={styles.title}>{title}</h1>
 
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
 
-            <div className={styles.meta}>
-              <time dateTime={publishDate} className={styles.date}>
-                {formatDate(publishDate)}
-              </time>
-              {author && <span className={styles.author}>by {author}</span>}
-            </div>
-
-            {tags && tags.length > 0 && (
-              <div className={styles.tags}>
-                {tags.map((tag: string) => (
-                  <span key={tag} className={styles.tag}>
-                    {tag}
-                  </span>
-                ))}
+            <div className={styles.metaBar}>
+              <div className={styles.meta}>
+                <time dateTime={publishDate} className={styles.date}>
+                  {formatDate(publishDate)}
+                </time>
+                {author && (
+                  <>
+                    <span className={styles.metaDot} aria-hidden="true">
+                      ·
+                    </span>
+                    <span className={styles.author}>{author}</span>
+                  </>
+                )}
+                <span className={styles.metaDot} aria-hidden="true">
+                  ·
+                </span>
+                <span className={styles.readingTime}>{readingTime}</span>
               </div>
-            )}
+
+              <PostShareBar
+                title={title}
+                url={canonicalUrl}
+                variant="compact"
+              />
+            </div>
           </header>
 
           {hasFeaturedImage && (
@@ -178,6 +230,41 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <RichTextRenderer content={resolvedContent} />
             )}
           </div>
+
+          <footer className={styles.articleFooter}>
+            {tags && tags.length > 0 && (
+              <div className={styles.footerTags}>
+                <span className={styles.footerTagsLabel}>Topics</span>
+                <div className={styles.tags} aria-label="Post tags">
+                  {tags.map((tag: string) => (
+                    <span key={tag} className={styles.tag}>
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className={styles.footerShareRow}>
+              <div className={styles.footerPrompt}>
+                <p className={styles.footerHeading}>Share this article</p>
+                <p className={styles.footerSubtext}>
+                  Found this helpful? Copy the link or scan the QR code to share
+                  it.
+                </p>
+              </div>
+              <PostShareBar title={title} url={canonicalUrl} variant="footer" />
+            </div>
+
+            <div className={styles.footerNav}>
+              <Link href="/blog" className={styles.backLink}>
+                <span className={styles.backArrow} aria-hidden="true">
+                  ←
+                </span>
+                <span>All blog posts</span>
+              </Link>
+            </div>
+          </footer>
         </article>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/components/ThemeProvider'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import SkipLink from '@/components/SkipLink'
 import { SITE_CONFIG } from '@/config/site'
+import { getMetadataAssetBaseUrl } from '@/lib/seo'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,9 +22,11 @@ const roboto = Roboto({
   variable: '--font-roboto',
 })
 
+const assetBaseUrl = getMetadataAssetBaseUrl()
+
 export const metadata: Metadata = {
-  title: `${SITE_CONFIG.name} - Welcome to my portfolio and blog`,
-  description: SITE_CONFIG.description,
+  title: `${SITE_CONFIG.name} — Engineering Leader & Developer`,
+  description: `Portfolio and technical blog of ${SITE_CONFIG.name} — Engineering Leader & Full Stack Developer building scalable web apps with React, Next.js, and Azure.`,
   keywords: [...SITE_CONFIG.keywords],
   authors: [{ name: SITE_CONFIG.author }],
   creator: SITE_CONFIG.author,
@@ -34,34 +37,34 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: SITE_CONFIG.url,
-    siteName: `${SITE_CONFIG.name} - Portfolio`,
-    title: `${SITE_CONFIG.name} - Engineering Leader & Full Stack Developer`,
+    siteName: SITE_CONFIG.name,
+    title: `${SITE_CONFIG.name} — Engineering Leader & Developer`,
     description:
-      'Engineering Leadership & Full Stack Development. I build scalable solutions for the web using React, Next.js, TypeScript, and Azure.',
+      'Engineering Leader & Full Stack Developer building scalable web platforms with React, Next.js, TypeScript, and Azure.',
     images: [
       {
-        url: `${SITE_CONFIG.url}${SITE_CONFIG.images.profile}`,
-        width: 400,
-        height: 400,
-        alt: `${SITE_CONFIG.name} - Engineering Leader & Full Stack Developer`,
-        type: 'image/webp',
+        url: `${assetBaseUrl}${SITE_CONFIG.images.ogDefault}`,
+        width: 1200,
+        height: 630,
+        alt: `${SITE_CONFIG.name} — Engineering Leader & Full Stack Developer`,
+        type: 'image/png',
       },
     ],
   },
 
   // Twitter Card metadata
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     site: SITE_CONFIG.social.twitter,
     creator: SITE_CONFIG.social.twitter,
-    title: `${SITE_CONFIG.name} - Engineering Leader & Full Stack Developer`,
+    title: `${SITE_CONFIG.name} — Engineering Leader & Developer`,
     description:
-      'Engineering Leadership & Full Stack Development. I build scalable solutions for the web using React, Next.js, TypeScript, and Azure.',
-    images: [`${SITE_CONFIG.url}${SITE_CONFIG.images.profile}`],
+      'Engineering Leader & Full Stack Developer building scalable web platforms with React, Next.js, TypeScript, and Azure.',
+    images: [`${assetBaseUrl}${SITE_CONFIG.images.ogDefault}`],
   },
 
   // Additional metadata
-  metadataBase: new URL(SITE_CONFIG.url),
+  metadataBase: new URL(assetBaseUrl),
   alternates: {
     canonical: SITE_CONFIG.url,
   },
