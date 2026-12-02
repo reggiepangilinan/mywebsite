@@ -211,16 +211,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 variant="compact"
               />
             </div>
-
-            {tags && tags.length > 0 && (
-              <div className={styles.tags} aria-label="Post tags">
-                {tags.map((tag: string) => (
-                  <span key={tag} className={styles.tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
           </header>
 
           {hasFeaturedImage && (
@@ -242,6 +232,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
 
           <footer className={styles.articleFooter}>
+            {tags && tags.length > 0 && (
+              <div className={styles.footerTags}>
+                <span className={styles.footerTagsLabel}>Topics</span>
+                <div className={styles.tags} aria-label="Post tags">
+                  {tags.map((tag: string) => (
+                    <span key={tag} className={styles.tag}>
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className={styles.footerShareRow}>
               <div className={styles.footerPrompt}>
                 <p className={styles.footerHeading}>Share this article</p>
