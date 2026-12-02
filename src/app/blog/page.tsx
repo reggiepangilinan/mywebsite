@@ -1,5 +1,7 @@
+import { draftMode } from 'next/headers'
 import { getBlogPosts } from '@/lib/contentful'
 import BlogPostList from '@/components/BlogPostList'
+import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
 import styles from './blog.module.css'
@@ -9,11 +11,19 @@ import styles from './blog.module.css'
 export const dynamic = 'force-dynamic'
 
 export default async function BlogPage() {
-  const { items: posts, total } = await getBlogPosts(blogConfig.postsPerPage, 0)
+  const { isEnabled: isDraftMode } = await draftMode()
+  const { items: posts, total } = await getBlogPosts(
+    blogConfig.postsPerPage,
+    0,
+    {
+      preview: isDraftMode,
+    }
+  )
   const totalPages = Math.ceil(total / blogConfig.postsPerPage)
 
   return (
     <div className={styles.page}>
+      {isDraftMode && <DraftPreviewBanner currentPath="/blog" />}
       <div className="container">
         <div className={styles.content}>
           <header className={styles.pageHeader}>

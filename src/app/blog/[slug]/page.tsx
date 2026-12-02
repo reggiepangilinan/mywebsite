@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
+import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
@@ -9,6 +10,7 @@ import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
 import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
 import { estimateReadingTime } from '@/lib/reading-time'
 import { joinUrl } from '@/lib/url-utils'
+import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import RichTextRenderer from '@/components/RichTextRenderer'
 import PostShareBar from '@/components/PostShareBar'
 import { blogConfig } from '@/config/blog'
@@ -51,7 +53,8 @@ export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params
-  const post = await getBlogPost(slug)
+  const { isEnabled: isDraftMode } = await draftMode()
+  const post = await getBlogPost(slug, { preview: isDraftMode })
 
   if (!post) {
     return generatePageMetadata({
@@ -68,7 +71,7 @@ export async function generateMetadata({
   const description = excerpt || subtitle || SITE_CONFIG.blog.description
   const imageUrl = getOgImageUrl(featuredImage)
 
-  return generatePageMetadata({
+  const metadata = generatePageMetadata({
     title,
     description,
     keywords: tags || [],
@@ -78,33 +81,46 @@ export async function generateMetadata({
     url: `/blog/${slug}`,
     type: 'article',
   })
+
+  if (isDraftMode) {
+    return {
+      ...metadata,
+      robots: {
+        index: false,
+        follow: false,
+      },
+    }
+  }
+
+  return metadata
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params
+  const { isEnabled: isDraftMode } = await draftMode()
 
   // Validate revalidate matches config
   ISR_CONFIG.validatePageRevalidate('blog-post', revalidate)
 
   await logAppEvent(
     'Page',
-    `Individual blog post render started - slug: ${slug}`
+    `Individual blog post render started - slug: ${slug}, preview: ${isDraftMode}`
   )
 
   // Deduplicated via React cache() with generateMetadata()
-  const post = await getBlogPostForISR(slug)
+  const post = await getBlogPostForISR(slug, { preview: isDraftMode })
 
   if (!post) {
     await logAppEvent(
       'Page',
-      `Blog post not found, returning 404 - slug: ${slug}`
+      `Blog post not found, returning 404 - slug: ${slug}, preview: ${isDraftMode}`
     )
     notFound()
   }
 
   await logAppEvent(
     'Page',
-    `Individual blog post render completed - slug: ${slug}, title: ${post.fields.title}`
+    `Individual blog post render completed - slug: ${slug}, title: ${post.fields.title}, preview: ${isDraftMode}`
   )
 
   const fields = post.fields as any
@@ -122,7 +138,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   // Resolve rich text assets for production compatibility
   const resolvedContent =
-    typeof content === 'string' ? content : await resolveRichTextAssets(content)
+    typeof content === 'string'
+      ? content
+      : await resolveRichTextAssets(content, { preview: isDraftMode })
 
   const readingTime = estimateReadingTime(resolvedContent)
   const canonicalUrl = joinUrl(SITE_CONFIG.url, `/blog/${slug}`)
@@ -166,6 +184,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <div className={styles.main}>
+      {isDraftMode && <DraftPreviewBanner currentPath={`/blog/${slug}`} />}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

@@ -11,6 +11,7 @@ import { logAppEvent } from './app-logger'
 // Check if environment variables are available
 const spaceId = process.env.CONTENTFUL_SPACE_ID
 const accessToken = process.env.CONTENTFUL_ACCESS_TOKEN
+const previewAccessToken = process.env.CONTENTFUL_PREVIEW_ACCESS_TOKEN
 
 const client =
   spaceId && accessToken
@@ -19,6 +20,23 @@ const client =
         accessToken: accessToken,
       })
     : null
+
+const previewClient =
+  spaceId && previewAccessToken
+    ? createClient({
+        space: spaceId,
+        accessToken: previewAccessToken,
+        host: 'preview.contentful.com',
+      })
+    : null
+
+function getContentfulClient(preview = false) {
+  return preview ? previewClient : client
+}
+
+export interface ContentfulQueryOptions {
+  preview?: boolean
+}
 
 export interface BlogPostFields {
   title: string
@@ -46,12 +64,16 @@ export interface BlogPostsResponse {
 
 export async function getBlogPosts(
   limit = 10,
-  skip = 0
+  skip = 0,
+  options: ContentfulQueryOptions = {}
 ): Promise<BlogPostsResponse> {
-  if (!client) {
+  const { preview = false } = options
+  const activeClient = getContentfulClient(preview)
+
+  if (!activeClient) {
     await logAppEvent(
       'Contentful',
-      'Client not configured - returning empty blog posts'
+      `${preview ? 'Preview client' : 'Client'} not configured - returning empty blog posts`
     )
     return {
       items: [],
@@ -62,10 +84,10 @@ export async function getBlogPosts(
   try {
     await logAppEvent(
       'Contentful',
-      `Fetching blog posts - limit: ${limit}, skip: ${skip}`
+      `Fetching blog posts - limit: ${limit}, skip: ${skip}, preview: ${preview}`
     )
 
-    const response = await client.getEntries<BlogPostSkeleton>({
+    const response = await activeClient.getEntries<BlogPostSkeleton>({
       content_type: 'blogPost',
       limit,
       skip,
@@ -75,7 +97,7 @@ export async function getBlogPosts(
 
     await logAppEvent(
       'Contentful',
-      `Blog posts fetched successfully - ${response.items.length} items, total: ${response.total}`
+      `Blog posts fetched successfully - ${response.items.length} items, total: ${response.total}, preview: ${preview}`
     )
 
     return {
@@ -85,6 +107,7 @@ export async function getBlogPosts(
   } catch (error) {
     await logAppEvent('Error', 'Failed to fetch blog posts', {
       error: error instanceof Error ? error.message : error,
+      preview,
     })
     return {
       items: [],
@@ -95,19 +118,24 @@ export async function getBlogPosts(
 
 // Deduplicate per-request blog post fetches across generateMetadata() and page render
 const fetchBlogPostBySlug = cache(
-  async (slug: string): Promise<BlogPost | null> => {
-    if (!client) {
+  async (slug: string, preview = false): Promise<BlogPost | null> => {
+    const activeClient = getContentfulClient(preview)
+
+    if (!activeClient) {
       await logAppEvent(
         'Contentful',
-        'Client not configured - returning null for blog post'
+        `${preview ? 'Preview client' : 'Client'} not configured - returning null for blog post`
       )
       return null
     }
 
     try {
-      await logAppEvent('Contentful', `Fetching blog post - slug: ${slug}`)
+      await logAppEvent(
+        'Contentful',
+        `Fetching blog post - slug: ${slug}, preview: ${preview}`
+      )
 
-      const response = await client.getEntries<BlogPostSkeleton>({
+      const response = await activeClient.getEntries<BlogPostSkeleton>({
         content_type: 'blogPost',
         'fields.slug[match]': slug,
         limit: 1,
@@ -115,33 +143,41 @@ const fetchBlogPostBySlug = cache(
       } as any)
 
       if (response.items.length === 0) {
-        await logAppEvent('Contentful', `Blog post not found - slug: ${slug}`)
+        await logAppEvent(
+          'Contentful',
+          `Blog post not found - slug: ${slug}, preview: ${preview}`
+        )
         return null
       }
 
       await logAppEvent(
         'Contentful',
-        `Blog post fetched successfully - slug: ${slug}, title: ${response.items[0].fields.title}`
+        `Blog post fetched successfully - slug: ${slug}, title: ${response.items[0].fields.title}, preview: ${preview}`
       )
 
       return response.items[0]
     } catch (error) {
       await logAppEvent('Error', `Failed to fetch blog post - slug: ${slug}`, {
         error: error instanceof Error ? error.message : error,
+        preview,
       })
       return null
     }
   }
 )
 
-export async function getBlogPost(slug: string): Promise<BlogPost | null> {
-  return fetchBlogPostBySlug(slug)
+export async function getBlogPost(
+  slug: string,
+  options: ContentfulQueryOptions = {}
+): Promise<BlogPost | null> {
+  return fetchBlogPostBySlug(slug, options.preview ?? false)
 }
 
 export async function getBlogPostForISR(
-  slug: string
+  slug: string,
+  options: ContentfulQueryOptions = {}
 ): Promise<BlogPost | null> {
-  return fetchBlogPostBySlug(slug)
+  return fetchBlogPostBySlug(slug, options.preview ?? false)
 }
 
 export async function getAllBlogSlugs(): Promise<string[]> {

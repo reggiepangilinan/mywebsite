@@ -3,14 +3,18 @@ import { createClient } from 'contentful'
 
 // Helper function to manually resolve asset references in rich text
 export async function resolveRichTextAssets(
-  richTextContent: any
+  richTextContent: any,
+  options: { preview?: boolean } = {}
 ): Promise<any> {
   if (!richTextContent || !richTextContent.content) {
     return richTextContent
   }
 
+  const { preview = false } = options
   const spaceId = process.env.CONTENTFUL_SPACE_ID
-  const accessToken = process.env.CONTENTFUL_ACCESS_TOKEN
+  const accessToken = preview
+    ? process.env.CONTENTFUL_PREVIEW_ACCESS_TOKEN
+    : process.env.CONTENTFUL_ACCESS_TOKEN
 
   if (!spaceId || !accessToken) {
     console.warn('Contentful credentials not available for asset resolution')
@@ -20,6 +24,7 @@ export async function resolveRichTextAssets(
   const client = createClient({
     space: spaceId,
     accessToken: accessToken,
+    ...(preview ? { host: 'preview.contentful.com' } : {}),
   })
 
   // Find all asset references in the rich text
