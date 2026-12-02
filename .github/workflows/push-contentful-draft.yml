@@ -40,7 +40,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -56,6 +56,8 @@ jobs:
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
           DRAFT_PATH: ${{ inputs.draft_path }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE: ${{ inputs.force }}
@@ -65,7 +67,7 @@ jobs:
           if [ "$FORCE" = "true" ]; then FLAGS="$FLAGS --force"; fi
 
           if [ "$EVENT_NAME" = "push" ]; then
-            CHANGED_FILES=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'drafts/**/*.md')
+            CHANGED_FILES=$(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$AFTER_SHA" -- drafts/ | grep '\.md$' || true)
             if [ -z "$CHANGED_FILES" ]; then
               echo "No added or modified draft files in this push."
             else
