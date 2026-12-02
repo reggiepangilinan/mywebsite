@@ -43,6 +43,7 @@ module.exports = {
     'scripts/sync-guard-config.js',
     'scripts/validate-guard-patterns.js',
     'docs/',
+    'drafts/',
     'public/',
     'README.md',
   ],

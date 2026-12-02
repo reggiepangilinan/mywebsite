@@ -1,0 +1,46 @@
+name: Push Contentful Draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft_path:
+        description: 'Path to Markdown draft file in the repository'
+        required: true
+        default: 'drafts/how-i-built-my-personal-website.md'
+        type: string
+      dry_run:
+        description: 'Validate Markdown parsing without creating an entry in Contentful'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  push-draft:
+    name: Create Unpublished Contentful Draft
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Push draft to Contentful
+        env:
+          CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
+          DRAFT_PATH: ${{ inputs.draft_path }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/create-contentful-draft.js "$DRAFT_PATH" --dry-run
+          else
+            node scripts/create-contentful-draft.js "$DRAFT_PATH"
+          fi

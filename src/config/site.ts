@@ -195,6 +195,7 @@ export const SITE_CONFIG = {
       'scripts/sync-guard-config.js', // Allow in sync script
       'scripts/validate-guard-patterns.js', // Allow in validation script
       'docs/', // Allow in documentation
+      'drafts/', // Allow in blog post drafts
       'public/',
       'README.md',
     ],
