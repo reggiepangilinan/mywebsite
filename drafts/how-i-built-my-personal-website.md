@@ -1,6 +1,6 @@
 ---
 title: 'How I Built My Personal Website (and Why I Only Pay for the Domain)'
-subtitle: 'A candid look under the hood of reggiepangilinan.com: Next.js 16 hybrid rendering, Contentful quirks, CSS Modules, and keeping everything comfortably on free tiers.'
+subtitle: 'A candid look under the hood of reggiepangilinan.com: Next.js 16 hybrid rendering, Contentful workflows, CSS Modules, and keeping everything comfortably on free tiers.'
 slug: 'how-i-built-my-personal-website'
 excerpt: 'A candid walkthrough of how reggiepangilinan.com is architected with Next.js 16, React 19, Contentful, Netlify, and CSS Modules—plus the real trade-offs I ran into along the way.'
 author: 'Reggie Pangilinan'
@@ -34,27 +34,23 @@ So I split the site into **three rendering modes**, matched to how often each pa
 - **24-Hour ISR + Webhooks for `/blog/[slug]`**: Individual posts are read far more often than they're edited. Each post caches for 24 hours (`revalidate = 86400`) and generates new slugs on demand (`dynamicParams = true`). When I do edit a post, a Contentful webhook calls `POST /api/revalidate` to clear that specific post, the `/blog` list, and the sitemaps right away.
 - **6-Hour ISR for `/sitemap-isr.xml`**: Search engines don't need real-time sitemaps, so caching it for 6 hours keeps CMS calls minimal.
 
+_(Diagram 1: Embed the Hybrid Rendering Strategy diagram here in Contentful Studio.)_
+
 ### Avoiding Duplicate CMS Calls with React `cache()`
 
 One small gotcha with Next.js App Router: on a blog post route, both `generateMetadata()` (for SEO tags) and the page component need the same post from Contentful. If you just call your CMS helper in both places, you double your API requests on every cache miss.
 
 Wrapping the slug lookup (`fetchBlogPostBySlug` in `src/lib/contentful.ts`) in React's `cache()` solves that cleanly—both calls share a single Contentful request per render.
 
-_(Gist Embed Placeholder 1: Replace this line with your GitHub Gist URL for `fetchBlogPostBySlug`.)_
-
 ---
 
-## 2. Making Contentful Actually Nice for Technical Writing
+## 2. From Publish to Reader (Without a Full Rebuild)
 
-Contentful is great for managing posts, but if you write technical articles, you hit a few rough edges right away—especially with code snippets and images.
+Contentful is great for managing posts, and pairing it with webhooks and its built-in Image API keeps publishing lightweight.
 
-### Auto-Embedding GitHub Gists (Without Bloating the Bundle)
+When I publish or edit a post in Contentful, a webhook hits `POST /api/revalidate`. That endpoint validates the slug and clears the cached post, the `/blog` index, and the sitemaps—so readers get the updated page immediately without waiting for a full Netlify build.
 
-Contentful's Rich Text editor doesn't have a great native multi-line syntax-highlighted code block. Instead of fighting custom rich-text plugins, I made `RichTextRenderer` look for standalone GitHub Gist URLs inside a paragraph and automatically swap them out for a custom `GitHubGist` component.
-
-When a post includes a Gist, the component fetches it from GitHub's API and **dynamically imports PrismJS along with only the language grammar that snippet needs** (`typescript`, `python`, `bash`, etc.). If a post has no code snippets, readers don't download PrismJS at all.
-
-_(Gist Embed Placeholder 2: Replace this line with your GitHub Gist URL for `parseGitHubGistUrl` from `RichTextRenderer.tsx`.)_
+_(Diagram 2: Embed the From Publish to Reader diagram here in Contentful Studio.)_
 
 ### Letting Contentful's Image API Do the Heavy Lifting
 
@@ -84,8 +80,6 @@ The real test of a personal repo isn't week one—it's coming back six months la
 - **Zero-Secret Builds**: If Contentful environment variables aren't set locally or in CI, `src/lib/contentful.ts` falls back gracefully to returning empty results instead of crashing. That means anyone cloning the repo—and GitHub Actions on every PR—can run `lint`, `type-check`, `guards`, and `build` without needing CMS credentials.
 - **An `AGENTS.md` File for AI-Assisted Maintenance**: Since I use coding agents to help maintain and upgrade the site, keeping a short `AGENTS.md` at the root with the rendering rules, folder conventions, and required checks keeps both AI tools and future-me aligned.
 
-_(Gist Embed Placeholder 3: Replace this line with your GitHub Gist URL for `.github/workflows/ci.yml`.)_
-
 ---
 
 ## 5. The Rough Edges (What Still Bugs Me)
@@ -103,13 +97,3 @@ To be completely honest, it's not all spotless:
 You really don't need paid infrastructure to run a fast, well-structured personal site. Matching each route's rendering mode to how often it changes, leaning on Contentful's Image API and webhooks, and adding a few simple repo guardrails lets the whole thing run comfortably on free tiers—leaving the domain name as the only bill.
 
 If you want to poke around the code, the repo is public on GitHub at [github.com/reggiepangilinan/mywebsite](https://github.com/reggiepangilinan/mywebsite).
-
----
-
-## Appendix: Suggested GitHub Gists to Embed (Remove Before Publishing)
-
-Once you create these 3 Gists on GitHub, paste each Gist URL on its own paragraph in Contentful (replacing the placeholder lines above)—your `RichTextRenderer` will automatically render them with syntax highlighting:
-
-1. **Gist 1 (`fetchBlogPostBySlug.ts`)**: Lines 96–135 of `src/lib/contentful.ts` — React `cache()` deduplication + zero-secret fallback.
-2. **Gist 2 (`parseGitHubGistUrl.ts`)**: Lines 14–68 of `src/components/RichTextRenderer/RichTextRenderer.tsx` — Detecting Gist URLs, `.js` embeds, and `<script>` tags in Contentful Rich Text.
-3. **Gist 3 (`ci.yml`)**: `.github/workflows/ci.yml` — Zero-secret CI pipeline running `lint`, `type-check`, `guards`, and `build`.
