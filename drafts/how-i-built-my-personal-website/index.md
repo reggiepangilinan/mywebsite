@@ -34,7 +34,7 @@ So I split the site into **three rendering modes**, matched to how often each pa
 - **24-Hour ISR + Webhooks for `/blog/[slug]`**: Individual posts are read far more often than they're edited. Each post caches for 24 hours (`revalidate = 86400`) and generates new slugs on demand (`dynamicParams = true`). When I do edit a post, a Contentful webhook calls `POST /api/revalidate` to clear that specific post, the `/blog` list, and the sitemaps right away.
 - **6-Hour ISR for `/sitemap-isr.xml`**: Search engines don't need real-time sitemaps, so caching it for 6 hours keeps CMS calls minimal.
 
-_(Diagram 1: Embed the Hybrid Rendering Strategy diagram here in Contentful Studio.)_
+![Hybrid Rendering Strategy — reggiepangilinan.com](./images/hybrid-rendering-strategy.jpg)
 
 ### Avoiding Duplicate CMS Calls with React `cache()`
 
@@ -50,7 +50,7 @@ Contentful is great for managing posts, and pairing it with webhooks and its bui
 
 When I publish or edit a post in Contentful, a webhook hits `POST /api/revalidate`. That endpoint validates the slug and clears the cached post, the `/blog` index, and the sitemaps—so readers get the updated page immediately without waiting for a full Netlify build.
 
-_(Diagram 2: Embed the From Publish to Reader diagram here in Contentful Studio.)_
+![From Publish to Reader (No Full Rebuild)](./images/from-publish-to-reader.jpg)
 
 ### Letting Contentful's Image API Do the Heavy Lifting
 

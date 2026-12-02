@@ -3,8 +3,11 @@
  * Archive Published Drafts
  *
  * Scans `drafts/**\/*.md`, checks Contentful for matching `blogPost` entries by
- * `slug`, and moves any file whose Contentful entry is already published out of
- * `drafts/` and into `published/` (preserving relative paths).
+ * `slug`, and moves any published draft out of `drafts/` into `published/`.
+ *
+ * Supports both per-post folders (`drafts/<slug>/index.md` + `images/` ->
+ * moves the entire `drafts/<slug>/` folder to `published/<slug>/`) and flat
+ * Markdown files (`drafts/<file>.md` -> `published/<file>.md`).
  *
  * Usage:
  *   node scripts/archive-published-drafts.js [--dry-run]
@@ -101,6 +104,8 @@ async function main() {
   let movedCount = 0
 
   for (const filePath of draftFiles) {
+    if (!fs.existsSync(filePath)) continue // Already moved with its parent folder
+
     const relPath = path.relative(draftsDir, filePath)
     const content = fs.readFileSync(filePath, 'utf8')
     const slug = extractSlug(content)
@@ -128,15 +133,38 @@ async function main() {
       continue
     }
 
-    const targetPath = path.join(publishedDir, relPath)
-    if (dryRun) {
-      console.log(
-        `📦 [dry-run] Would move drafts/${relPath} → published/${relPath}`
-      )
+    // If the post lives in its own folder (e.g. drafts/<slug>/index.md), move the whole folder
+    const isFolderPost =
+      path.basename(filePath) === 'index.md' &&
+      path.dirname(filePath) !== draftsDir
+
+    if (isFolderPost) {
+      const postFolder = path.dirname(filePath)
+      const relFolder = path.relative(draftsDir, postFolder)
+      const targetFolder = path.join(publishedDir, relFolder)
+
+      if (dryRun) {
+        console.log(
+          `📦 [dry-run] Would move folder drafts/${relFolder}/ → published/${relFolder}/`
+        )
+      } else {
+        fs.mkdirSync(path.dirname(targetFolder), { recursive: true })
+        fs.renameSync(postFolder, targetFolder)
+        console.log(
+          `📦 Archived folder drafts/${relFolder}/ → published/${relFolder}/`
+        )
+      }
     } else {
-      fs.mkdirSync(path.dirname(targetPath), { recursive: true })
-      fs.renameSync(filePath, targetPath)
-      console.log(`📦 Archived drafts/${relPath} → published/${relPath}`)
+      const targetPath = path.join(publishedDir, relPath)
+      if (dryRun) {
+        console.log(
+          `📦 [dry-run] Would move drafts/${relPath} → published/${relPath}`
+        )
+      } else {
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true })
+        fs.renameSync(filePath, targetPath)
+        console.log(`📦 Archived drafts/${relPath} → published/${relPath}`)
+      }
     }
     movedCount++
   }
