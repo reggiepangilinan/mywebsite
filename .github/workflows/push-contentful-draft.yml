@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - 'drafts/**/*.md'
+      - 'drafts/**'
   workflow_dispatch:
     inputs:
       draft_path:
         description: 'Path to a specific Markdown draft to sync (leave blank to only run published cleanup)'
         required: false
-        default: 'drafts/how-i-built-my-personal-website.md'
+        default: 'drafts/how-i-built-my-personal-website/index.md'
         type: string
       dry_run:
         description: 'Validate without writing to Contentful or moving files'
@@ -40,7 +40,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -56,6 +56,8 @@ jobs:
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
           DRAFT_PATH: ${{ inputs.draft_path }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE: ${{ inputs.force }}
@@ -65,8 +67,23 @@ jobs:
           if [ "$FORCE" = "true" ]; then FLAGS="$FLAGS --force"; fi
 
           if [ "$EVENT_NAME" = "push" ]; then
-            CHANGED_FILES=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'drafts/**/*.md')
-            if [ -z "$CHANGED_FILES" ]; then
+            CHANGED_PATHS=$(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$AFTER_SHA" -- drafts/ || true)
+            DRAFTS_TO_SYNC=""
+            while IFS= read -r changed; do
+              [ -z "$changed" ] && continue
+              if [[ "$changed" == *.md ]] && [ -f "$changed" ]; then
+                DRAFTS_TO_SYNC+="$changed"$'\n'
+              else
+                # If an image or asset inside drafts/<slug>/... changed, sync drafts/<slug>/index.md
+                slug_dir=$(echo "$changed" | cut -d/ -f1-2)
+                if [ -f "$slug_dir/index.md" ]; then
+                  DRAFTS_TO_SYNC+="$slug_dir/index.md"$'\n'
+                fi
+              fi
+            done <<< "$CHANGED_PATHS"
+
+            UNIQUE_DRAFTS=$(printf "%s" "$DRAFTS_TO_SYNC" | sort -u | sed '/^$/d')
+            if [ -z "$UNIQUE_DRAFTS" ]; then
               echo "No added or modified draft files in this push."
             else
               while IFS= read -r file; do
@@ -74,7 +91,7 @@ jobs:
                   echo "Syncing $file..."
                   node scripts/create-contentful-draft.js "$file" $FLAGS
                 fi
-              done <<< "$CHANGED_FILES"
+              done <<< "$UNIQUE_DRAFTS"
             fi
           elif [ -n "$DRAFT_PATH" ]; then
             node scripts/create-contentful-draft.js "$DRAFT_PATH" $FLAGS

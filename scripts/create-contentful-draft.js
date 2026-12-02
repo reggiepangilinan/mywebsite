@@ -2,13 +2,16 @@
 /**
  * Contentful Draft Pusher
  *
- * Converts a Markdown blog post (with YAML frontmatter) into a Contentful
- * Rich Text Document and creates an UNPUBLISHED draft `blogPost` entry
- * using `contentful-management`.
+ * Converts a Markdown blog post (with YAML frontmatter and optional local
+ * images like `![Alt text](./images/diagram.jpg)`) into a Contentful Rich Text
+ * Document and upserts an UNPUBLISHED draft `blogPost` entry by `slug`.
+ *
+ * Local images referenced via Markdown `![alt](./images/...)` are uploaded and
+ * published to Contentful Media (reusing existing assets by unique filename so
+ * re-runs don't create duplicates) and embedded as `embedded-asset-block` nodes.
  *
  * Usage:
- *   node scripts/create-contentful-draft.js drafts/how-i-built-my-personal-website.md --dry-run
- *   node scripts/create-contentful-draft.js drafts/how-i-built-my-personal-website.md
+ *   node scripts/create-contentful-draft.js drafts/<slug>/index.md [--dry-run] [--force]
  *
  * Required env vars (in shell, GitHub Actions secrets, or .env.local):
  *   CONTENTFUL_SPACE_ID
@@ -40,6 +43,20 @@ function loadDotEnvLocal() {
       process.env[key] = value
     }
   }
+}
+
+function getMimeType(filePath) {
+  const ext = path.extname(filePath).toLowerCase()
+  const mimeMap = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+    '.svg': 'image/svg+xml',
+    '.avif': 'image/avif',
+  }
+  return mimeMap[ext] || 'application/octet-stream'
 }
 
 // Parse simple YAML frontmatter (strings + string lists)
@@ -159,8 +176,8 @@ function makeParagraph(text) {
   }
 }
 
-// Convert Markdown body into a Contentful Rich Text Document
-function markdownToRichText(markdownBody) {
+// Convert Markdown body into Contentful Rich Text Document (with async resolver for local images)
+async function markdownToRichText(markdownBody, resolveLocalImage) {
   // Strip optional "## Appendix:" section before pushing to Contentful
   const stripped = markdownBody.replace(
     /\r?\n---\r?\n+## Appendix:[\s\S]*$/,
@@ -182,6 +199,31 @@ function markdownToRichText(markdownBody) {
       content.push({ nodeType: BLOCKS.HR, data: {}, content: [] })
       i++
       continue
+    }
+
+    // Standalone Markdown image: ![alt text](./images/diagram.jpg)
+    const imgMatch = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
+    if (imgMatch) {
+      const altText = imgMatch[1].trim()
+      const imgSrc = imgMatch[2].trim()
+      if (!imgSrc.startsWith('http://') && !imgSrc.startsWith('https://')) {
+        const assetId = await resolveLocalImage(imgSrc, altText)
+        content.push({
+          nodeType: BLOCKS.EMBEDDED_ASSET,
+          data: {
+            target: {
+              sys: {
+                type: 'Link',
+                linkType: 'Asset',
+                id: assetId,
+              },
+            },
+          },
+          content: [],
+        })
+        i++
+        continue
+      }
     }
 
     const h2 = line.match(/^##\s+(.*)$/)
@@ -257,6 +299,7 @@ function markdownToRichText(markdownBody) {
       !lines[i].trim().startsWith('#') &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('> ') &&
+      !lines[i].trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/) &&
       lines[i].trim() !== '---'
     ) {
       paraLines.push(lines[i].trim())
@@ -270,6 +313,68 @@ function markdownToRichText(markdownBody) {
     data: {},
     content,
   }
+}
+
+async function uploadOrReuseAsset(
+  client,
+  { absImagePath, uniqueFileName, altText, locale }
+) {
+  // Check if an asset with this unique filename already exists
+  const existingAssets = await client.asset.getMany({
+    query: {
+      query: uniqueFileName,
+      limit: 10,
+    },
+  })
+
+  const matched = existingAssets.items.find(
+    (asset) => asset.fields?.file?.[locale]?.fileName === uniqueFileName
+  )
+
+  if (matched) {
+    // Ensure existing asset is published so RichTextRenderer can render it
+    if (!matched.sys.publishedVersion) {
+      await client.asset.publish({ assetId: matched.sys.id }, matched)
+    }
+    console.log(
+      `🖼️  Reusing existing Contentful asset "${uniqueFileName}" (${matched.sys.id})`
+    )
+    return matched.sys.id
+  }
+
+  const contentType = getMimeType(absImagePath)
+  const fileBuffer = fs.readFileSync(absImagePath)
+
+  console.log(
+    `⬆️  Uploading image "${uniqueFileName}" (${contentType}) to Contentful Media...`
+  )
+  const created = await client.asset.createFromFiles(
+    {},
+    {
+      fields: {
+        title: { [locale]: altText || uniqueFileName },
+        description: { [locale]: altText || '' },
+        file: {
+          [locale]: {
+            contentType,
+            fileName: uniqueFileName,
+            file: fileBuffer,
+          },
+        },
+      },
+    }
+  )
+
+  const processed = await client.asset.processForAllLocales({}, created)
+  const published = await client.asset.publish(
+    { assetId: processed.sys.id },
+    processed
+  )
+
+  console.log(
+    `✅ Uploaded & published Contentful asset "${uniqueFileName}" (${published.sys.id})`
+  )
+  return published.sys.id
 }
 
 async function main() {
@@ -287,9 +392,10 @@ async function main() {
     process.exit(1)
   }
 
-  const markdown = fs.readFileSync(path.resolve(fileArg), 'utf8')
+  const absDraftPath = path.resolve(fileArg)
+  const draftDir = path.dirname(absDraftPath)
+  const markdown = fs.readFileSync(absDraftPath, 'utf8')
   const { meta, body } = parseFrontmatter(markdown)
-  const richTextDoc = markdownToRichText(body)
 
   if (!meta.slug) {
     console.error('❌ Frontmatter is missing required "slug" field.')
@@ -297,6 +403,72 @@ async function main() {
   }
 
   const locale = process.env.CONTENTFUL_LOCALE || 'en-US'
+  const spaceId = process.env.CONTENTFUL_SPACE_ID
+  const managementToken = process.env.CONTENTFUL_MANAGEMENT_TOKEN
+  const environmentId = process.env.CONTENTFUL_ENVIRONMENT || 'master'
+
+  let client = null
+  if (!dryRun) {
+    if (!spaceId || !managementToken) {
+      console.error(
+        '❌ Missing CONTENTFUL_SPACE_ID or CONTENTFUL_MANAGEMENT_TOKEN.'
+      )
+      process.exit(1)
+    }
+
+    client = createClient(
+      { accessToken: managementToken },
+      {
+        type: 'plain',
+        defaults: { spaceId, environmentId },
+      }
+    )
+
+    // Check early if already published (avoid uploading images if skipping)
+    const existingCheck = await client.entry.getMany({
+      query: {
+        content_type: 'blogPost',
+        'fields.slug': meta.slug,
+        limit: 1,
+      },
+    })
+    const existingEntry = existingCheck.items[0]
+    if (
+      existingEntry &&
+      Boolean(existingEntry.sys.publishedVersion) &&
+      !force
+    ) {
+      console.log(
+        `⏭️  Skipping "${meta.slug}": already published in Contentful (entry ${existingEntry.sys.id}). Pass --force to overwrite draft fields.`
+      )
+      return
+    }
+  }
+
+  const resolvedImages = []
+  const richTextDoc = await markdownToRichText(
+    body,
+    async (imgSrc, altText) => {
+      const absImagePath = path.resolve(draftDir, imgSrc)
+      if (!fs.existsSync(absImagePath)) {
+        throw new Error(`Referenced local image not found: ${absImagePath}`)
+      }
+      const uniqueFileName = `${meta.slug}--${path.basename(absImagePath)}`
+      resolvedImages.push({ imgSrc, uniqueFileName, altText })
+
+      if (dryRun) {
+        return `dry-run-asset-${resolvedImages.length}`
+      }
+
+      return uploadOrReuseAsset(client, {
+        absImagePath,
+        uniqueFileName,
+        altText,
+        locale,
+      })
+    }
+  )
+
   const fields = {
     title: { [locale]: meta.title },
     slug: { [locale]: meta.slug },
@@ -327,30 +499,15 @@ async function main() {
     console.log('   Publish Date:   ', fields.publishDate[locale])
     console.log('   Tags:           ', fields.tags[locale].join(', '))
     console.log('   Force overwrite:', force)
+    console.log(
+      '   Local images:   ',
+      resolvedImages.map((i) => i.uniqueFileName).join(', ') || 'none'
+    )
     console.log('   RichText blocks:', nodeCounts)
     return
   }
 
-  const spaceId = process.env.CONTENTFUL_SPACE_ID
-  const managementToken = process.env.CONTENTFUL_MANAGEMENT_TOKEN
-  const environmentId = process.env.CONTENTFUL_ENVIRONMENT || 'master'
-
-  if (!spaceId || !managementToken) {
-    console.error(
-      '❌ Missing CONTENTFUL_SPACE_ID or CONTENTFUL_MANAGEMENT_TOKEN.'
-    )
-    process.exit(1)
-  }
-
-  const client = createClient(
-    { accessToken: managementToken },
-    {
-      type: 'plain',
-      defaults: { spaceId, environmentId },
-    }
-  )
-
-  // Upsert by slug: update unpublished draft in place, skip if already published unless --force
+  // Upsert by slug: update unpublished draft in place (preserving Contentful-only fields like featuredImage)
   const existing = await client.entry.getMany({
     query: {
       content_type: 'blogPost',
@@ -364,14 +521,6 @@ async function main() {
   if (existing.items.length > 0) {
     const current = existing.items[0]
     const alreadyPublished = Boolean(current.sys.publishedVersion)
-
-    if (alreadyPublished && !force) {
-      console.log(
-        `⏭️  Skipping "${meta.slug}": already published in Contentful (entry ${current.sys.id}). Pass --force to overwrite draft fields.`
-      )
-      return
-    }
-
     const mergedFields = {
       ...current.fields,
       ...fields,
