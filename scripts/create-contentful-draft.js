@@ -277,11 +277,12 @@ async function main() {
 
   const args = process.argv.slice(2)
   const dryRun = args.includes('--dry-run')
+  const force = args.includes('--force')
   const fileArg = args.find((a) => !a.startsWith('--'))
 
   if (!fileArg) {
     console.error(
-      'Usage: node scripts/create-contentful-draft.js <path-to-draft.md> [--dry-run]'
+      'Usage: node scripts/create-contentful-draft.js <path-to-draft.md> [--dry-run] [--force]'
     )
     process.exit(1)
   }
@@ -325,6 +326,7 @@ async function main() {
     console.log('   Slug:           ', meta.slug)
     console.log('   Publish Date:   ', fields.publishDate[locale])
     console.log('   Tags:           ', fields.tags[locale].join(', '))
+    console.log('   Force overwrite:', force)
     console.log('   RichText blocks:', nodeCounts)
     return
   }
@@ -348,7 +350,7 @@ async function main() {
     }
   )
 
-  // Upsert by slug: update existing entry in place (preserving fields like featuredImage)
+  // Upsert by slug: update unpublished draft in place, skip if already published unless --force
   const existing = await client.entry.getMany({
     query: {
       content_type: 'blogPost',
@@ -361,6 +363,15 @@ async function main() {
   let action
   if (existing.items.length > 0) {
     const current = existing.items[0]
+    const alreadyPublished = Boolean(current.sys.publishedVersion)
+
+    if (alreadyPublished && !force) {
+      console.log(
+        `⏭️  Skipping "${meta.slug}": already published in Contentful (entry ${current.sys.id}). Pass --force to overwrite draft fields.`
+      )
+      return
+    }
+
     const mergedFields = {
       ...current.fields,
       ...fields,
@@ -372,7 +383,9 @@ async function main() {
         fields: mergedFields,
       }
     )
-    action = 'Updated existing Contentful entry (draft — not auto-published)'
+    action = alreadyPublished
+      ? 'Updated draft fields on published Contentful entry (--force; not re-published)'
+      : 'Updated existing Contentful draft entry (not auto-published)'
   } else {
     entry = await client.entry.create({ contentTypeId: 'blogPost' }, { fields })
     action = 'Created new unpublished draft in Contentful'

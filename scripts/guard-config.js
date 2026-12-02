@@ -44,6 +44,7 @@ module.exports = {
     'scripts/validate-guard-patterns.js',
     'docs/',
     'drafts/',
+    'published/',
     'public/',
     'README.md',
   ],

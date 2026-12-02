@@ -196,6 +196,7 @@ export const SITE_CONFIG = {
       'scripts/validate-guard-patterns.js', // Allow in validation script
       'docs/', // Allow in documentation
       'drafts/', // Allow in blog post drafts
+      'published/', // Allow in archived published blog posts
       'public/',
       'README.md',
     ],

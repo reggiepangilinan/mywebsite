@@ -1,27 +1,46 @@
 name: Push Contentful Draft
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'drafts/**/*.md'
   workflow_dispatch:
     inputs:
       draft_path:
-        description: 'Path to Markdown draft file in the repository'
-        required: true
+        description: 'Path to a specific Markdown draft to sync (leave blank to only run published cleanup)'
+        required: false
         default: 'drafts/how-i-built-my-personal-website.md'
         type: string
       dry_run:
-        description: 'Validate Markdown parsing without creating an entry in Contentful'
+        description: 'Validate without writing to Contentful or moving files'
         required: false
         default: false
         type: boolean
+      force:
+        description: 'Overwrite draft fields even if the entry is already published in Contentful'
+        required: false
+        default: false
+        type: boolean
+      cleanup_published:
+        description: 'Move any published drafts from drafts/ into published/'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
-  push-draft:
-    name: Create Unpublished Contentful Draft
+  sync-drafts:
+    name: Sync Contentful Drafts & Archive Published
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -32,15 +51,59 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Push draft to Contentful
+      - name: Upsert changed or selected drafts in Contentful
         env:
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
           DRAFT_PATH: ${{ inputs.draft_path }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          FLAGS=""
+          if [ "$DRY_RUN" = "true" ]; then FLAGS="$FLAGS --dry-run"; fi
+          if [ "$FORCE" = "true" ]; then FLAGS="$FLAGS --force"; fi
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            CHANGED_FILES=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'drafts/**/*.md')
+            if [ -z "$CHANGED_FILES" ]; then
+              echo "No added or modified draft files in this push."
+            else
+              while IFS= read -r file; do
+                if [ -n "$file" ] && [ -f "$file" ]; then
+                  echo "Syncing $file..."
+                  node scripts/create-contentful-draft.js "$file" $FLAGS
+                fi
+              done <<< "$CHANGED_FILES"
+            fi
+          elif [ -n "$DRAFT_PATH" ]; then
+            node scripts/create-contentful-draft.js "$DRAFT_PATH" $FLAGS
+          else
+            echo "No draft_path specified; skipping draft upsert."
+          fi
+
+      - name: Archive published drafts to published/
+        if: ${{ github.event_name == 'push' || inputs.cleanup_published }}
+        env:
+          CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            node scripts/create-contentful-draft.js "$DRAFT_PATH" --dry-run
+            node scripts/archive-published-drafts.js --dry-run
           else
-            node scripts/create-contentful-draft.js "$DRAFT_PATH"
+            node scripts/archive-published-drafts.js
+          fi
+
+      - name: Commit archived published drafts
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if [ -n "$(git status --porcelain drafts published 2>/dev/null)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add drafts published
+            git commit -m "chore: archive published drafts to published/ [skip ci]"
+            git push
+          else
+            echo "No published drafts moved."
           fi
