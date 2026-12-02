@@ -290,6 +290,11 @@ async function main() {
   const { meta, body } = parseFrontmatter(markdown)
   const richTextDoc = markdownToRichText(body)
 
+  if (!meta.slug) {
+    console.error('❌ Frontmatter is missing required "slug" field.')
+    process.exit(1)
+  }
+
   const locale = process.env.CONTENTFUL_LOCALE || 'en-US'
   const fields = {
     title: { [locale]: meta.title },
@@ -315,7 +320,7 @@ async function main() {
       acc[n.nodeType] = (acc[n.nodeType] || 0) + 1
       return acc
     }, {})
-    console.log('✅ Dry run succeeded! Ready to create unpublished draft:')
+    console.log('✅ Dry run succeeded! Ready to upsert unpublished draft:')
     console.log('   Title:          ', meta.title)
     console.log('   Slug:           ', meta.slug)
     console.log('   Publish Date:   ', fields.publishDate[locale])
@@ -343,12 +348,37 @@ async function main() {
     }
   )
 
-  const entry = await client.entry.create(
-    { contentTypeId: 'blogPost' },
-    { fields }
-  )
+  // Upsert by slug: update existing entry in place (preserving fields like featuredImage)
+  const existing = await client.entry.getMany({
+    query: {
+      content_type: 'blogPost',
+      'fields.slug': meta.slug,
+      limit: 1,
+    },
+  })
 
-  console.log('✅ Unpublished draft created in Contentful!')
+  let entry
+  let action
+  if (existing.items.length > 0) {
+    const current = existing.items[0]
+    const mergedFields = {
+      ...current.fields,
+      ...fields,
+    }
+    entry = await client.entry.update(
+      { entryId: current.sys.id },
+      {
+        sys: current.sys,
+        fields: mergedFields,
+      }
+    )
+    action = 'Updated existing Contentful entry (draft — not auto-published)'
+  } else {
+    entry = await client.entry.create({ contentTypeId: 'blogPost' }, { fields })
+    action = 'Created new unpublished draft in Contentful'
+  }
+
+  console.log(`✅ ${action}!`)
   console.log(`   Entry ID: ${entry.sys.id}`)
   console.log(
     `   Review in Contentful: https://app.contentful.com/spaces/${spaceId}/entries/${entry.sys.id}`
@@ -356,6 +386,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('❌ Failed to create Contentful draft:', err.message || err)
+  console.error('❌ Failed to upsert Contentful draft:', err.message || err)
   process.exit(1)
 })
