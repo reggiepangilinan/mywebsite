@@ -114,20 +114,26 @@
   min-width: 0;
   background: transparent;
   border: none;
+  border-radius: 0;
   color: var(--color-text);
   font-family: inherit;
   font-size: var(--font-size-base);
   line-height: 1.5;
   padding: 9px 0;
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .searchInput::placeholder {
   color: var(--color-text-muted);
 }
 
-/* Hide browser default search cancel icon so our custom button stays clean */
-.searchInput::-webkit-search-cancel-button {
+/* Hide browser default search chrome so our custom icon & clear button stay aligned */
+.searchInput::-webkit-search-decoration,
+.searchInput::-webkit-search-cancel-button,
+.searchInput::-webkit-search-results-button,
+.searchInput::-webkit-search-results-decoration {
   -webkit-appearance: none;
   appearance: none;
 }
@@ -731,7 +737,8 @@
   }
 
   .searchInput {
-    font-size: var(--font-size-sm);
+    /* Keep 16px on mobile to prevent iOS Safari auto-zoom */
+    font-size: var(--font-size-base);
   }
 
   .askButton {
