@@ -3,6 +3,7 @@ import BlogListImage from '@/components/BlogListImage'
 import { BlogPost } from '@/lib/contentful'
 import { blogConfig } from '@/config/blog'
 import { joinUrl } from '@/lib/url-utils'
+import { getTagTone } from '@/lib/tag-colors'
 import styles from './BlogPostList.module.css'
 
 interface BlogPostFieldsShape {
@@ -102,11 +103,14 @@ export default function BlogPostList({
             isTagActive ? styles.tagActive : ''
           }`
 
+          const tagTone = getTagTone(tag)
+
           if (onTagClick) {
             return (
               <button
                 key={tag}
                 type="button"
+                data-tag-tone={tagTone}
                 className={tagClass}
                 onClick={() => onTagClick(tag)}
                 aria-pressed={isTagActive}
@@ -125,6 +129,7 @@ export default function BlogPostList({
             <Link
               key={tag}
               href={`/blog?tag=${encodeURIComponent(tag)}`}
+              data-tag-tone={tagTone}
               className={tagClass}
             >
               {tag}

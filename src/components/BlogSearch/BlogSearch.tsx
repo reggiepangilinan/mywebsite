@@ -19,6 +19,7 @@ import {
   buildSearchableCatalog,
   runLocalBlogSearch,
 } from '@/lib/blog-search'
+import { getTagTone } from '@/lib/tag-colors'
 import styles from './BlogSearch.module.css'
 
 export interface BlogSearchProps {
@@ -304,59 +305,65 @@ export default function BlogSearch({
             onSubmit={handleSubmit}
             role="search"
           >
-            <div className={styles.inputGroup}>
-              <svg
-                className={styles.searchIcon}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-
-              <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                onChange={(e) => handleInputChange(e.target.value)}
-                onKeyDown={handleKeyDown}
-                maxLength={blogConfig.search.maxQueryLength}
-                placeholder="Search articles or ask a question (press Enter for AI)..."
-                aria-label="Search blog posts or ask an AI question"
-                className={styles.searchInput}
-              />
-
-              {query && (
-                <button
-                  type="button"
-                  onClick={handleClearQuery}
-                  className={styles.clearButton}
-                  aria-label="Clear search query"
-                >
-                  ×
-                </button>
-              )}
-
-              <button
-                type="submit"
-                className={styles.askButton}
-                disabled={!query.trim() || isLoadingAi}
-              >
+            <div
+              className={`${styles.searchBarFrame} ${
+                isLoadingAi ? styles.searchBarFrameLoading : ''
+              }`}
+            >
+              <div className={styles.inputGroup}>
                 <svg
-                  className={styles.sparkleIcon}
+                  className={styles.searchIcon}
                   viewBox="0 0 24 24"
-                  fill="currentColor"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2zm7 13l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1 1-2.8z" />
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                <span>{isLoadingAi ? 'Thinking…' : 'Ask AI'}</span>
-              </button>
+
+                <input
+                  ref={inputRef}
+                  type="search"
+                  value={query}
+                  onChange={(e) => handleInputChange(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  maxLength={blogConfig.search.maxQueryLength}
+                  placeholder="Search articles or ask Gemini a question…"
+                  aria-label="Search blog posts or ask an AI question"
+                  className={styles.searchInput}
+                />
+
+                {query && (
+                  <button
+                    type="button"
+                    onClick={handleClearQuery}
+                    className={styles.clearButton}
+                    aria-label="Clear search query"
+                  >
+                    ×
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  className={styles.askButton}
+                  disabled={!query.trim() || isLoadingAi}
+                >
+                  <svg
+                    className={styles.sparkleIcon}
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2zm7 13l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1 1-2.8z" />
+                  </svg>
+                  <span>{isLoadingAi ? 'Thinking…' : 'Ask AI'}</span>
+                </button>
+              </div>
             </div>
           </form>
 
@@ -368,8 +375,8 @@ export default function BlogSearch({
             >
               <button
                 type="button"
-                className={`${styles.tagPill} ${
-                  !activeTag ? styles.tagPillActive : ''
+                className={`${styles.tagPill} ${styles.tagPillAll} ${
+                  !activeTag ? styles.tagPillAllActive : ''
                 }`}
                 onClick={() => {
                   setActiveTag('')
@@ -391,13 +398,14 @@ export default function BlogSearch({
                   <button
                     key={tag.name}
                     type="button"
-                    className={`${styles.tagPill} ${
-                      isActive ? styles.tagPillActive : ''
+                    data-tag-tone={getTagTone(tag.name)}
+                    className={`${styles.tagPill} ${styles.tagPillColored} ${
+                      isActive ? styles.tagPillColoredActive : ''
                     }`}
                     onClick={() => handleTagToggle(tag.name)}
                     aria-pressed={isActive}
                   >
-                    {tag.name}
+                    <span>{tag.name}</span>
                     <span className={styles.tagCount}>{tag.count}</span>
                   </button>
                 )
@@ -406,8 +414,18 @@ export default function BlogSearch({
           )}
 
           {!isFiltering && !isLoadingAi && (
-            <div className={styles.starterRow}>
-              <span className={styles.starterLabel}>Try asking:</span>
+            <div className={styles.starterBox}>
+              <div className={styles.starterHeader}>
+                <svg
+                  className={styles.starterSparkle}
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2z" />
+                </svg>
+                <span className={styles.starterLabel}>Try asking AI</span>
+              </div>
               <div className={styles.starterChips}>
                 {blogConfig.search.starterPrompts.map((prompt) => (
                   <button
@@ -416,7 +434,13 @@ export default function BlogSearch({
                     className={styles.starterChip}
                     onClick={() => handlePromptClick(prompt)}
                   >
-                    {prompt}
+                    <span className={styles.starterChipText}>{prompt}</span>
+                    <span
+                      className={styles.starterChipArrow}
+                      aria-hidden="true"
+                    >
+                      ↗
+                    </span>
                   </button>
                 ))}
               </div>

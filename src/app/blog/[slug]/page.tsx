@@ -14,6 +14,7 @@ import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
 import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
 import { estimateReadingTime } from '@/lib/reading-time'
 import { joinUrl } from '@/lib/url-utils'
+import { getTagTone } from '@/lib/tag-colors'
 import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import RelatedPosts from '@/components/RelatedPosts'
 import RichTextRenderer from '@/components/RichTextRenderer'
@@ -272,6 +273,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     <Link
                       key={tag}
                       href={`/blog?tag=${encodeURIComponent(tag)}`}
+                      data-tag-tone={getTagTone(tag)}
                       className={styles.tag}
                     >
                       {tag}
