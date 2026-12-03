@@ -534,87 +534,90 @@ export default function BlogSearch({
             </div>
           )}
 
-          {aiResponse && !isLoadingAi && (
-            <div
-              className={styles.aiCard}
-              role="region"
-              aria-label="AI search summary"
-            >
-              <div className={styles.aiCardHeader}>
-                <span className={styles.aiBadge}>
-                  {aiResponse.mode === 'ai' ? 'AI Answer' : 'Instant Search'}
-                </span>
-                <span className={styles.aiMeta}>
-                  {aiResponse.mode === 'ai'
-                    ? 'Grounded in published articles'
-                    : 'Keyword & topic matches'}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleClearAll}
-                  className={styles.resetLink}
-                >
-                  Clear
-                </button>
-              </div>
-
-              {aiResponse.answer ? (
-                <p className={styles.aiAnswer}>{aiResponse.answer}</p>
-              ) : (
-                <p className={styles.aiAnswerMuted}>
-                  Showing {displayedPosts.length}{' '}
-                  {displayedPosts.length === 1 ? 'article' : 'articles'}{' '}
-                  matching &ldquo;{aiResponse.query}&rdquo;.
-                </p>
-              )}
-
-              {aiResponse.suggestedQueries.length > 0 && (
-                <div className={styles.followUpRow}>
-                  <span className={styles.followUpLabel}>Follow-ups:</span>
-                  <div className={styles.followUpChips}>
-                    {aiResponse.suggestedQueries.map((suggestion) => (
-                      <button
-                        key={suggestion}
-                        type="button"
-                        className={styles.followUpChip}
-                        onClick={() => handlePromptClick(suggestion)}
-                      >
-                        {suggestion}
-                      </button>
-                    ))}
-                  </div>
+          {aiResponse &&
+            aiResponse.mode === 'ai' &&
+            aiResponse.answer &&
+            !isLoadingAi && (
+              <div
+                className={styles.aiCard}
+                role="region"
+                aria-label="AI search summary"
+              >
+                <div className={styles.aiCardHeader}>
+                  <span className={styles.aiBadge}>AI Answer</span>
+                  <span className={styles.aiMeta}>
+                    Grounded in published articles
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    className={styles.resetLink}
+                  >
+                    Clear
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
+
+                <p className={styles.aiAnswer}>{aiResponse.answer}</p>
+
+                {aiResponse.suggestedQueries.length > 0 && (
+                  <div className={styles.followUpRow}>
+                    <span className={styles.followUpLabel}>Follow-ups</span>
+                    <div className={styles.followUpChips}>
+                      {aiResponse.suggestedQueries.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          className={styles.followUpChip}
+                          onClick={() => handlePromptClick(suggestion)}
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
           {isFiltering && !isLoadingAi && (
             <div className={styles.resultsBar}>
               <span className={styles.resultsSummary}>
-                Showing {displayedPosts.length}{' '}
-                {displayedPosts.length === 1 ? 'article' : 'articles'}
-                {activeTag ? ` in ${activeTag}` : ''}
-                {query.trim() ? ` for “${query.trim()}”` : ''}
+                {aiResponse?.mode === 'ai' && aiResponse.answer ? (
+                  <>
+                    {displayedPosts.length} recommended{' '}
+                    {displayedPosts.length === 1 ? 'article' : 'articles'}
+                    {activeTag ? ` in ${activeTag}` : ''}
+                  </>
+                ) : (
+                  <>
+                    Showing {displayedPosts.length}{' '}
+                    {displayedPosts.length === 1 ? 'article' : 'articles'}
+                    {activeTag ? ` in ${activeTag}` : ''}
+                    {query.trim() ? ` for “${query.trim()}”` : ''}
+                  </>
+                )}
               </span>
 
-              <div className={styles.resultsActions}>
-                {query.trim() && !aiResponse && (
+              {!(aiResponse?.mode === 'ai' && aiResponse.answer) && (
+                <div className={styles.resultsActions}>
+                  {query.trim() && !aiResponse && (
+                    <button
+                      type="button"
+                      className={styles.inlineAiAction}
+                      onClick={() => void executeAiSearch(query, activeTag)}
+                    >
+                      Ask AI instead →
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className={styles.inlineAiAction}
-                    onClick={() => void executeAiSearch(query, activeTag)}
+                    className={styles.resetLink}
+                    onClick={handleClearAll}
                   >
-                    Ask AI instead →
+                    Reset filters
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.resetLink}
-                  onClick={handleClearAll}
-                >
-                  Reset filters
-                </button>
-              </div>
+                </div>
+              )}
             </div>
           )}
         </section>

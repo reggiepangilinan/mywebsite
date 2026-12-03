@@ -144,9 +144,16 @@ export default function BlogPostList({
     const reason = matchReasons?.[slug]
     if (!reason) return null
     return (
-      <p className={styles.matchReason}>
-        <span className={styles.matchReasonLabel}>Match:</span> {reason}
-      </p>
+      <div
+        className={styles.matchReason}
+        role="note"
+        aria-label="Why this article matches"
+      >
+        <span className={styles.matchReasonLabel}>
+          <span aria-hidden="true">✦</span> Why this matches
+        </span>
+        <p className={styles.matchReasonText}>{reason}</p>
+      </div>
     )
   }
 

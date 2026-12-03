@@ -26,6 +26,7 @@ export interface AiSearchResponse {
   answer: string | null
   results: AiSearchMatch[]
   suggestedQueries: string[]
+  fallbackReason?: string
 }
 
 const STOP_WORDS = new Set([
@@ -299,7 +300,11 @@ export async function runGeminiBlogSearch(
   const apiKey = process.env.GEMINI_API_KEY?.trim()
 
   if (!apiKey || catalog.length === 0) {
-    return runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+    const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+    return {
+      ...fallback,
+      fallbackReason: !apiKey ? 'missing-api-key' : 'empty-catalog',
+    }
   }
 
   const normalizedTag = activeTag?.trim().toLowerCase()
@@ -365,7 +370,7 @@ export async function runGeminiBlogSearch(
 
   try {
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 12_000)
+    const timeout = setTimeout(() => controller.abort(), 15_000)
 
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -384,8 +389,7 @@ export async function runGeminiBlogSearch(
           },
         ],
         generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 700,
+          maxOutputTokens: 2048,
           responseMimeType: 'application/json',
           responseSchema: GEMINI_RESPONSE_SCHEMA,
         },
@@ -396,10 +400,15 @@ export async function runGeminiBlogSearch(
     clearTimeout(timeout)
 
     if (!response.ok) {
+      const errorSnippet = await response.text().catch(() => '')
       console.warn(
-        `[BlogSearch] Gemini API returned HTTP ${response.status}; falling back to local search`
+        `[BlogSearch] Gemini API (${model}) returned HTTP ${response.status}: ${errorSnippet.slice(0, 200)}`
       )
-      return runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+      const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+      return {
+        ...fallback,
+        fallbackReason: `gemini-http-${response.status}`,
+      }
     }
 
     const data = (await response.json()) as {
@@ -412,7 +421,11 @@ export async function runGeminiBlogSearch(
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text
     if (!rawText) {
-      return runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+      const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+      return {
+        ...fallback,
+        fallbackReason: 'empty-gemini-response',
+      }
     }
 
     const parsed = JSON.parse(rawText) as GeminiRawResult
@@ -470,6 +483,11 @@ export async function runGeminiBlogSearch(
       '[BlogSearch] Gemini request failed; falling back to local search:',
       error instanceof Error ? error.message : 'Unknown error'
     )
-    return runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+    const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
+    return {
+      ...fallback,
+      fallbackReason:
+        error instanceof SyntaxError ? 'invalid-json' : 'request-error',
+    }
   }
 }

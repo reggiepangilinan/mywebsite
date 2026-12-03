@@ -143,12 +143,18 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await runGeminiBlogSearch(rawQuery, catalog, rawTag)
-    writeCache(cacheKey, result)
+    const { fallbackReason, ...publicPayload } = result
 
-    return NextResponse.json(result, {
+    // Only cache successful AI answers so transient errors or missing-key states never stick
+    if (publicPayload.mode === 'ai') {
+      writeCache(cacheKey, publicPayload)
+    }
+
+    return NextResponse.json(publicPayload, {
       headers: {
         'X-Search-Cache': 'MISS',
-        'X-Search-Mode': result.mode,
+        'X-Search-Mode': publicPayload.mode,
+        ...(fallbackReason && { 'X-Search-Fallback-Reason': fallbackReason }),
       },
     })
   } catch (error) {
