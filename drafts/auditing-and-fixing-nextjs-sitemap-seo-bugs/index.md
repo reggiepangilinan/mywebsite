@@ -46,7 +46,7 @@ That meant every time I published a new post in Contentful, it wouldn't show up 
 
 ### The Fix
 
-Adding `export const revalidate = 21600` (6 hours) to [`src/app/sitemap.xml/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap.xml/route.ts) turned it into a true ISR route (`○ /sitemap.xml  6h  1y` in `next build`). Now it refreshes automatically every 6 hours **and** immediately whenever my Contentful webhook calls `revalidatePath('/sitemap.xml')` in [`src/app/api/revalidate/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/revalidate/route.ts).
+Adding `export const dynamic = 'force-dynamic'` to [`src/app/sitemap.xml/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap.xml/route.ts) with `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300` turned it into a live dynamic route (`ƒ /sitemap.xml` in `next build`). Removing the old 6-hour `max-age=21600, s-maxage=21600` header also prevents browsers and Netlify's CDN from serving stale XML for hours—so newly published posts appear in `/sitemap.xml` within 60 seconds!
 
 ---
 
@@ -97,7 +97,7 @@ One common question with dynamic blogs is whether you need to manually resubmit 
 **No!** Once `https://reggiepangilinan.com/sitemap.xml` is submitted once in Search Console:
 
 - [`robots.txt`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/robots.txt/route.ts) advertises `/sitemap.xml` and blocks internal routes.
-- Publishing in Contentful triggers [`POST /api/revalidate`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/revalidate/route.ts), which immediately refreshes `/sitemap.xml` (backed up by 6-hour ISR).
+- [`/sitemap.xml`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap.xml/route.ts) renders dynamically (`force-dynamic`) with a 60-second edge cache (`s-maxage=60`), and publishing in Contentful also triggers [`POST /api/revalidate`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/revalidate/route.ts) to clear cached blog pages immediately.
 - Draft Preview pages automatically output `noindex, nofollow` so unpublished drafts never leak into search results.
 
 ---

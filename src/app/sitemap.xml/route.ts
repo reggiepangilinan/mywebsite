@@ -3,8 +3,8 @@ import { SITE_CONFIG } from '@/config/site'
 import { BlogPost, BlogPostFields, getBlogPosts } from '@/lib/contentful'
 import { joinUrl } from '@/lib/url-utils'
 
-// 6-hour ISR fallback + on-demand invalidation via POST /api/revalidate
-export const revalidate = 21600
+// Always render fresh from Contentful (short 60s CDN cache, never browser-cached)
+export const dynamic = 'force-dynamic'
 
 function escapeXml(value: string): string {
   return value
@@ -77,7 +77,7 @@ ${blogPosts
       headers: {
         'Content-Type': 'application/xml',
         'Cache-Control':
-          'public, max-age=21600, s-maxage=21600, stale-while-revalidate=86400',
+          'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
       },
     })
   } catch (error) {
