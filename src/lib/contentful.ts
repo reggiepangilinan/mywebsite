@@ -91,7 +91,7 @@ export async function getBlogPosts(
       content_type: 'blogPost',
       limit,
       skip,
-      order: '-fields.publishDate' as any,
+      order: ['-fields.publishDate', '-sys.createdAt'] as any,
       include: 2, // Include linked assets (featured images)
     })
 
