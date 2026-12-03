@@ -48,6 +48,7 @@ export default function BlogSearch({
 
   const [query, setQuery] = useState(initialUrlQuery)
   const [activeTag, setActiveTag] = useState(initialUrlTag)
+  const [isTopicsOpen, setIsTopicsOpen] = useState(false)
   const [aiResponse, setAiResponse] = useState<AiSearchResponse | null>(null)
   const [isLoadingAi, setIsLoadingAi] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -367,52 +368,6 @@ export default function BlogSearch({
             </div>
           </form>
 
-          {availableTags.length > 0 && (
-            <div
-              className={styles.tagBar}
-              role="group"
-              aria-label="Filter articles by topic"
-            >
-              <button
-                type="button"
-                className={`${styles.tagPill} ${styles.tagPillAll} ${
-                  !activeTag ? styles.tagPillAllActive : ''
-                }`}
-                onClick={() => {
-                  setActiveTag('')
-                  syncUrlParams(query, '')
-                  if (query.trim() && aiResponse) {
-                    void executeAiSearch(query, '')
-                  }
-                }}
-                aria-pressed={!activeTag}
-              >
-                All
-                <span className={styles.tagCount}>{allPosts.length}</span>
-              </button>
-
-              {availableTags.map((tag) => {
-                const isActive =
-                  activeTag.toLowerCase() === tag.name.toLowerCase()
-                return (
-                  <button
-                    key={tag.name}
-                    type="button"
-                    data-tag-tone={getTagTone(tag.name)}
-                    className={`${styles.tagPill} ${styles.tagPillColored} ${
-                      isActive ? styles.tagPillColoredActive : ''
-                    }`}
-                    onClick={() => handleTagToggle(tag.name)}
-                    aria-pressed={isActive}
-                  >
-                    <span>{tag.name}</span>
-                    <span className={styles.tagCount}>{tag.count}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
           {!isFiltering && !isLoadingAi && (
             <div className={styles.starterBox}>
               <div className={styles.starterHeader}>
@@ -444,6 +399,116 @@ export default function BlogSearch({
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {availableTags.length > 0 && (
+            <div className={styles.topicsWrapper}>
+              <div className={styles.topicsControlRow}>
+                <button
+                  type="button"
+                  className={`${styles.topicsToggle} ${
+                    isTopicsOpen ? styles.topicsToggleOpen : ''
+                  }`}
+                  onClick={() => setIsTopicsOpen((prev) => !prev)}
+                  aria-expanded={isTopicsOpen}
+                  aria-controls="blog-topics-drawer"
+                >
+                  <svg
+                    className={styles.topicsIcon}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                    <line x1="7" y1="7" x2="7.01" y2="7" />
+                  </svg>
+                  <span>Browse topics</span>
+                  <span className={styles.topicsCount}>
+                    {availableTags.length}
+                  </span>
+                  <svg
+                    className={`${styles.topicsChevron} ${
+                      isTopicsOpen ? styles.topicsChevronOpen : ''
+                    }`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+
+                {activeTag && !isTopicsOpen && (
+                  <button
+                    type="button"
+                    data-tag-tone={getTagTone(activeTag)}
+                    className={`${styles.tagPill} ${styles.tagPillColored} ${styles.tagPillColoredActive}`}
+                    onClick={() => handleTagToggle(activeTag)}
+                    aria-label={`Clear topic filter ${activeTag}`}
+                  >
+                    <span>{activeTag}</span>
+                    <span className={styles.activeTagClear} aria-hidden="true">
+                      ×
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {isTopicsOpen && (
+                <div
+                  id="blog-topics-drawer"
+                  className={styles.topicsDrawer}
+                  role="group"
+                  aria-label="Filter articles by topic"
+                >
+                  <button
+                    type="button"
+                    className={`${styles.tagPill} ${styles.tagPillAll} ${
+                      !activeTag ? styles.tagPillAllActive : ''
+                    }`}
+                    onClick={() => {
+                      setActiveTag('')
+                      syncUrlParams(query, '')
+                      if (query.trim() && aiResponse) {
+                        void executeAiSearch(query, '')
+                      }
+                    }}
+                    aria-pressed={!activeTag}
+                  >
+                    <span>All</span>
+                    <span className={styles.tagCount}>{allPosts.length}</span>
+                  </button>
+
+                  {availableTags.map((tag) => {
+                    const isActive =
+                      activeTag.toLowerCase() === tag.name.toLowerCase()
+                    return (
+                      <button
+                        key={tag.name}
+                        type="button"
+                        data-tag-tone={getTagTone(tag.name)}
+                        className={`${styles.tagPill} ${styles.tagPillColored} ${
+                          isActive ? styles.tagPillColoredActive : ''
+                        }`}
+                        onClick={() => handleTagToggle(tag.name)}
+                        aria-pressed={isActive}
+                      >
+                        <span>{tag.name}</span>
+                        <span className={styles.tagCount}>{tag.count}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
 
