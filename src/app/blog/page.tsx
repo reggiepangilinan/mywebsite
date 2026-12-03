@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { draftMode } from 'next/headers'
-import { BlogPost, BlogPostFields, getBlogPosts } from '@/lib/contentful'
+import { getBlogPosts } from '@/lib/contentful'
+import { serializePostForList } from '@/lib/blog-post-serializer'
 import BlogPostList from '@/components/BlogPostList'
 import BlogSearch from '@/components/BlogSearch'
 import DraftPreviewBanner from '@/components/DraftPreviewBanner'
@@ -11,38 +12,6 @@ import styles from './blog.module.css'
 // Make blog list dynamic to show new posts immediately
 // Individual blog posts still use ISR for performance
 export const dynamic = 'force-dynamic'
-
-/**
- * Strip heavy RichText body content before serializing posts into the client search bundle.
- */
-function serializePostForList(post: BlogPost): BlogPost {
-  const fields = post.fields as unknown as BlogPostFields & {
-    featuredImage?: {
-      fields?: { file?: { url?: string }; title?: string }
-    }
-  }
-
-  return {
-    sys: { id: post.sys.id },
-    fields: {
-      title: fields.title,
-      subtitle: fields.subtitle,
-      slug: fields.slug,
-      excerpt: fields.excerpt,
-      publishDate: fields.publishDate,
-      tags: Array.isArray(fields.tags) ? fields.tags : [],
-      author: fields.author,
-      featuredImage: fields.featuredImage?.fields?.file?.url
-        ? {
-            fields: {
-              file: { url: fields.featuredImage.fields.file.url },
-              title: fields.featuredImage.fields.title,
-            },
-          }
-        : undefined,
-    },
-  } as unknown as BlogPost
-}
 
 export default async function BlogPage() {
   const { isEnabled: isDraftMode } = await draftMode()

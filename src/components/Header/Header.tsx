@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { SITE_CONFIG } from '@/config/site'
 import styles from './Header.module.css'
 import ThemeToggle from '@/components/ThemeToggle'
+import SiteSearchModal, { openSiteSearch } from '@/components/SiteSearchModal'
 import { normalizePathname } from '@/lib/url-utils'
 
 const emptySubscribe = () => () => {}
@@ -110,131 +111,185 @@ export default function Header() {
   }, [isMenuOpen])
 
   return (
-    <header className={styles.header}>
-      <nav className={styles.nav} onKeyDown={handleKeyDown}>
-        <div className={styles.navContent}>
-          <Link href="/" className={styles.logo} onClick={handleNavClick}>
-            Reggie Pangilinan
-          </Link>
+    <>
+      <header className={styles.header}>
+        <nav className={styles.nav} onKeyDown={handleKeyDown}>
+          <div className={styles.navContent}>
+            <Link href="/" className={styles.logo} onClick={handleNavClick}>
+              Reggie Pangilinan
+            </Link>
 
-          <button
-            ref={menuButtonRef}
-            className={styles.hamburger}
-            onClick={toggleMenu}
-            aria-label="Toggle navigation menu"
-            aria-expanded={isMenuOpen}
-            aria-controls="navigation-menu"
-          >
-            <span
-              className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
-            ></span>
-            <span
-              className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
-            ></span>
-            <span
-              className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
-            ></span>
-          </button>
+            <div className={styles.mobileControls}>
+              <button
+                type="button"
+                className={styles.mobileSearchButton}
+                onClick={() => {
+                  setIsMenuOpen(false)
+                  openSiteSearch()
+                }}
+                aria-label="Search site or ask AI"
+              >
+                <svg
+                  className={styles.searchButtonIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </button>
 
-          <div
-            className={`${styles.navRight} ${isMenuOpen ? styles.navRightOpen : ''}`}
-          >
+              <button
+                ref={menuButtonRef}
+                className={styles.hamburger}
+                onClick={toggleMenu}
+                aria-label="Toggle navigation menu"
+                aria-expanded={isMenuOpen}
+                aria-controls="navigation-menu"
+              >
+                <span
+                  className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                ></span>
+                <span
+                  className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                ></span>
+                <span
+                  className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                ></span>
+              </button>
+            </div>
+
             <div
-              className={styles.navLinks}
-              suppressHydrationWarning
-              id="navigation-menu"
-              role="menu"
-              aria-label="Main navigation"
+              className={`${styles.navRight} ${isMenuOpen ? styles.navRightOpen : ''}`}
             >
-              <Link
-                ref={firstMenuItemRef}
-                href="/"
-                className={`${styles.navLink} ${isActive('/') ? styles.active : ''}`}
-                onClick={handleNavClick}
+              <div
+                className={styles.navLinks}
                 suppressHydrationWarning
-                role="menuitem"
+                id="navigation-menu"
+                role="menu"
+                aria-label="Main navigation"
               >
-                Home
-              </Link>
-              <Link
-                href="/blog"
-                className={`${styles.navLink} ${isActive('/blog') ? styles.active : ''}`}
-                onClick={handleNavClick}
+                <Link
+                  ref={firstMenuItemRef}
+                  href="/"
+                  className={`${styles.navLink} ${isActive('/') ? styles.active : ''}`}
+                  onClick={handleNavClick}
+                  suppressHydrationWarning
+                  role="menuitem"
+                >
+                  Home
+                </Link>
+                <Link
+                  href="/blog"
+                  className={`${styles.navLink} ${isActive('/blog') ? styles.active : ''}`}
+                  onClick={handleNavClick}
+                  suppressHydrationWarning
+                  role="menuitem"
+                >
+                  Blog
+                </Link>
+                <Link
+                  href="/about"
+                  className={`${styles.navLink} ${isActive('/about') ? styles.active : ''}`}
+                  onClick={handleNavClick}
+                  suppressHydrationWarning
+                  role="menuitem"
+                >
+                  About
+                </Link>
+              </div>
+              <div
+                className={styles.mobileSocialLinks}
                 suppressHydrationWarning
-                role="menuitem"
               >
-                Blog
-              </Link>
-              <Link
-                href="/about"
-                className={`${styles.navLink} ${isActive('/about') ? styles.active : ''}`}
-                onClick={handleNavClick}
-                suppressHydrationWarning
-                role="menuitem"
+                <a
+                  href={SITE_CONFIG.social.github}
+                  className={styles.mobileSocialLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleNavClick}
+                  suppressHydrationWarning
+                  aria-label="Visit Reggie's GitHub profile (opens in new tab)"
+                >
+                  GitHub
+                  <svg
+                    className={styles.externalIcon}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                    />
+                  </svg>
+                </a>
+                <a
+                  href={SITE_CONFIG.social.linkedin}
+                  className={styles.mobileSocialLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleNavClick}
+                  suppressHydrationWarning
+                  aria-label="Visit Reggie's LinkedIn profile (opens in new tab)"
+                >
+                  LinkedIn
+                  <svg
+                    className={styles.externalIcon}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                    />
+                  </svg>
+                </a>
+              </div>
+              <button
+                type="button"
+                className={styles.desktopSearchButton}
+                onClick={() => openSiteSearch()}
+                aria-label="Search site or ask AI (Command+K)"
               >
-                About
-              </Link>
-            </div>
-            <div className={styles.mobileSocialLinks} suppressHydrationWarning>
-              <a
-                href={SITE_CONFIG.social.github}
-                className={styles.mobileSocialLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleNavClick}
-                suppressHydrationWarning
-                aria-label="Visit Reggie's GitHub profile (opens in new tab)"
-              >
-                GitHub
                 <svg
-                  className={styles.externalIcon}
+                  className={styles.searchButtonIcon}
+                  viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                  />
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-              </a>
-              <a
-                href={SITE_CONFIG.social.linkedin}
-                className={styles.mobileSocialLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleNavClick}
-                suppressHydrationWarning
-                aria-label="Visit Reggie's LinkedIn profile (opens in new tab)"
-              >
-                LinkedIn
-                <svg
-                  className={styles.externalIcon}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                  />
-                </svg>
-              </a>
-            </div>
-            <div aria-label="Theme toggle">
-              <ThemeToggle />
+                <span>Search</span>
+                <kbd className={styles.kbd}>⌘K</kbd>
+              </button>
+              <div aria-label="Theme toggle">
+                <ThemeToggle />
+              </div>
             </div>
           </div>
-        </div>
-      </nav>
-    </header>
+        </nav>
+      </header>
+      <SiteSearchModal />
+    </>
   )
 }

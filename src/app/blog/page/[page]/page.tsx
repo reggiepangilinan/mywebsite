@@ -1,5 +1,8 @@
+import { Suspense } from 'react'
 import { getBlogPosts } from '@/lib/contentful'
+import { serializePostForList } from '@/lib/blog-post-serializer'
 import BlogPostList from '@/components/BlogPostList'
+import BlogSearch from '@/components/BlogSearch'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
 import { SITE_CONFIG } from '@/config/site'
@@ -26,12 +29,23 @@ export default async function BlogPagePaginated({
   }
 
   const skip = (pageNumber - 1) * POSTS_PER_PAGE
-  const { items: posts, total } = await getBlogPosts(POSTS_PER_PAGE, skip)
+  const { items: rawPosts, total } = await getBlogPosts(
+    blogConfig.search.maxCatalogPosts,
+    0
+  )
 
   // If page number is too high, return 404
   const totalPages = Math.ceil(total / POSTS_PER_PAGE)
   if (pageNumber > totalPages && total > 0) {
     notFound()
+  }
+
+  const allPosts = rawPosts.map(serializePostForList)
+  const posts = allPosts.slice(skip, skip + POSTS_PER_PAGE)
+  const pageEmptyState = {
+    title: 'No posts found',
+    description: "This page doesn't contain any blog posts.",
+    showBackToFirst: true,
   }
 
   return (
@@ -51,6 +65,30 @@ export default async function BlogPagePaginated({
                   </span>
                 </>
               )}
+              <span className={styles.eyebrowDot} aria-hidden="true">
+                ·
+              </span>
+              <a
+                href="/rss.xml"
+                className={styles.rssLink}
+                aria-label="Subscribe via RSS feed"
+              >
+                <svg
+                  className={styles.rssIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 11a9 9 0 0 1 9 9" />
+                  <path d="M4 4a16 16 0 0 1 16 16" />
+                  <circle cx="5" cy="19" r="1" />
+                </svg>
+                <span>RSS</span>
+              </a>
             </div>
 
             <div className={styles.titleRow}>
@@ -64,23 +102,36 @@ export default async function BlogPagePaginated({
             </p>
           </header>
 
-          <BlogPostList
-            posts={posts}
-            showFeaturedLead={false}
-            emptyState={{
-              title: 'No posts found',
-              description: "This page doesn't contain any blog posts.",
-              showBackToFirst: true,
-            }}
-          />
-
-          <PaginationControls
-            currentPage={pageNumber}
-            totalPages={totalPages}
-            totalPosts={total}
-            postsPerPage={POSTS_PER_PAGE}
-            basePath="/blog"
-          />
+          <Suspense
+            fallback={
+              <>
+                <BlogPostList
+                  posts={posts}
+                  showFeaturedLead={false}
+                  emptyState={pageEmptyState}
+                />
+                <PaginationControls
+                  currentPage={pageNumber}
+                  totalPages={totalPages}
+                  totalPosts={total}
+                  postsPerPage={POSTS_PER_PAGE}
+                  basePath="/blog"
+                />
+              </>
+            }
+          >
+            <BlogSearch
+              initialPosts={posts}
+              allPosts={allPosts}
+              totalPosts={total}
+              totalPages={totalPages}
+              postsPerPage={POSTS_PER_PAGE}
+              currentPage={pageNumber}
+              showFeaturedLead={false}
+              showStarterPrompts={false}
+              emptyState={pageEmptyState}
+            />
+          </Suspense>
         </div>
       </div>
     </div>
