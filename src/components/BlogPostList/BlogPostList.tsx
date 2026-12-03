@@ -26,6 +26,9 @@ export interface BlogPostListProps {
   posts: BlogPost[]
   showFeaturedLead?: boolean
   emptyState?: EmptyStateConfig
+  activeTag?: string
+  onTagClick?: (tag: string) => void
+  matchReasons?: Record<string, string>
 }
 
 const DEFAULT_EMPTY_STATE: EmptyStateConfig = {
@@ -51,7 +54,11 @@ function getImageDetails(
   }
   const rawUrl = image?.fields?.file?.url
   return {
-    url: rawUrl ? `https:${rawUrl}` : null,
+    url: rawUrl
+      ? rawUrl.startsWith('http')
+        ? rawUrl
+        : `https:${rawUrl}`
+      : null,
     alt: image?.fields?.title || fallbackAlt,
   }
 }
@@ -65,6 +72,9 @@ export default function BlogPostList({
   posts,
   showFeaturedLead = false,
   emptyState = DEFAULT_EMPTY_STATE,
+  activeTag,
+  onTagClick,
+  matchReasons,
 }: BlogPostListProps) {
   if (posts.length === 0) {
     return (
@@ -77,6 +87,61 @@ export default function BlogPostList({
           </Link>
         )}
       </div>
+    )
+  }
+
+  const normalizedActiveTag = activeTag?.toLowerCase()
+
+  const renderTags = (tags?: string[]) => {
+    if (!tags || tags.length === 0) return null
+    return (
+      <div className={styles.tags} aria-label="Post tags">
+        {tags.map((tag: string) => {
+          const isTagActive = normalizedActiveTag === tag.toLowerCase()
+          const tagClass = `${styles.tag} ${styles.tagInteractive} ${
+            isTagActive ? styles.tagActive : ''
+          }`
+
+          if (onTagClick) {
+            return (
+              <button
+                key={tag}
+                type="button"
+                className={tagClass}
+                onClick={() => onTagClick(tag)}
+                aria-pressed={isTagActive}
+                aria-label={
+                  isTagActive
+                    ? `Clear topic filter ${tag}`
+                    : `Filter posts by ${tag}`
+                }
+              >
+                {tag}
+              </button>
+            )
+          }
+
+          return (
+            <Link
+              key={tag}
+              href={`/blog?tag=${encodeURIComponent(tag)}`}
+              className={tagClass}
+            >
+              {tag}
+            </Link>
+          )
+        })}
+      </div>
+    )
+  }
+
+  const renderMatchReason = (slug: string) => {
+    const reason = matchReasons?.[slug]
+    if (!reason) return null
+    return (
+      <p className={styles.matchReason}>
+        <span className={styles.matchReasonLabel}>Match:</span> {reason}
+      </p>
     )
   }
 
@@ -153,16 +218,10 @@ export default function BlogPostList({
             </p>
           )}
 
+          {renderMatchReason(slug)}
+
           <div className={styles.featuredFooter}>
-            {tags && tags.length > 0 && (
-              <div className={styles.tags} aria-label="Post tags">
-                {tags.map((tag: string) => (
-                  <span key={tag} className={styles.tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
+            {renderTags(tags)}
 
             <Link href={postHref} className={styles.readMore}>
               <span>Read article</span>
@@ -256,16 +315,10 @@ export default function BlogPostList({
                     </p>
                   )}
 
+                  {renderMatchReason(slug)}
+
                   <div className={styles.rowFooter}>
-                    {tags && tags.length > 0 && (
-                      <div className={styles.tags} aria-label="Post tags">
-                        {tags.map((tag: string) => (
-                          <span key={tag} className={styles.tag}>
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {renderTags(tags)}
 
                     <Link href={postHref} className={styles.readMore}>
                       <span>Read article</span>

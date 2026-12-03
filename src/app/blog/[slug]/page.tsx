@@ -269,9 +269,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 <span className={styles.footerTagsLabel}>Topics</span>
                 <div className={styles.tags} aria-label="Post tags">
                   {tags.map((tag: string) => (
-                    <span key={tag} className={styles.tag}>
+                    <Link
+                      key={tag}
+                      href={`/blog?tag=${encodeURIComponent(tag)}`}
+                      className={styles.tag}
+                    >
                       {tag}
-                    </span>
+                    </Link>
                   ))}
                 </div>
               </div>

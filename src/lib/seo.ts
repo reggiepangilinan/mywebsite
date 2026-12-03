@@ -248,5 +248,13 @@ export function generateWebSiteJsonLd() {
       name: SITE_CONFIG.author,
       url: SITE_CONFIG.url,
     },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${joinUrl(SITE_CONFIG.url, '/blog')}?q={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
   }
 }
