@@ -56,12 +56,6 @@ export default function Footer() {
             <a href="/rss.xml" className={styles.metaLink}>
               RSS
             </a>
-            <span className={styles.dot} aria-hidden="true">
-              ·
-            </span>
-            <a href="/llms.txt" className={styles.metaLink}>
-              llms.txt
-            </a>
           </div>
         </div>
       </div>
