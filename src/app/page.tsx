@@ -67,19 +67,25 @@ export default function Home() {
                 >
                   Read My Blog
                 </Link>
-                <Link
-                  href="/about"
+                <a
+                  href="#what-i-do"
                   className={`${styles.button} ${styles.secondary}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    document
+                      .getElementById('what-i-do')
+                      ?.scrollIntoView({ behavior: 'smooth' })
+                  }}
                 >
                   About Me
-                </Link>
+                </a>
               </div>
             </AnimatedSection>
           </div>
         </div>
       </section>
 
-      <section className={styles.features}>
+      <section id="what-i-do" className={styles.features}>
         <div className="container">
           <AnimatedSection delay={800}>
             <h2 className={styles.featuresHeading}>

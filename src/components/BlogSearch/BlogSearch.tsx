@@ -28,6 +28,14 @@ export interface BlogSearchProps {
   totalPosts: number
   totalPages: number
   postsPerPage: number
+  currentPage?: number
+  showFeaturedLead?: boolean
+  showStarterPrompts?: boolean
+  emptyState?: {
+    title: string
+    description: string
+    showBackToFirst?: boolean
+  }
 }
 
 interface TagSummary {
@@ -41,6 +49,10 @@ export default function BlogSearch({
   totalPosts,
   totalPages,
   postsPerPage,
+  currentPage = 1,
+  showFeaturedLead = true,
+  showStarterPrompts = true,
+  emptyState,
 }: BlogSearchProps) {
   const searchParams = useSearchParams()
   const initialUrlQuery = searchParams.get('q') || ''
@@ -95,19 +107,23 @@ export default function BlogSearch({
   }, [clientCatalog])
 
   // Keep URL query params (?q=...&tag=...) synced without triggering full page reloads
-  const syncUrlParams = useCallback((nextQuery: string, nextTag: string) => {
-    if (typeof window === 'undefined') return
-    const params = new URLSearchParams()
-    if (nextQuery.trim()) {
-      params.set('q', nextQuery.trim())
-    }
-    if (nextTag.trim()) {
-      params.set('tag', nextTag.trim())
-    }
-    const qs = params.toString()
-    const nextUrl = qs ? `/blog?${qs}` : '/blog'
-    window.history.replaceState(null, '', nextUrl)
-  }, [])
+  const syncUrlParams = useCallback(
+    (nextQuery: string, nextTag: string) => {
+      if (typeof window === 'undefined') return
+      const params = new URLSearchParams()
+      if (nextQuery.trim()) {
+        params.set('q', nextQuery.trim())
+      }
+      if (nextTag.trim()) {
+        params.set('tag', nextTag.trim())
+      }
+      const qs = params.toString()
+      const idlePath = currentPage > 1 ? `/blog/page/${currentPage}` : '/blog'
+      const nextUrl = qs ? `/blog?${qs}` : idlePath
+      window.history.replaceState(null, '', nextUrl)
+    },
+    [currentPage]
+  )
 
   const executeAiSearch = useCallback(
     async (rawQuery: string, tagFilter: string) => {
@@ -368,7 +384,7 @@ export default function BlogSearch({
             </div>
           </form>
 
-          {!isFiltering && !isLoadingAi && (
+          {showStarterPrompts && !isFiltering && !isLoadingAi && (
             <div className={styles.starterBox}>
               <div className={styles.starterHeader}>
                 <svg
@@ -625,7 +641,7 @@ export default function BlogSearch({
 
       <BlogPostList
         posts={displayedPosts}
-        showFeaturedLead={!isFiltering}
+        showFeaturedLead={!isFiltering && showFeaturedLead}
         activeTag={activeTag || undefined}
         onTagClick={handleTagToggle}
         matchReasons={matchReasons}
@@ -638,13 +654,13 @@ export default function BlogSearch({
                   : `No articles found with the topic “${activeTag}”.`,
                 showBackToFirst: false,
               }
-            : undefined
+            : emptyState
         }
       />
 
       {!isFiltering && (
         <PaginationControls
-          currentPage={1}
+          currentPage={currentPage}
           totalPages={totalPages}
           totalPosts={totalPosts}
           postsPerPage={postsPerPage}

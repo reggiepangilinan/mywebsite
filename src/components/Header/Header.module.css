@@ -196,12 +196,110 @@
   transform: rotate(-45deg) translate(6px, -6px);
 }
 
+/* Gemini AI Search Trigger (Desktop rainbow text + bare mobile sparkle icon) */
+@keyframes headerRainbowFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.mobileControls {
+  display: none;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.mobileSearchButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.mobileSearchButton:hover {
+  transform: scale(1.1);
+}
+
+.mobileGeminiIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.desktopSearchButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.desktopSearchButton:hover {
+  transform: translateY(-1px);
+}
+
+.geminiIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.searchLabel {
+  background: linear-gradient(
+    90deg,
+    #4285f4 0%,
+    #9b72cb 33%,
+    #d96570 66%,
+    #34a853 100%
+  );
+  background-size: 200% 200%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: headerRainbowFlow 6s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchLabel {
+    animation: none;
+  }
+}
+
 /* Hide mobile social links on desktop */
 .mobileSocialLinks {
   display: none;
 }
 
 @media (max-width: 768px) {
+  .mobileControls {
+    display: flex;
+  }
+
+  .desktopSearchButton {
+    display: none;
+  }
+
   .hamburger {
     display: flex;
   }
