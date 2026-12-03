@@ -4,6 +4,7 @@ subtitle: "How I wired up Next.js Draft Mode, Contentful's Preview API, and Cont
 slug: 'setting-up-contentful-draft-preview-in-nextjs'
 excerpt: 'Adding Contentful Draft Preview to a Next.js 16 + Netlify site—including the iframe CSP, SameSite cookie, and unpublished asset gotchas that tripped me up.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

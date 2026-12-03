@@ -4,6 +4,7 @@ subtitle: 'Why I replaced manual cross-links with a tag-scored RelatedPosts comp
 slug: 'building-a-tag-driven-related-posts-component-in-nextjs'
 excerpt: 'A breakdown of how RelatedPosts picks the top 3 related articles using case-insensitive tag overlap, recency tie-breaking, parallel fetching, and 24-hour ISR caching.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

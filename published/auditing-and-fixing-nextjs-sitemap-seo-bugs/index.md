@@ -4,6 +4,7 @@ subtitle: 'A quick primer on sitemaps, robots.txt, and canonical URLs—followed
 slug: 'auditing-and-fixing-nextjs-sitemap-seo-bugs'
 excerpt: 'What sitemaps, robots.txt, and canonical URLs actually do for search indexing—plus four silent SEO bugs I found and fixed auditing my Next.js 16 + Contentful blog.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

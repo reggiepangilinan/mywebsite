@@ -4,6 +4,7 @@ subtitle: 'Write in Markdown, commit local diagrams, and let GitHub Actions sync
 slug: 'git-to-contentful-blog-pipeline-github-actions'
 excerpt: 'How I built a Git-first blogging workflow with GitHub Actions and Contentful Management API: per-post folders, deduplicated image uploads, upsert-by-slug, and automatic archiving.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'GitHub Actions'
