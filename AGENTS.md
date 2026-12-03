@@ -47,6 +47,16 @@ npm run guards
 npm run build
 ```
 
+## Blog Post Writing Guidelines
+
+When creating or updating blog post drafts under `drafts/`:
+
+- **Folder Structure**: Organize each post in its own slug folder (`drafts/<slug>/index.md` + `drafts/<slug>/images/`). Merging to `main` automatically syncs the draft (and uploads/embeds local images) to Contentful; once published in Contentful, the workflow archives the folder to `published/<slug>/`.
+- **Tone & Style**: Keep the voice direct, grounded, and honest (avoid corporate buzzwords or repetitive phrasing like "A candid..."). Use emojis tastefully (e.g. in section headers or callouts) to keep posts lively and engaging without cluttering the copy.
+- **Reader-Visible Scope**: Focus on architecture, trade-offs, and features readers can see on the site or verify in the public repo (avoid writing about hidden/internal-only toggles or diagnostic routes).
+- **RichTextRenderer Compatibility**: Start body headings at `##` (`H1` is ignored since the page title is already `<h1>`) and avoid Markdown tables (`BLOCKS.TABLE` is ignored — use bullet lists or blockquotes instead).
+- **Visuals & Links**: Prefer simple, high-contrast minimalist diagrams (`![alt](./images/...)`) over long code dumps, and link referenced repository files directly to GitHub (`[\`path/to/file.ts\`](https://github.com/reggiepangilinan/mywebsite/blob/main/path/to/file.ts)`), which open in a new tab.
+
 ## Git & Deployment Workflow
 
 - Always work on a feature branch and open a Pull Request against `main`.
