@@ -209,7 +209,7 @@
 .mobileControls {
   display: none;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
 .mobileSearchButton {
@@ -227,7 +227,7 @@
     #4285f4 360deg
   );
   animation: headerGeminiSpin 6s linear infinite;
-  box-shadow: 0 4px 14px -6px rgba(66, 133, 244, 0.5);
+  box-shadow: 0 3px 10px -5px rgba(66, 133, 244, 0.45);
   cursor: pointer;
   transition:
     transform var(--transition-fast),
@@ -235,16 +235,16 @@
 }
 
 .mobileSearchButton:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 18px -5px rgba(123, 97, 255, 0.6);
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px -4px rgba(123, 97, 255, 0.55);
 }
 
 .mobileSearchInner {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-full);
   background: var(--color-bg);
 }
@@ -264,7 +264,7 @@
     #4285f4 360deg
   );
   animation: headerGeminiSpin 6s linear infinite;
-  box-shadow: 0 4px 16px -8px rgba(66, 133, 244, 0.45);
+  box-shadow: 0 3px 12px -6px rgba(66, 133, 244, 0.4);
   cursor: pointer;
   white-space: nowrap;
   font-family: inherit;
@@ -275,25 +275,31 @@
 
 .desktopSearchButton:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px -6px rgba(123, 97, 255, 0.58);
+  box-shadow: 0 5px 16px -6px rgba(123, 97, 255, 0.52);
 }
 
 .desktopSearchInner {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
   border-radius: var(--radius-full);
   background: var(--color-bg);
   color: var(--color-text);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 
 .geminiIcon {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
+}
+
+.mobileSearchInner .geminiIcon {
+  width: 14px;
+  height: 14px;
 }
 
 .searchLabel {
@@ -303,15 +309,16 @@
 .kbd {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  height: 18px;
+  padding: 0 5px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   background: var(--color-bg-secondary);
   color: var(--color-text-muted);
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: var(--font-weight-semibold);
-  line-height: 1.4;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
