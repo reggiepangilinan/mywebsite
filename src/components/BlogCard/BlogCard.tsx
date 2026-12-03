@@ -41,12 +41,9 @@ export default function BlogCard({ post }: BlogCardProps) {
     if (featuredImage.fields?.file?.url) {
       const baseUrl = `https:${featuredImage.fields.file.url}`
       return optimizeContentfulImage(baseUrl, {
-        width: 400,
-        height: 250,
+        width: 640,
         quality: 85,
         format: 'webp',
-        fit: 'crop',
-        focus: 'center',
       })
     }
     return null

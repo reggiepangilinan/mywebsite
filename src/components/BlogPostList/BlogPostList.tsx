@@ -117,7 +117,7 @@ export default function BlogPostList({
               linkClassName={styles.mediaLink}
               className={styles.mediaImage}
               width={960}
-              height={600}
+              height={540}
               sizes="(max-width: 860px) 100vw, 560px"
               priority
             />
@@ -211,6 +211,21 @@ export default function BlogPostList({
                   imageUrl ? styles.postRowWithImage : ''
                 }`}
               >
+                {imageUrl && (
+                  <div className={styles.rowMedia}>
+                    <BlogListImage
+                      src={imageUrl}
+                      alt={imageAlt}
+                      href={postHref}
+                      linkClassName={styles.mediaLink}
+                      className={styles.mediaImage}
+                      width={640}
+                      height={360}
+                      sizes="(max-width: 768px) 100vw, 320px"
+                    />
+                  </div>
+                )}
+
                 <div className={styles.rowBody}>
                   <div className={styles.metaRow}>
                     <time dateTime={publishDate} className={styles.date}>
@@ -260,21 +275,6 @@ export default function BlogPostList({
                     </Link>
                   </div>
                 </div>
-
-                {imageUrl && (
-                  <div className={styles.rowMedia}>
-                    <BlogListImage
-                      src={imageUrl}
-                      alt={imageAlt}
-                      href={postHref}
-                      linkClassName={styles.mediaLink}
-                      className={styles.mediaImage}
-                      width={520}
-                      height={325}
-                      sizes="(max-width: 768px) 100vw, 260px"
-                    />
-                  </div>
-                )}
               </article>
             )
           })}

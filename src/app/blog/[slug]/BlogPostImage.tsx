@@ -68,34 +68,36 @@ export default function BlogPostImage({
   }
 
   return (
-    <figure
-      className={styles.featuredImageContainer}
-      style={{ aspectRatio: `${width} / ${height}` }}
-    >
-      <Image
-        ref={imgRef}
-        src={finalSrc}
-        alt={alt}
-        width={width}
-        height={height}
-        className={`${styles.featuredImage} ${isLoaded ? styles.loaded : ''}`}
-        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1000px"
-        placeholder={!disableOptimization ? 'blur' : 'empty'}
-        blurDataURL={disableOptimization ? undefined : STATIC_BLUR_DATA_URL}
-        unoptimized={!src.includes('ctfassets.net') || disableOptimization}
-        priority
-        onLoad={() => setIsLoaded(true)}
-        onError={() => {
-          if (!useOriginal) {
-            setUseOriginal(true)
-          } else if (!disableOptimization) {
-            setDisableOptimization(true)
-            setUseOriginal(false)
-          } else {
-            setHasError(true)
-          }
-        }}
-      />
+    <figure className={styles.featuredImageFigure}>
+      <div
+        className={styles.featuredImageContainer}
+        style={{ aspectRatio: `${width} / ${height}` }}
+      >
+        <Image
+          ref={imgRef}
+          src={finalSrc}
+          alt={alt}
+          width={width}
+          height={height}
+          className={`${styles.featuredImage} ${isLoaded ? styles.loaded : ''}`}
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1000px"
+          placeholder={!disableOptimization ? 'blur' : 'empty'}
+          blurDataURL={disableOptimization ? undefined : STATIC_BLUR_DATA_URL}
+          unoptimized={!src.includes('ctfassets.net') || disableOptimization}
+          priority
+          onLoad={() => setIsLoaded(true)}
+          onError={() => {
+            if (!useOriginal) {
+              setUseOriginal(true)
+            } else if (!disableOptimization) {
+              setDisableOptimization(true)
+              setUseOriginal(false)
+            } else {
+              setHasError(true)
+            }
+          }}
+        />
+      </div>
       {caption && isLoaded && (
         <figcaption className={styles.imageCaption}>{caption}</figcaption>
       )}

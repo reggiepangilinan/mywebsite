@@ -25,17 +25,19 @@
 }
 
 .featuredPostWithImage {
-  grid-template-columns: 1.12fr 1fr;
-  align-items: stretch;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
 }
 
 .featuredMedia {
   position: relative;
-  width: 100%;
-  min-height: 320px;
+  width: calc(100% - var(--space-xl));
+  aspect-ratio: 16 / 9;
+  margin: var(--space-xl) 0 var(--space-xl) var(--space-xl);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--color-bg-secondary);
-  border-right: 1px solid var(--color-border);
+  border: 1px solid var(--color-border);
 }
 
 .featuredBody {
@@ -111,9 +113,9 @@
 }
 
 .postRowWithImage {
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: var(--space-2xl);
-  align-items: start;
+  align-items: center;
 }
 
 .rowBody {
@@ -124,7 +126,7 @@
 
 .rowMedia {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -263,15 +265,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition:
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.3s ease;
-}
-
-.featuredPost:hover .mediaImage,
-.postRow:hover .mediaImage {
-  transform: scale(1.03);
+  object-fit: contain;
+  transition: opacity 0.3s ease;
 }
 
 .tags {
@@ -389,9 +384,10 @@
   }
 
   .featuredMedia {
-    min-height: 0;
-    aspect-ratio: 16 / 9;
-    border-right: none;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    border: none;
     border-bottom: 1px solid var(--color-border);
   }
 

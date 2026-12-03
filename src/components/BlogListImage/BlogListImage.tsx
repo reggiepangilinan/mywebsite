@@ -35,9 +35,9 @@ export default function BlogListImage({
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
 
-  // Optimize Contentful image URL for blog list
+  // Optimize Contentful image URL preserving natural aspect ratio (no cropping)
   const optimizedSrc = src.includes('ctfassets.net')
-    ? `${src}?w=${Math.min(width, 1200)}&h=${Math.min(height, 750)}&fit=fill&f=center&q=80&fm=webp`
+    ? `${src}?w=${Math.min(width, 1200)}&q=85&fm=webp`
     : src
 
   // Fallback to original if optimization fails
@@ -103,7 +103,7 @@ export default function BlogListImage({
           }
         }}
         style={{
-          objectFit: 'cover',
+          objectFit: 'contain',
         }}
       />
     </Link>
