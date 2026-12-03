@@ -3,6 +3,7 @@ import BlogPostList from '@/components/BlogPostList'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
 import { SITE_CONFIG } from '@/config/site'
+import { joinUrl } from '@/lib/url-utils'
 import styles from '../../blog.module.css'
 import { notFound } from 'next/navigation'
 
@@ -115,10 +116,14 @@ export async function generateMetadata({
 }) {
   const resolvedParams = await params
   const pageNumber = parseInt(resolvedParams.page)
+  const canonicalUrl = joinUrl(SITE_CONFIG.url, `/blog/page/${pageNumber}`)
 
   return {
     title: `Blog Posts - Page ${pageNumber} | ${SITE_CONFIG.name}`,
     description: `Browse ${SITE_CONFIG.blog.description.toLowerCase()} Page ${pageNumber} of blog posts.`,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     robots: pageNumber > 3 ? 'noindex, follow' : 'index, follow', // Don't index deep pages
   }
 }
