@@ -344,6 +344,10 @@ async function uploadOrReuseAsset(
   client,
   { absImagePath, uniqueFileName, altText, locale }
 ) {
+  const contentType = getMimeType(absImagePath)
+  const fileBuffer = fs.readFileSync(absImagePath)
+  const localSize = fileBuffer.length
+
   // Check if an asset with this unique filename already exists
   const existingAssets = await client.asset.getMany({
     query: {
@@ -357,18 +361,56 @@ async function uploadOrReuseAsset(
   )
 
   if (matched) {
-    // Ensure existing asset is published so RichTextRenderer can render it
-    if (!matched.sys.publishedVersion) {
-      await client.asset.publish({ assetId: matched.sys.id }, matched)
+    const remoteSize = matched.fields?.file?.[locale]?.details?.size
+    if (remoteSize === localSize) {
+      // Ensure existing unchanged asset is published so RichTextRenderer can render it
+      if (!matched.sys.publishedVersion) {
+        await client.asset.publish({ assetId: matched.sys.id }, matched)
+      }
+      console.log(
+        `🖼️  Reusing unchanged Contentful asset "${uniqueFileName}" (${matched.sys.id})`
+      )
+      return matched.sys.id
     }
-    console.log(
-      `🖼️  Reusing existing Contentful asset "${uniqueFileName}" (${matched.sys.id})`
-    )
-    return matched.sys.id
-  }
 
-  const contentType = getMimeType(absImagePath)
-  const fileBuffer = fs.readFileSync(absImagePath)
+    console.log(
+      `🔄 Updating changed Contentful asset "${uniqueFileName}" (${matched.sys.id}: ${remoteSize ?? 'unknown'}B -> ${localSize}B)...`
+    )
+    const upload = await client.upload.create({}, { file: fileBuffer })
+    const updated = await client.asset.update(
+      { assetId: matched.sys.id },
+      {
+        ...matched,
+        fields: {
+          ...matched.fields,
+          title: { [locale]: altText || uniqueFileName },
+          description: { [locale]: altText || '' },
+          file: {
+            [locale]: {
+              contentType,
+              fileName: uniqueFileName,
+              uploadFrom: {
+                sys: {
+                  type: 'Link',
+                  linkType: 'Upload',
+                  id: upload.sys.id,
+                },
+              },
+            },
+          },
+        },
+      }
+    )
+    const processed = await client.asset.processForAllLocales({}, updated)
+    const published = await client.asset.publish(
+      { assetId: processed.sys.id },
+      processed
+    )
+    console.log(
+      `✅ Replaced & re-published Contentful asset "${uniqueFileName}" (${published.sys.id})`
+    )
+    return published.sys.id
+  }
 
   console.log(
     `⬆️  Uploading image "${uniqueFileName}" (${contentType}) to Contentful Media...`

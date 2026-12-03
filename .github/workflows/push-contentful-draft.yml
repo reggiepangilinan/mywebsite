@@ -119,6 +119,13 @@ jobs:
                 fi
               done <<< "$UNIQUE_PUBLISHED"
             fi
+          elif [ "$DRAFT_PATH" = "all-published" ]; then
+            for file in published/*/index.md; do
+              if [ -f "$file" ]; then
+                echo "Syncing published post $file (--force)..."
+                node scripts/create-contentful-draft.js "$file" $BASE_FLAGS --force
+              fi
+            done
           elif [ -n "$DRAFT_PATH" ]; then
             FLAGS="$BASE_FLAGS"
             if [ "$FORCE" = "true" ] || [[ "$DRAFT_PATH" == published/* ]]; then
