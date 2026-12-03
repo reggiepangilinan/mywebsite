@@ -129,33 +129,31 @@ export default function Header() {
                 }}
                 aria-label="Ask AI or search site"
               >
-                <span className={styles.mobileSearchInner}>
-                  <svg
-                    className={styles.geminiIcon}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <linearGradient
-                        id="header-gemini-mobile"
-                        x1="2"
-                        y1="2"
-                        x2="22"
-                        y2="22"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop offset="0%" stopColor="#4285F4" />
-                        <stop offset="50%" stopColor="#9B72CB" />
-                        <stop offset="100%" stopColor="#D96570" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
-                      fill="url(#header-gemini-mobile)"
-                    />
-                  </svg>
-                </span>
+                <svg
+                  className={styles.mobileGeminiIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient
+                      id="header-gemini-mobile"
+                      x1="2"
+                      y1="2"
+                      x2="22"
+                      y2="22"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor="#4285F4" />
+                      <stop offset="50%" stopColor="#9B72CB" />
+                      <stop offset="100%" stopColor="#D96570" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
+                    fill="url(#header-gemini-mobile)"
+                  />
+                </svg>
               </button>
 
               <button
@@ -280,35 +278,32 @@ export default function Header() {
                 onClick={() => openSiteSearch()}
                 aria-label="Ask AI or search site (Command+K)"
               >
-                <span className={styles.desktopSearchInner}>
-                  <svg
-                    className={styles.geminiIcon}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <linearGradient
-                        id="header-gemini-desktop"
-                        x1="2"
-                        y1="2"
-                        x2="22"
-                        y2="22"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop offset="0%" stopColor="#4285F4" />
-                        <stop offset="50%" stopColor="#9B72CB" />
-                        <stop offset="100%" stopColor="#D96570" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
-                      fill="url(#header-gemini-desktop)"
-                    />
-                  </svg>
-                  <span className={styles.searchLabel}>Ask AI</span>
-                  <kbd className={styles.kbd}>⌘K</kbd>
-                </span>
+                <svg
+                  className={styles.geminiIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient
+                      id="header-gemini-desktop"
+                      x1="2"
+                      y1="2"
+                      x2="22"
+                      y2="22"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor="#4285F4" />
+                      <stop offset="50%" stopColor="#9B72CB" />
+                      <stop offset="100%" stopColor="#D96570" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
+                    fill="url(#header-gemini-desktop)"
+                  />
+                </svg>
+                <span className={styles.searchLabel}>Ask AI</span>
               </button>
               <div aria-label="Theme toggle">
                 <ThemeToggle />

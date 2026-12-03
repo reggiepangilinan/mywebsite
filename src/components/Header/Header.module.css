@@ -196,13 +196,16 @@
   transform: rotate(-45deg) translate(6px, -6px);
 }
 
-/* Gemini AI Search Trigger Buttons (Desktop Ask AI ⌘K pill + Mobile sparkle icon) */
-@keyframes headerGeminiSpin {
-  from {
-    --gemini-angle: 0deg;
+/* Gemini AI Search Trigger (Desktop rainbow text + bare mobile sparkle icon) */
+@keyframes headerRainbowFlow {
+  0% {
+    background-position: 0% 50%;
   }
-  to {
-    --gemini-angle: 360deg;
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
   }
 }
 
@@ -214,116 +217,71 @@
 
 .mobileSearchButton {
   display: inline-flex;
-  padding: 1px;
-  border-radius: var(--radius-full);
-  border: none;
-  background: conic-gradient(
-    from var(--gemini-angle),
-    #4285f4 0deg,
-    #7b61ff 72deg,
-    #d96570 144deg,
-    #f4b400 216deg,
-    #34a853 288deg,
-    #4285f4 360deg
-  );
-  animation: headerGeminiSpin 6s linear infinite;
-  box-shadow: 0 3px 10px -5px rgba(66, 133, 244, 0.45);
-  cursor: pointer;
-  transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.mobileSearchButton:hover {
-  transform: scale(1.04);
-  box-shadow: 0 4px 14px -4px rgba(123, 97, 255, 0.55);
-}
-
-.mobileSearchInner {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-full);
-  background: var(--color-bg);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.mobileSearchButton:hover {
+  transform: scale(1.1);
+}
+
+.mobileGeminiIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
 .desktopSearchButton {
   display: inline-flex;
-  padding: 1px;
-  border-radius: var(--radius-full);
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-xs) var(--space-sm);
   border: none;
-  background: conic-gradient(
-    from var(--gemini-angle),
-    #4285f4 0deg,
-    #7b61ff 72deg,
-    #d96570 144deg,
-    #f4b400 216deg,
-    #34a853 288deg,
-    #4285f4 360deg
-  );
-  animation: headerGeminiSpin 6s linear infinite;
-  box-shadow: 0 3px 12px -6px rgba(66, 133, 244, 0.4);
-  cursor: pointer;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  font-family: inherit;
-  transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
 }
 
 .desktopSearchButton:hover {
   transform: translateY(-1px);
-  box-shadow: 0 5px 16px -6px rgba(123, 97, 255, 0.52);
-}
-
-.desktopSearchInner {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--radius-full);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
 }
 
 .geminiIcon {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
 }
 
-.mobileSearchInner .geminiIcon {
-  width: 14px;
-  height: 14px;
-}
-
 .searchLabel {
-  letter-spacing: 0.01em;
-}
-
-.kbd {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-muted);
-  font-family: inherit;
-  font-size: 0.625rem;
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
+  background: linear-gradient(
+    90deg,
+    #4285f4 0%,
+    #9b72cb 33%,
+    #d96570 66%,
+    #34a853 100%
+  );
+  background-size: 200% 200%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: headerRainbowFlow 6s ease infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobileSearchButton,
-  .desktopSearchButton {
+  .searchLabel {
     animation: none;
   }
 }
