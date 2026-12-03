@@ -56,6 +56,7 @@ When creating or updating blog post drafts under `drafts/`:
 - **Reader-Visible Scope**: Focus on architecture, trade-offs, and features readers can see on the site or verify in the public repo (avoid writing about hidden/internal-only toggles or diagnostic routes).
 - **RichTextRenderer Compatibility**: Start body headings at `##` (`H1` is ignored since the page title is already `<h1>`) and avoid Markdown tables (`BLOCKS.TABLE` is ignored — use bullet lists or blockquotes instead).
 - **Visuals & Links**: Prefer simple, high-contrast minimalist diagrams (`![alt](./images/...)`) over long code dumps, and link referenced repository files directly to GitHub (`[\`path/to/file.ts\`](https://github.com/reggiepangilinan/mywebsite/blob/main/path/to/file.ts)`), which open in a new tab.
+- **Related Posts**: Cross-post links are rendered automatically by the `<RelatedPosts />` component at the bottom of `/blog/[slug]` using shared frontmatter `tags` (so drafts never 404 and older posts never need manual edits). Reuse consistent tags across related posts (e.g., `Next.js`, `Contentful`, `Netlify`, `TypeScript`, `GitHub Actions`, `Security`, `SEO`) instead of maintaining a manual "Related Posts" section in Markdown.
 
 ## Git & Deployment Workflow
 

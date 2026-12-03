@@ -40,7 +40,7 @@ The core script, [`scripts/create-contentful-draft.js`](https://github.com/reggi
 
 Two small details made a huge difference in day-to-day use:
 
-- **Code-styled clickable links**: Writing ``[`src/lib/contentful.ts`](https://...)`` keeps inline `CODE` formatting inside the `INLINES.HYPERLINK` node, and [`RichTextRenderer.tsx`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/components/RichTextRenderer/RichTextRenderer.tsx) opens every link in a new tab.
+- **Code-styled clickable links**: Wrapping a link label in backticks keeps inline `CODE` formatting inside the `INLINES.HYPERLINK` node (even inside bold text or paths containing `[slug]`), and [`RichTextRenderer.tsx`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/components/RichTextRenderer/RichTextRenderer.tsx) opens every link in a new tab.
 - **Automatic local image uploads without duplicates**: Whenever the parser sees a local Markdown image (`![alt](./images/...)`), it checks Contentful Media for an existing asset named `<slug>--<filename>`. If it's already there, it reuses it; otherwise it uploads, processes, and publishes the image asset and inserts a real `embedded-asset-block` node into the Rich Text body. 🖼️
 
 ---

@@ -96,12 +96,13 @@ function parseFrontmatter(markdown) {
   return { meta, body }
 }
 
-// Parse inline markdown (**bold**, *italic*, `code`, [text](url)) into Contentful nodes
-function parseInline(text) {
+// Parse inline markdown (**bold**, *italic*, `code`, [text](url)) recursively into Contentful nodes
+function parseInline(text, activeMarks = []) {
   const cleaned = text.replace(/\\\$/g, '$')
   const nodes = []
+  // Match order: Markdown links (supporting nested brackets like [slug]), **bold**, *italic*, `code`
   const tokenRegex =
-    /(\[([^\]]+)\]\((https?:\/\/[^)]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`)/g
+    /(\[((?:[^[\]]|\[[^\]]*\])+)\]\((https?:\/\/[^)]+)\)|\*\*([\s\S]+?)\*\*|\*([^*]+)\*|`([^`]+)`)/g
 
   let lastIndex = 0
   let match
@@ -110,7 +111,7 @@ function parseInline(text) {
       nodes.push({
         nodeType: 'text',
         value: cleaned.slice(lastIndex, match.index),
-        marks: [],
+        marks: [...activeMarks],
         data: {},
       })
     }
@@ -121,6 +122,9 @@ function parseInline(text) {
         rawLabel.startsWith('`') &&
         rawLabel.endsWith('`') &&
         rawLabel.length > 2
+      const linkMarks = isCodeLabel
+        ? [...activeMarks, { type: MARKS.CODE }]
+        : [...activeMarks]
       nodes.push({
         nodeType: INLINES.HYPERLINK,
         data: { uri: match[3] },
@@ -128,30 +132,24 @@ function parseInline(text) {
           {
             nodeType: 'text',
             value: isCodeLabel ? rawLabel.slice(1, -1) : rawLabel,
-            marks: isCodeLabel ? [{ type: MARKS.CODE }] : [],
+            marks: linkMarks,
             data: {},
           },
         ],
       })
     } else if (match[4]) {
-      nodes.push({
-        nodeType: 'text',
-        value: match[4],
-        marks: [{ type: MARKS.BOLD }],
-        data: {},
-      })
+      nodes.push(
+        ...parseInline(match[4], [...activeMarks, { type: MARKS.BOLD }])
+      )
     } else if (match[5]) {
-      nodes.push({
-        nodeType: 'text',
-        value: match[5],
-        marks: [{ type: MARKS.ITALIC }],
-        data: {},
-      })
+      nodes.push(
+        ...parseInline(match[5], [...activeMarks, { type: MARKS.ITALIC }])
+      )
     } else if (match[6]) {
       nodes.push({
         nodeType: 'text',
         value: match[6],
-        marks: [{ type: MARKS.CODE }],
+        marks: [...activeMarks, { type: MARKS.CODE }],
         data: {},
       })
     }
@@ -163,14 +161,34 @@ function parseInline(text) {
     nodes.push({
       nodeType: 'text',
       value: cleaned.slice(lastIndex),
-      marks: [],
+      marks: [...activeMarks],
       data: {},
     })
   }
 
   return nodes.length > 0
     ? nodes
-    : [{ nodeType: 'text', value: '', marks: [], data: {} }]
+    : [{ nodeType: 'text', value: '', marks: [...activeMarks], data: {} }]
+}
+
+// Guard against unparsed Markdown links leaking into Rich Text plain-text nodes
+function assertNoUnparsedLinks(node) {
+  const isCodeNode =
+    Array.isArray(node.marks) && node.marks.some((m) => m.type === MARKS.CODE)
+  if (
+    node.nodeType === 'text' &&
+    !isCodeNode &&
+    /\]\(https?:\/\//.test(node.value || '')
+  ) {
+    throw new Error(
+      `Unparsed Markdown link detected in text node: "${node.value}"`
+    )
+  }
+  if (Array.isArray(node.content)) {
+    for (const child of node.content) {
+      assertNoUnparsedLinks(child)
+    }
+  }
 }
 
 function makeParagraph(text) {
@@ -313,11 +331,13 @@ async function markdownToRichText(markdownBody, resolveLocalImage) {
     content.push(makeParagraph(paraLines.join(' ')))
   }
 
-  return {
+  const doc = {
     nodeType: BLOCKS.DOCUMENT,
     data: {},
     content,
   }
+  assertNoUnparsedLinks(doc)
+  return doc
 }
 
 async function uploadOrReuseAsset(

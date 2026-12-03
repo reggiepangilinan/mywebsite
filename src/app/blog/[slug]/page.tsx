@@ -4,13 +4,18 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
-import { getBlogPost, getBlogPostForISR } from '@/lib/contentful'
+import {
+  getBlogPost,
+  getBlogPostForISR,
+  getRelatedBlogPosts,
+} from '@/lib/contentful'
 import { optimizeContentfulImage } from '@/lib/contentful-image-optimizer'
 import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
 import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
 import { estimateReadingTime } from '@/lib/reading-time'
 import { joinUrl } from '@/lib/url-utils'
 import DraftPreviewBanner from '@/components/DraftPreviewBanner'
+import RelatedPosts from '@/components/RelatedPosts'
 import RichTextRenderer from '@/components/RichTextRenderer'
 import PostShareBar from '@/components/PostShareBar'
 import { blogConfig } from '@/config/blog'
@@ -136,11 +141,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     author,
   } = fields
 
-  // Resolve rich text assets for production compatibility
-  const resolvedContent =
+  // Resolve rich text assets and fetch related posts in parallel
+  const [resolvedContent, relatedPosts] = await Promise.all([
     typeof content === 'string'
-      ? content
-      : await resolveRichTextAssets(content, { preview: isDraftMode })
+      ? Promise.resolve(content)
+      : resolveRichTextAssets(content, { preview: isDraftMode }),
+    getRelatedBlogPosts(slug, Array.isArray(tags) ? tags : [], 3, {
+      preview: isDraftMode,
+    }),
+  ])
 
   const readingTime = estimateReadingTime(resolvedContent)
   const canonicalUrl = joinUrl(SITE_CONFIG.url, `/blog/${slug}`)
@@ -249,6 +258,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <RichTextRenderer content={resolvedContent} />
             )}
           </div>
+
+          <RelatedPosts posts={relatedPosts} />
 
           <footer className={styles.articleFooter}>
             {tags && tags.length > 0 && (
