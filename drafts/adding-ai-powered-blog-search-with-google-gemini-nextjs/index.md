@@ -99,6 +99,18 @@ Now put those numbers together across three realistic tiers:
 
 > **Bottom line:** For a personal or mid-sized technical blog getting anywhere from **500 to 100,000+ monthly visitors**, the Hybrid Instant + Gemini architecture runs comfortably for **$0/month** on the free tier—or effortlessly inside Google AI Pro's included credits if you want paid-tier stability.
 
+### 📅 Timeline: How Long Does the Free Tier Last at 1 Post/Week?
+
+Assuming a steady publishing pace of **1 blog post per week (~52 posts per year)** starting from roughly **15 published posts today**, here is how long this exact setup lasts before you ever need to touch the architecture:
+
+- **Today (Month 0 · ~15 posts)**: Each AI search sends **~8,500 input tokens** (less than **1%** of Gemini's 1M context window). Runs completely free on Google AI Studio Free Tier, or ~**$0.0034/search** on AI Pro credits.
+- **Year 1 (~67 posts)**: Each AI search sends **~37,000 input tokens** (**3.7%** of context window). Still **$0/month** on the Free Tier for typical personal-blog traffic, and ~**$0.012/search** on AI Pro credits (~830 AI searches/month, or **~25,000–30,000 monthly visitors**).
+- **Year 2 (~119 posts)**: Each AI search sends **~65,500 input tokens** (**6.5%** of context window). Around Month 20 (~100 posts), you simply bump `maxCatalogPosts` in [`src/config/blog.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/config/blog.ts). Still **$0/month** for steady traffic, though heavy per-minute bursts start getting closer to free-tier tokens-per-minute (TPM) caps.
+- **Years 3.5 to 4 (~180–220 posts · Natural Upgrade Point)**: Each AI search crosses **~100,000–120,000 input tokens** (**~10–12%** of context window). Gemini can technically hold much more, but this is the practical point to turn on **Stage 2** (pre-filtering to the top 15 posts with embeddings) to keep response times under 2 seconds and stay well below per-minute token caps.
+- **Years 5 to 10+ (260–500+ posts)**: Once you add lightweight embedding pre-filtering (which only hands Gemini the top 15 candidate posts per question), every query drops **right back down to ~8,500 input tokens**—effectively resetting your free-tier / $10 AI Pro runway for **another decade**.
+
+> At **1 post per week**, you get **~3.5 to 4 full years** on the zero-database Stage 1 architecture before even needing an embedding pre-filter—and **10+ years** on free/low-cost tiers once Stage 2 is added.
+
 ## 🛡️ Security & Cost Guardrails Built In
 
 Exposing an AI endpoint on a public website without guardrails is a recipe for abuse. Bots love scraping open endpoints, and a single loop without limits can burn through a daily quota in minutes. Here are the five guardrails we built directly into [`src/app/api/blog/search/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/blog/search/route.ts) and [`src/lib/blog-search.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/lib/blog-search.ts):
