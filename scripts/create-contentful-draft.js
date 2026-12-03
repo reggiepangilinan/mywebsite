@@ -116,14 +116,19 @@ function parseInline(text) {
     }
 
     if (match[2] && match[3]) {
+      const rawLabel = match[2]
+      const isCodeLabel =
+        rawLabel.startsWith('`') &&
+        rawLabel.endsWith('`') &&
+        rawLabel.length > 2
       nodes.push({
         nodeType: INLINES.HYPERLINK,
         data: { uri: match[3] },
         content: [
           {
             nodeType: 'text',
-            value: match[2],
-            marks: [],
+            value: isCodeLabel ? rawLabel.slice(1, -1) : rawLabel,
+            marks: isCodeLabel ? [{ type: MARKS.CODE }] : [],
             data: {},
           },
         ],

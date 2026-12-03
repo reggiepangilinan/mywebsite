@@ -2,7 +2,7 @@
 title: 'Setting Up Contentful Draft Preview in Next.js 16 (and the Gotchas Along the Way)'
 subtitle: "How I wired up Next.js Draft Mode, Contentful's Preview API, and Contentful Studio's iframe preview on Netlify—without weakening security headers."
 slug: 'setting-up-contentful-draft-preview-in-nextjs'
-excerpt: 'A candid walkthrough of adding Contentful Draft Preview to a Next.js 16 + Netlify site, including the iframe CSP, SameSite cookie, and unpublished asset gotchas that tripped me up.'
+excerpt: 'Adding Contentful Draft Preview to a Next.js 16 + Netlify site—including the iframe CSP, SameSite cookie, and unpublished asset gotchas that tripped me up.'
 author: 'Reggie Pangilinan'
 publishDate: '2026-12-02'
 tags:
@@ -26,13 +26,13 @@ So I finally wired up proper **Contentful Draft Preview** using Next.js 16's `dr
 At a high level, previewing a draft takes four steps:
 
 - You click **Open preview** on a draft post in Contentful Studio.
-- Contentful loads `/api/draft?secret=...&slug=...` inside its preview iframe (or in a new tab).
+- Contentful loads [`/api/draft`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/draft/route.ts) (`?secret=...&slug=...`) inside its preview iframe (or in a new tab).
 - The route handler validates the shared secret, checks that the draft exists in Contentful's Preview API, enables Next.js Draft Mode by setting the `__prerender_bypass` cookie, and redirects to `/blog/[slug]`.
-- The blog page sees `draftMode().isEnabled === true`, switches its Contentful client to `preview.contentful.com`, renders the unpublished post with a clear **Draft Preview** banner, and marks the page `noindex` so search engines never crawl it.
+- The blog page ([`src/app/blog/[slug]/page.tsx`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/blog/%5Bslug%5D/page.tsx)) sees `draftMode().isEnabled === true`, switches its Contentful client to `preview.contentful.com`, renders the unpublished post with a clear [`DraftPreviewBanner`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/components/DraftPreviewBanner/DraftPreviewBanner.tsx), and marks the page `noindex` so search engines never crawl it.
 
 ![Contentful Draft Preview Flow — Next.js 16](./images/contentful-draft-preview-flow.jpg)
 
-When you're done reviewing, clicking **Exit Preview** hits `/api/disable-draft`, clears the bypass cookie, and sends you right back to the normal cached site.
+When you're done reviewing, clicking **Exit Preview** hits [`/api/disable-draft`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/disable-draft/route.ts), clears the bypass cookie, and sends you right back to the normal cached site.
 
 ---
 
@@ -43,11 +43,11 @@ Contentful separates published content from drafts using two different hosts and
 - **Published content**: `cdn.contentful.com` with `CONTENTFUL_ACCESS_TOKEN`
 - **Draft content**: `preview.contentful.com` with `CONTENTFUL_PREVIEW_ACCESS_TOKEN`
 
-In `src/lib/contentful.ts`, I added a second `previewClient` pointed at `preview.contentful.com` and passed an optional `{ preview?: boolean }` flag into `getBlogPosts()` and `getBlogPost()`. Both still fall back cleanly to empty results if env vars aren't set locally, so zero-secret CI builds keep working.
+In [`src/lib/contentful.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/lib/contentful.ts), I added a second `previewClient` pointed at `preview.contentful.com` and passed an optional `{ preview?: boolean }` flag into `getBlogPosts()` and `getBlogPost()`. Both still fall back cleanly to empty results if env vars aren't set locally, so zero-secret CI builds keep working.
 
 ### Gotcha #1: Don't Forget Embedded Rich Text Assets
 
-My site has a small helper (`src/lib/rich-text-asset-resolver.ts`) that resolves linked image assets inside Contentful Rich Text documents. Initially, it only used the Delivery API token.
+My site has a small helper ([`src/lib/rich-text-asset-resolver.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/lib/rich-text-asset-resolver.ts)) that resolves linked image assets inside Contentful Rich Text documents. Initially, it only used the Delivery API token.
 
 If a draft post embeds an **unpublished** image asset, the Delivery API won't return it—meaning the post text loads in preview, while your images silently show up broken. Passing `{ preview: isDraftMode }` into `resolveRichTextAssets()` so it also switches to `preview.contentful.com` fixed that before it became a mystery bug.
 
@@ -57,10 +57,10 @@ If a draft post embeds an **unpublished** image asset, the Delivery API won't re
 
 A preview endpoint bypasses your cache and exposes unpublished content, so it's worth keeping tight:
 
-- **Constant-time secret check**: `/api/draft` compares the incoming `secret` against `CONTENTFUL_PREVIEW_SECRET` using `crypto.timingSafeEqual` and never logs the secret.
+- **Constant-time secret check**: [`src/app/api/draft/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/draft/route.ts) compares the incoming `secret` against `CONTENTFUL_PREVIEW_SECRET` using `crypto.timingSafeEqual` and never logs the secret.
 - **Slug validation**: Before redirecting to `/blog/${slug}`, the handler strips slashes, validates the slug format (`/^[a-zA-Z0-9\-_]+$/`), and confirms the draft actually exists in Contentful—preventing open redirects.
-- **Safe exit redirect**: `/api/disable-draft` only redirects to relative paths starting with a single `/` (never `//`).
-- **Automatic `noindex`**: Inside `generateMetadata()` on `/blog/[slug]`, when `draftMode().isEnabled` is true, I override `robots` to `{ index: false, follow: false }`.
+- **Safe exit redirect**: [`src/app/api/disable-draft/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/disable-draft/route.ts) only redirects to relative paths starting with a single `/` (never `//`).
+- **Automatic `noindex`**: Inside `generateMetadata()` in [`src/app/blog/[slug]/page.tsx`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/blog/%5Bslug%5D/page.tsx), when `draftMode().isEnabled` is true, I override `robots` to `{ index: false, follow: false }`.
 
 ---
 
@@ -74,9 +74,9 @@ This is where strict security headers collide with embedded CMS previews—and t
 
 ### Gotcha #2: `X-Frame-Options: DENY` in Two Places
 
-Both `src/proxy.ts` and `netlify.toml` were setting `X-Frame-Options: DENY`, and my Content Security Policy in `src/proxy.ts` had `frame-ancestors 'none'`.
+Both [`src/proxy.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/proxy.ts) and [`netlify.toml`](https://github.com/reggiepangilinan/mywebsite/blob/main/netlify.toml) were setting `X-Frame-Options: DENY`, and my Content Security Policy in [`src/proxy.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/proxy.ts) had `frame-ancestors 'none'`.
 
-`X-Frame-Options` is a legacy header that doesn't support allowing a specific external origin like Contentful Studio. The clean modern fix is to remove `X-Frame-Options: DENY` from both `src/proxy.ts` and `netlify.toml`, and update the CSP directive in `src/proxy.ts` to:
+`X-Frame-Options` is a legacy header that doesn't support allowing a specific external origin like Contentful Studio. The clean modern fix is to remove `X-Frame-Options: DENY` from both [`src/proxy.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/proxy.ts) and [`netlify.toml`](https://github.com/reggiepangilinan/mywebsite/blob/main/netlify.toml), and update the CSP directive in [`src/proxy.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/proxy.ts) to:
 
 - `frame-ancestors 'self' https://app.contentful.com`
 
@@ -88,7 +88,7 @@ Even after fixing the framing headers, there's a subtle browser behavior: Next.j
 
 When your site loads inside an iframe on `https://app.contentful.com`, modern browsers treat that as a cross-site context and won't send a `SameSite=Lax` cookie—so Draft Mode silently turns itself off on the redirect!
 
-Re-setting the `__prerender_bypass` cookie right after `draft.enable()` with `sameSite: 'none'`, `secure: true`, and `partitioned: true` lets Draft Mode work reliably both inside Contentful Studio's iframe and in a standalone browser tab.
+Re-setting the `__prerender_bypass` cookie right after `draft.enable()` in [`src/app/api/draft/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/draft/route.ts) with `sameSite: 'none'`, `secure: true`, and `partitioned: true` lets Draft Mode work reliably both inside Contentful Studio's iframe and in a standalone browser tab.
 
 ---
 
