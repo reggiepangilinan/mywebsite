@@ -51,11 +51,25 @@ export default function AboutContent({ isOpenToWork }: AboutContentProps) {
     <div className={styles.about}>
       <div className="container">
         <div className={styles.introSection}>
-          <AnimatedSection delay={0}>
-            <h1 className={styles.title}>About Me</h1>
-          </AnimatedSection>
-
           <div className={styles.content}>
+            <AnimatedSection delay={0}>
+              <figure className={styles.aboutPhotoFigure}>
+                <Image
+                  src={SITE_CONFIG.images.aboutPhoto}
+                  alt={SITE_CONFIG.name}
+                  width={1600}
+                  height={2134}
+                  sizes="(max-width: 768px) 100vw, 440px"
+                  className={styles.aboutPhoto}
+                  priority
+                />
+              </figure>
+            </AnimatedSection>
+
+            <AnimatedSection delay={120}>
+              <h1 className={styles.title}>About Me</h1>
+            </AnimatedSection>
+
             <AnimatedSection delay={200}>
               <p className={styles.intro}>
                 A seasoned engineering leader delivering performant, scalable,
