@@ -127,21 +127,35 @@ export default function Header() {
                   setIsMenuOpen(false)
                   openSiteSearch()
                 }}
-                aria-label="Search site or ask AI"
+                aria-label="Ask AI or search site"
               >
-                <svg
-                  className={styles.searchButtonIcon}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+                <span className={styles.mobileSearchInner}>
+                  <svg
+                    className={styles.geminiIcon}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="header-gemini-mobile"
+                        x1="2"
+                        y1="2"
+                        x2="22"
+                        y2="22"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#4285F4" />
+                        <stop offset="50%" stopColor="#9B72CB" />
+                        <stop offset="100%" stopColor="#D96570" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
+                      fill="url(#header-gemini-mobile)"
+                    />
+                  </svg>
+                </span>
               </button>
 
               <button
@@ -264,23 +278,37 @@ export default function Header() {
                 type="button"
                 className={styles.desktopSearchButton}
                 onClick={() => openSiteSearch()}
-                aria-label="Search site or ask AI (Command+K)"
+                aria-label="Ask AI or search site (Command+K)"
               >
-                <svg
-                  className={styles.searchButtonIcon}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <span>Search</span>
-                <kbd className={styles.kbd}>⌘K</kbd>
+                <span className={styles.desktopSearchInner}>
+                  <svg
+                    className={styles.geminiIcon}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="header-gemini-desktop"
+                        x1="2"
+                        y1="2"
+                        x2="22"
+                        y2="22"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#4285F4" />
+                        <stop offset="50%" stopColor="#9B72CB" />
+                        <stop offset="100%" stopColor="#D96570" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
+                      fill="url(#header-gemini-desktop)"
+                    />
+                  </svg>
+                  <span className={styles.searchLabel}>Ask AI</span>
+                  <kbd className={styles.kbd}>⌘K</kbd>
+                </span>
               </button>
               <div aria-label="Theme toggle">
                 <ThemeToggle />

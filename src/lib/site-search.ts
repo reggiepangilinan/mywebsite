@@ -41,12 +41,18 @@ export function runLocalSiteSearch(
 ): SiteSearchResponse {
   const trimmed = query.trim()
   if (!trimmed) {
+    const quickLinks = pages.filter(
+      (p) => p.href === '/about' || p.href === '/blog'
+    )
     return {
       mode: 'fallback',
       intent: 'mixed',
       query: '',
       answer: null,
-      matchedPages: pages.slice(0, 4).map((p) => ({
+      matchedPages: (quickLinks.length > 0
+        ? quickLinks
+        : pages.slice(0, 2)
+      ).map((p) => ({
         href: p.href,
         title: p.title,
         reason: p.description,

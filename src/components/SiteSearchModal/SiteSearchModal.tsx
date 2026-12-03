@@ -487,9 +487,21 @@ export default function SiteSearchModal() {
                         <span className={styles.resultTitle}>{page.title}</span>
                         <span className={styles.resultDesc}>{page.reason}</span>
                       </div>
-                      <span className={styles.arrow} aria-hidden="true">
-                        ↗
-                      </span>
+                      <svg
+                        className={styles.arrow}
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <line x1="7" y1="17" x2="17" y2="7" />
+                        <polyline points="7 7 17 7 17 17" />
+                      </svg>
                     </a>
                   ) : (
                     <Link

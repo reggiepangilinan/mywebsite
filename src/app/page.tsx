@@ -5,7 +5,6 @@ import styles from './page.module.css'
 import Image from 'next/image'
 import Link from 'next/link'
 import AnimatedSection from '@/components/AnimatedSection'
-import { openSiteSearch } from '@/components/SiteSearchModal'
 
 export default function Home() {
   useEffect(() => {
@@ -110,29 +109,6 @@ export default function Home() {
                 their goals
               </p>
             </div>
-          </div>
-
-          <div className={styles.askAiRow}>
-            <button
-              type="button"
-              className={styles.askAiPill}
-              onClick={() => openSiteSearch()}
-            >
-              <span className={styles.askAiPillInner}>
-                <svg
-                  className={styles.askAiSparkle}
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2z" />
-                </svg>
-                <span>Curious about my background or articles? Ask AI</span>
-                <span className={styles.askAiArrow} aria-hidden="true">
-                  →
-                </span>
-              </span>
-            </button>
           </div>
         </div>
       </section>

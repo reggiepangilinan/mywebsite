@@ -7,7 +7,6 @@ import { skillsData, keySkillsData } from './skills-data'
 import { experienceData } from './experience-data'
 import AnimatedSection from '@/components/AnimatedSection'
 import PrimaryButton from '@/components/PrimaryButton'
-import { openSiteSearch } from '@/components/SiteSearchModal'
 import { SITE_CONFIG } from '@/config/site'
 
 // Utility function to convert subject to URL-friendly format
@@ -111,24 +110,6 @@ export default function AboutContent({ isOpenToWork }: AboutContentProps) {
                 >
                   Drop me a message
                 </PrimaryButton>
-
-                <button
-                  type="button"
-                  className={styles.askAiPill}
-                  onClick={() => openSiteSearch()}
-                >
-                  <span className={styles.askAiPillInner}>
-                    <svg
-                      className={styles.askAiSparkle}
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2z" />
-                    </svg>
-                    <span>Ask AI more about me</span>
-                  </span>
-                </button>
               </div>
             </AnimatedSection>
           </div>
