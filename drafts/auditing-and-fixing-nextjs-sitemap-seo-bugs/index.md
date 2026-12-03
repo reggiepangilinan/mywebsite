@@ -1,8 +1,8 @@
 ---
 title: 'Four Silent Sitemap & SEO Bugs I Found Auditing My Next.js 16 Blog'
-subtitle: 'Why /sitemap.xml was secretly frozen at build time, the hidden 10-post cap, stale lastmod dates, and missing paginated canonicals—and how I fixed all four.'
+subtitle: 'A quick primer on sitemaps, robots.txt, and canonical URLs—followed by four real indexing bugs I caught and fixed on reggiepangilinan.com.'
 slug: 'auditing-and-fixing-nextjs-sitemap-seo-bugs'
-excerpt: 'An SEO audit of reggiepangilinan.com uncovered four real bugs in /sitemap.xml, Contentful pagination limits, lastmod timestamps, and /blog/page/[page] canonicals.'
+excerpt: 'What sitemaps, robots.txt, and canonical URLs actually do for search indexing—plus four silent SEO bugs I found and fixed auditing my Next.js 16 + Contentful blog.'
 author: 'Reggie Pangilinan'
 publishDate: '2026-12-02'
 tags:
@@ -13,11 +13,22 @@ tags:
   - 'TypeScript'
 ---
 
-Sitemaps are one of those features you set up once, see returning `200 OK` XML, and assume will just work forever. 🔍
+You can write the most helpful technical article in the world, and it still won't show up on Google if search engines can't cleanly discover, crawl, and understand your pages. 🔍
 
-When I started publishing more posts on `reggiepangilinan.com`, I did a full audit of [`robots.txt`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/robots.txt/route.ts), [`sitemap.xml`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap.xml/route.ts), [`sitemap-isr.xml`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap-isr.xml/route.ts), and my paginated blog routes to verify whether Google would discover every new post automatically—without me ever touching Google Search Console again.
+Before getting into the bugs I found on `reggiepangilinan.com`, here is a quick, plain-English refresher on the four technical SEO building blocks every site relies on.
 
-Good thing I checked: the audit caught **four silent bugs** that were quietly undermining indexing.
+---
+
+## 🧭 Quick Primer: Why Technical SEO Matters
+
+Search engines like Google send automated crawlers across the web to find pages, figure out what they're about, and decide whether to include them in search results. Technical SEO is simply making that crawler's job unambiguous:
+
+- **Why SEO matters**: Organic search is the easiest way for people looking for a specific solution to stumble onto your writing months or years after you publish—without you constantly sharing links on social media.
+- **What `robots.txt` does**: It's the "house rules" file at `/robots.txt` that tells crawlers which paths they can visit, which internal paths to ignore (like `/api`), and where to find your sitemap.
+- **What `sitemap.xml` is for**: Think of it as the table of contents for search engines. Instead of hoping a crawler clicks every link on your site to find a new post, `/sitemap.xml` hands Google a clean list of every public URL plus a `<lastmod>` date showing when each page was last updated.
+- **What Canonical URLs do**: The same page can sometimes be reached in multiple ways (with query parameters, trailing slashes, or across paginated routes). A `<link rel="canonical">` tag tells Google which exact URL is the "official" version so your search ranking doesn't get split across duplicates.
+
+Sitemaps are easy to set up once, see returning `200 OK` XML, and assume will just work forever. When I audited [`robots.txt`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/robots.txt/route.ts), [`sitemap.xml`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap.xml/route.ts), [`sitemap-isr.xml`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/sitemap-isr.xml/route.ts), and my paginated blog routes, I caught **four silent bugs** that were quietly undermining indexing.
 
 ![4 Sitemap & SEO Fixes — reggiepangilinan.com](./images/nextjs-sitemap-seo-audit.png)
 
