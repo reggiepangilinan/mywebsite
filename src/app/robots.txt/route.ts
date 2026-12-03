@@ -2,23 +2,39 @@ import { NextResponse } from 'next/server'
 import { SITE_CONFIG } from '@/config/site'
 import { joinUrl } from '@/lib/url-utils'
 
+const AI_CRAWLERS = [
+  'OAI-SearchBot',
+  'GPTBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'PerplexityBot',
+  'Google-Extended',
+  'Applebot-Extended',
+]
+
 export async function GET() {
   const { robots } = SITE_CONFIG
-  
-  // Generate robots.txt content
+
+  const aiCrawlerBlocks = AI_CRAWLERS.flatMap((bot) => [
+    `User-agent: ${bot}`,
+    ...robots.allow.map((path) => `Allow: ${path}`),
+    ...robots.disallow.map((path) => `Disallow: ${path}`),
+    '',
+  ])
+
   const robotsContent = [
     `User-agent: ${robots.userAgent}`,
     '',
-    // Allow rules
-    ...robots.allow.map(path => `Allow: ${path}`),
+    ...robots.allow.map((path) => `Allow: ${path}`),
     '',
-    // Disallow rules
-    ...robots.disallow.map(path => `Disallow: ${path}`),
+    ...robots.disallow.map((path) => `Disallow: ${path}`),
     '',
-    // Crawl delay (if specified)
     ...(robots.crawlDelay ? [`Crawl-delay: ${robots.crawlDelay}`, ''] : []),
-    // Sitemap location
+    '# Explicit AI search & citation crawler permissions',
+    ...aiCrawlerBlocks,
     `Sitemap: ${joinUrl(SITE_CONFIG.url, '/sitemap.xml')}`,
+    `# LLMs directory: ${joinUrl(SITE_CONFIG.url, '/llms.txt')}`,
+    `# RSS feed: ${joinUrl(SITE_CONFIG.url, '/rss.xml')}`,
     '',
     '# This robots.txt is dynamically generated',
     `# Last updated: ${new Date().toISOString().split('T')[0]}`,
@@ -27,7 +43,7 @@ export async function GET() {
   return new NextResponse(robotsContent, {
     headers: {
       'Content-Type': 'text/plain',
-      'Cache-Control': 'public, max-age=86400, s-maxage=86400', // Cache for 1 day
+      'Cache-Control': 'public, max-age=86400, s-maxage=86400',
     },
   })
 }

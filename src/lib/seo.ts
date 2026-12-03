@@ -168,25 +168,36 @@ export function generateBlogPostJsonLd({
   description,
   author,
   publishDate,
+  modifiedDate,
   url,
   image,
+  tags,
 }: {
   title: string
   description: string
   author: string
   publishDate: string
+  modifiedDate?: string
   url: string
   image?: string
+  tags?: string[]
 }) {
+  const fullUrl = joinUrl(SITE_CONFIG.url, url)
+
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': fullUrl,
+    },
     headline: title,
     description,
     author: {
       '@type': 'Person',
       name: author,
       url: SITE_CONFIG.url,
+      sameAs: [SITE_CONFIG.social.github, SITE_CONFIG.social.linkedin],
     },
     publisher: {
       '@type': 'Person',
@@ -194,8 +205,9 @@ export function generateBlogPostJsonLd({
       url: SITE_CONFIG.url,
     },
     datePublished: publishDate,
-    dateModified: publishDate,
-    url: joinUrl(SITE_CONFIG.url, url),
+    dateModified: modifiedDate || publishDate,
+    url: fullUrl,
+    ...(tags && tags.length > 0 && { keywords: tags.join(', ') }),
     ...(image && {
       image: {
         '@type': 'ImageObject',
@@ -213,11 +225,28 @@ export function generatePersonJsonLd() {
     '@type': 'Person',
     name: SITE_CONFIG.author,
     url: SITE_CONFIG.url,
+    image: joinUrl(SITE_CONFIG.url, SITE_CONFIG.images.profile),
     sameAs: [SITE_CONFIG.social.github, SITE_CONFIG.social.linkedin],
     jobTitle: 'Engineering Leader & Full Stack Developer',
+    knowsAbout: [...SITE_CONFIG.keywords],
     worksFor: {
       '@type': 'Organization',
       name: 'Woolworths Group',
+    },
+  }
+}
+
+export function generateWebSiteJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_CONFIG.name,
+    url: SITE_CONFIG.url,
+    description: SITE_CONFIG.description,
+    author: {
+      '@type': 'Person',
+      name: SITE_CONFIG.author,
+      url: SITE_CONFIG.url,
     },
   }
 }
