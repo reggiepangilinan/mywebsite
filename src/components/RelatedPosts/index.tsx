@@ -1,0 +1,2 @@
+export { default } from './RelatedPosts'
+export type { RelatedPostsProps } from './RelatedPosts'

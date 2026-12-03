@@ -199,6 +199,40 @@ export async function getAllBlogSlugs(): Promise<string[]> {
   }
 }
 
+export async function getRelatedBlogPosts(
+  currentSlug: string,
+  tags: string[] = [],
+  limit = 3,
+  options: ContentfulQueryOptions = {}
+): Promise<BlogPost[]> {
+  const { items } = await getBlogPosts(50, 0, options)
+  const normalizedTags = new Set(tags.map((t) => t.toLowerCase()))
+
+  const candidates = items.filter((item) => {
+    const fields = item.fields as unknown as BlogPostFields
+    return fields.slug !== currentSlug
+  })
+  if (candidates.length === 0) return []
+
+  const scored = candidates.map((post) => {
+    const fields = post.fields as unknown as BlogPostFields
+    const postTags = Array.isArray(fields.tags) ? fields.tags : []
+    const sharedCount = postTags.reduce(
+      (count, tag) =>
+        normalizedTags.has(String(tag).toLowerCase()) ? count + 1 : count,
+      0
+    )
+    return { post, sharedCount }
+  })
+
+  // Prefer posts with shared tags; if tags overlap, sort by highest overlap then recency
+  const matching = scored.filter((entry) => entry.sharedCount > 0)
+  const pool = matching.length > 0 ? matching : scored
+
+  pool.sort((a, b) => b.sharedCount - a.sharedCount)
+  return pool.slice(0, limit).map((entry) => entry.post)
+}
+
 // Management API for deletion operations
 export async function deleteAllBlogPosts(
   spaceId: string,
