@@ -26,4 +26,21 @@ export const blogConfig = {
     month: 'long' as const,
     day: 'numeric' as const,
   },
+
+  // AI & instant blog search configuration
+  search: {
+    maxQueryLength: 200,
+    cacheTtlMs: 10 * 60 * 1000, // 10 minutes
+    rateLimitWindowMs: 60 * 1000, // 1 minute
+    rateLimitMaxRequests: 10,
+    defaultGeminiModel: 'gemini-3.5-flash-lite',
+    maxBodyCharsPerPost: 1800,
+    maxCatalogPosts: 100,
+    starterPrompts: [
+      'How does on-demand ISR revalidation work?',
+      'How do you optimize Next.js for SEO and AI search?',
+      'How is the Git-to-Contentful publishing pipeline built?',
+      'How do you embed GitHub Gists or QR sharing?',
+    ],
+  },
 }

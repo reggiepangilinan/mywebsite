@@ -46,6 +46,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+.rssLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+  transition: color var(--transition-fast);
+}
+
+.rssLink:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.rssLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.rssIcon {
+  width: 13px;
+  height: 13px;
+}
+
 .titleRow {
   display: flex;
   align-items: baseline;

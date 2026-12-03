@@ -14,6 +14,7 @@ import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
 import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
 import { estimateReadingTime } from '@/lib/reading-time'
 import { joinUrl } from '@/lib/url-utils'
+import { getTagTone } from '@/lib/tag-colors'
 import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import RelatedPosts from '@/components/RelatedPosts'
 import RichTextRenderer from '@/components/RichTextRenderer'
@@ -269,9 +270,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 <span className={styles.footerTagsLabel}>Topics</span>
                 <div className={styles.tags} aria-label="Post tags">
                   {tags.map((tag: string) => (
-                    <span key={tag} className={styles.tag}>
+                    <Link
+                      key={tag}
+                      href={`/blog?tag=${encodeURIComponent(tag)}`}
+                      data-tag-tone={getTagTone(tag)}
+                      className={styles.tag}
+                    >
                       {tag}
-                    </span>
+                    </Link>
                   ))}
                 </div>
               </div>
