@@ -7,7 +7,11 @@ import { ThemeProvider } from '@/components/ThemeProvider'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import SkipLink from '@/components/SkipLink'
 import { SITE_CONFIG } from '@/config/site'
-import { getMetadataAssetBaseUrl } from '@/lib/seo'
+import {
+  generatePersonJsonLd,
+  generateWebSiteJsonLd,
+  getMetadataAssetBaseUrl,
+} from '@/lib/seo'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -23,6 +27,8 @@ const roboto = Roboto({
 })
 
 const assetBaseUrl = getMetadataAssetBaseUrl()
+const personJsonLd = generatePersonJsonLd()
+const webSiteJsonLd = generateWebSiteJsonLd()
 
 export const metadata: Metadata = {
   title: `${SITE_CONFIG.name} — Engineering Leader & Developer`,
@@ -67,6 +73,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(assetBaseUrl),
   alternates: {
     canonical: SITE_CONFIG.url,
+    types: {
+      'application/rss+xml': [
+        {
+          url: '/rss.xml',
+          title: `${SITE_CONFIG.name} — Blog RSS Feed`,
+        },
+      ],
+    },
   },
 
   // Robots and indexing
@@ -82,12 +96,12 @@ export const metadata: Metadata = {
     },
   },
 
-  // Verification (add your verification codes if you have them)
-  verification: {
-    google: 'your-google-verification-code', // Replace with actual code
-    // yandex: "your-yandex-verification-code",
-    // yahoo: "your-yahoo-verification-code",
-  },
+  // Optional search engine verification (only emitted when configured)
+  ...(process.env.GOOGLE_SITE_VERIFICATION && {
+    verification: {
+      google: process.env.GOOGLE_SITE_VERIFICATION,
+    },
+  }),
 
   // Icons and favicon - comprehensive setup for Google and other search engines
   icons: {
@@ -121,8 +135,18 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
+        {/* Structured data for search engines and AI knowledge graphs */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+        />
+
         {/* Resource hints for better performance */}
         <link rel="dns-prefetch" href="//fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

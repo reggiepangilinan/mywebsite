@@ -187,8 +187,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     description: subtitle ? `${subtitle} - ${excerpt}` : excerpt || title,
     author: author || SITE_CONFIG.author,
     publishDate,
+    modifiedDate: post.sys?.updatedAt || publishDate,
     url: `/blog/${slug}`,
     image: getOgImageUrl(featuredImage),
+    tags: Array.isArray(tags) ? tags : [],
   })
 
   return (
