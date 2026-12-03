@@ -4,6 +4,7 @@ subtitle: 'Making articles effortless to share in person and crisp when pasted i
 slug: 'client-side-qr-sharing-and-smart-seo-metadata-nextjs'
 excerpt: 'How I built PostShareBar (copy link, Web Share API, and downloadable client-side QR codes) alongside word-boundary SEO truncation and auto-cropped 1200×630 Open Graph cards.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

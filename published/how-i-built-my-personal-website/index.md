@@ -4,6 +4,7 @@ subtitle: 'Under the hood of reggiepangilinan.com: Next.js 16 hybrid rendering, 
 slug: 'how-i-built-my-personal-website'
 excerpt: 'How reggiepangilinan.com is architected with Next.js 16, React 19, Contentful, Netlify, and CSS Modules—plus the real trade-offs I ran into along the way.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

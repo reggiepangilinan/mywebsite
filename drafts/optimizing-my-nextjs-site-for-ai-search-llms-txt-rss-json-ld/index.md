@@ -4,6 +4,7 @@ subtitle: 'What GEO actually means, how AI search engines differ from classic Go
 slug: 'optimizing-my-nextjs-site-for-ai-search-llms-txt-rss-json-ld'
 excerpt: 'A plain-English primer on Generative Engine Optimization (GEO) plus six concrete Next.js 16 upgrades: dynamic /llms.txt, /rss.xml, Person & WebSite JSON-LD, explicit AI bot rules, and non-JS visibility.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

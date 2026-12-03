@@ -4,6 +4,7 @@ subtitle: 'How a single /api/revalidate endpoint keeps 24-hour cached blog posts
 slug: 'on-demand-isr-revalidation-contentful-webhooks-nextjs'
 excerpt: 'Wiring Contentful webhooks to Next.js 16 on-demand ISR on Netlify: slug sanitization, secret-safe logging, cascading revalidatePath() calls, and a 24-hour safety net.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

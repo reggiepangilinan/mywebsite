@@ -4,6 +4,7 @@ subtitle: "Keeping a personal codebase clean months later—whether it's future-
 slug: 'custom-repo-guardrails-and-agents-md'
 excerpt: 'How SITE_CONFIG, npm run guards, zero-secret builds, and AGENTS.md enforce consistency, prevent hardcoded metadata, and catch broken docs in pre-commit hooks and CI.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Developer Experience'

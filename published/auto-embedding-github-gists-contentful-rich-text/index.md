@@ -4,6 +4,7 @@ subtitle: "Paste a Gist link on its own line in Contentful and get syntax-highli
 slug: 'auto-embedding-github-gists-contentful-rich-text'
 excerpt: 'How RichTextRenderer detects standalone GitHub Gist URLs in Contentful Rich Text and renders them via a custom GitHubGist component with dynamically imported PrismJS grammars.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-02'
 tags:
   - 'Next.js'

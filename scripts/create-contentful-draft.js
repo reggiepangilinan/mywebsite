@@ -494,6 +494,26 @@ async function main() {
     }
   )
 
+  let featuredAssetId = null
+  let featuredUniqueName = null
+  if (meta.featuredImage) {
+    const absHeroPath = path.resolve(draftDir, meta.featuredImage)
+    if (!fs.existsSync(absHeroPath)) {
+      throw new Error(`Referenced featuredImage not found: ${absHeroPath}`)
+    }
+    featuredUniqueName = `${meta.slug}--${path.basename(absHeroPath)}`
+    if (dryRun) {
+      featuredAssetId = 'dry-run-featured-asset'
+    } else {
+      featuredAssetId = await uploadOrReuseAsset(client, {
+        absImagePath: absHeroPath,
+        uniqueFileName: featuredUniqueName,
+        altText: meta.title,
+        locale,
+      })
+    }
+  }
+
   const fields = {
     title: { [locale]: meta.title },
     slug: { [locale]: meta.slug },
@@ -503,6 +523,18 @@ async function main() {
       [locale]: meta.publishDate || new Date().toISOString().slice(0, 10),
     },
     tags: { [locale]: Array.isArray(meta.tags) ? meta.tags : [] },
+  }
+
+  if (featuredAssetId) {
+    fields.featuredImage = {
+      [locale]: {
+        sys: {
+          type: 'Link',
+          linkType: 'Asset',
+          id: featuredAssetId,
+        },
+      },
+    }
   }
 
   if (meta.subtitle) {
@@ -524,6 +556,7 @@ async function main() {
     console.log('   Publish Date:   ', fields.publishDate[locale])
     console.log('   Tags:           ', fields.tags[locale].join(', '))
     console.log('   Force overwrite:', force)
+    console.log('   Featured image: ', featuredUniqueName || 'none')
     console.log(
       '   Local images:   ',
       resolvedImages.map((i) => i.uniqueFileName).join(', ') || 'none'
