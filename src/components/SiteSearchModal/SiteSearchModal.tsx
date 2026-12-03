@@ -156,7 +156,7 @@ export default function SiteSearchModal() {
         void executeAiSearch(prefillQuery.trim())
       }
       setTimeout(() => {
-        inputRef.current?.focus()
+        inputRef.current?.focus({ preventScroll: true })
       }, 40)
     },
     [executeAiSearch, loadIndexIfNeeded]
@@ -232,7 +232,7 @@ export default function SiteSearchModal() {
     setAiResponse(null)
     setErrorMessage(null)
     setIsLoadingAi(false)
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   // Instant 0 ms local matches when typing (before or without AI answer)
@@ -322,7 +322,10 @@ export default function SiteSearchModal() {
 
                 <input
                   ref={inputRef}
-                  type="search"
+                  type="text"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
                   value={query}
                   onChange={(e) => handleInputChange(e.target.value)}
                   maxLength={blogConfig.search.maxQueryLength}
