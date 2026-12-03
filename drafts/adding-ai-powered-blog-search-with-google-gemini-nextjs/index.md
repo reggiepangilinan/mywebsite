@@ -103,6 +103,8 @@ Now put those numbers together across three realistic tiers:
 
 Assuming a steady publishing pace of **1 blog post per week (~52 posts per year)** starting from roughly **15 published posts today**, here is how long this exact setup lasts before you ever need to touch the architecture:
 
+![Infographic timeline showing how far the Gemini Flash-Lite free tier lasts when publishing 1 blog post per week, from 15 posts today through 3.5 to 4 years on Stage 1 and 10+ years with Stage 2 embeddings](./images/infographic-free-tier-timeline.png)
+
 - **Today (Month 0 · ~15 posts)**: Each AI search sends **~8,500 input tokens** (less than **1%** of Gemini's 1M context window). Runs completely free on Google AI Studio Free Tier, or ~**$0.0034/search** on AI Pro credits.
 - **Year 1 (~67 posts)**: Each AI search sends **~37,000 input tokens** (**3.7%** of context window). Still **$0/month** on the Free Tier for typical personal-blog traffic, and ~**$0.012/search** on AI Pro credits (~830 AI searches/month, or **~25,000–30,000 monthly visitors**).
 - **Year 2 (~119 posts)**: Each AI search sends **~65,500 input tokens** (**6.5%** of context window). Around Month 20 (~100 posts), you simply bump `maxCatalogPosts` in [`src/config/blog.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/config/blog.ts). Still **$0/month** for steady traffic, though heavy per-minute bursts start getting closer to free-tier tokens-per-minute (TPM) caps.
