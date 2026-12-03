@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { draftMode } from 'next/headers'
+import { cookies, draftMode } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBlogPost } from '@/lib/contentful'
 
@@ -15,6 +15,30 @@ function normalizeSlug(raw: string | null): string | null {
   const trimmed = raw.trim().replace(/^\/+|\/+$/g, '')
   if (!trimmed || !/^[a-zA-Z0-9\-_]+$/.test(trimmed)) return null
   return trimmed
+}
+
+/**
+ * Enable Draft Mode and mark the bypass cookie SameSite=None; Secure so it
+ * works inside Contentful Studio's cross-site preview iframe as well as in a
+ * standalone browser tab.
+ */
+async function enableDraftModeForIframe() {
+  const draft = await draftMode()
+  draft.enable()
+
+  const cookieStore = await cookies()
+  const bypassCookie = cookieStore.get('__prerender_bypass')
+  if (bypassCookie) {
+    cookieStore.set({
+      name: '__prerender_bypass',
+      value: bypassCookie.value,
+      httpOnly: true,
+      path: '/',
+      secure: true,
+      sameSite: 'none',
+      partitioned: true,
+    })
+  }
 }
 
 /**
@@ -59,14 +83,10 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const draft = await draftMode()
-    draft.enable()
-
+    await enableDraftModeForIframe()
     return NextResponse.redirect(new URL(`/blog/${slug}`, request.url))
   }
 
-  const draft = await draftMode()
-  draft.enable()
-
+  await enableDraftModeForIframe()
   return NextResponse.redirect(new URL('/blog', request.url))
 }

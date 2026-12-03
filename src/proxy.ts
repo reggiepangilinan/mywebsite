@@ -16,8 +16,7 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Security headers
-  response.headers.set('X-Frame-Options', 'DENY')
+  // Security headers (framing restricted via CSP frame-ancestors below)
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.headers.set('X-DNS-Prefetch-Control', 'on')
@@ -30,7 +29,7 @@ export function proxy(request: NextRequest) {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' https: data: blob: https://avatars.githubusercontent.com",
     "connect-src 'self' https://cdn.contentful.com https://api.contentful.com https://api.github.com",
-    "frame-ancestors 'none'",
+    "frame-ancestors 'self' https://app.contentful.com",
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ')
