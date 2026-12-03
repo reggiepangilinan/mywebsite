@@ -51,12 +51,8 @@ export default function AboutContent({ isOpenToWork }: AboutContentProps) {
     <div className={styles.about}>
       <div className="container">
         <div className={styles.introSection}>
-          <AnimatedSection delay={0}>
-            <h1 className={styles.title}>About Me</h1>
-          </AnimatedSection>
-
           <div className={styles.content}>
-            <AnimatedSection delay={120}>
+            <AnimatedSection delay={0}>
               <figure className={styles.aboutPhotoFigure}>
                 <Image
                   src={SITE_CONFIG.images.aboutPhoto}
@@ -68,6 +64,10 @@ export default function AboutContent({ isOpenToWork }: AboutContentProps) {
                   priority
                 />
               </figure>
+            </AnimatedSection>
+
+            <AnimatedSection delay={120}>
+              <h1 className={styles.title}>About Me</h1>
             </AnimatedSection>
 
             <AnimatedSection delay={200}>
