@@ -5,12 +5,13 @@ on:
     branches: [main]
     paths:
       - 'drafts/**'
+      - 'published/**'
   workflow_dispatch:
     inputs:
       draft_path:
-        description: 'Path to a specific Markdown draft to sync (leave blank to only run published cleanup)'
+        description: 'Path to a specific Markdown post (in drafts/ or published/) to sync — leave blank to only run published cleanup'
         required: false
-        default: 'drafts/how-i-built-my-personal-website/index.md'
+        default: ''
         type: string
       dry_run:
         description: 'Validate without writing to Contentful or moving files'
@@ -51,7 +52,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Upsert changed or selected drafts in Contentful
+      - name: Upsert changed or selected posts in Contentful
         env:
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
@@ -62,41 +63,70 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE: ${{ inputs.force }}
         run: |
-          FLAGS=""
-          if [ "$DRY_RUN" = "true" ]; then FLAGS="$FLAGS --dry-run"; fi
-          if [ "$FORCE" = "true" ]; then FLAGS="$FLAGS --force"; fi
+          BASE_FLAGS=""
+          if [ "$DRY_RUN" = "true" ]; then BASE_FLAGS="$BASE_FLAGS --dry-run"; fi
 
           if [ "$EVENT_NAME" = "push" ]; then
-            CHANGED_PATHS=$(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$AFTER_SHA" -- drafts/ || true)
+            CHANGED_PATHS=$(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$AFTER_SHA" -- drafts/ published/ || true)
             DRAFTS_TO_SYNC=""
+            PUBLISHED_TO_SYNC=""
+
             while IFS= read -r changed; do
               [ -z "$changed" ] && continue
+              root_dir=$(echo "$changed" | cut -d/ -f1)
+              target_md=""
+
               if [[ "$changed" == *.md ]] && [ -f "$changed" ]; then
-                DRAFTS_TO_SYNC+="$changed"$'\n'
+                target_md="$changed"
               else
-                # If an image or asset inside drafts/<slug>/... changed, sync drafts/<slug>/index.md
+                # If an image or asset inside drafts/<slug>/... or published/<slug>/... changed, sync its index.md
                 slug_dir=$(echo "$changed" | cut -d/ -f1-2)
                 if [ -f "$slug_dir/index.md" ]; then
-                  DRAFTS_TO_SYNC+="$slug_dir/index.md"$'\n'
+                  target_md="$slug_dir/index.md"
+                fi
+              fi
+
+              if [ -n "$target_md" ]; then
+                if [ "$root_dir" = "published" ]; then
+                  PUBLISHED_TO_SYNC+="$target_md"$'\n'
+                else
+                  DRAFTS_TO_SYNC+="$target_md"$'\n'
                 fi
               fi
             done <<< "$CHANGED_PATHS"
 
             UNIQUE_DRAFTS=$(printf "%s" "$DRAFTS_TO_SYNC" | sort -u | sed '/^$/d')
-            if [ -z "$UNIQUE_DRAFTS" ]; then
-              echo "No added or modified draft files in this push."
-            else
+            UNIQUE_PUBLISHED=$(printf "%s" "$PUBLISHED_TO_SYNC" | sort -u | sed '/^$/d')
+
+            if [ -z "$UNIQUE_DRAFTS" ] && [ -z "$UNIQUE_PUBLISHED" ]; then
+              echo "No added or modified draft or published post files in this push."
+            fi
+
+            if [ -n "$UNIQUE_DRAFTS" ]; then
               while IFS= read -r file; do
                 if [ -n "$file" ] && [ -f "$file" ]; then
-                  echo "Syncing $file..."
-                  node scripts/create-contentful-draft.js "$file" $FLAGS
+                  echo "Syncing draft $file..."
+                  node scripts/create-contentful-draft.js "$file" $BASE_FLAGS
                 fi
               done <<< "$UNIQUE_DRAFTS"
             fi
+
+            if [ -n "$UNIQUE_PUBLISHED" ]; then
+              while IFS= read -r file; do
+                if [ -n "$file" ] && [ -f "$file" ]; then
+                  echo "Syncing published post update $file (staging draft changes with --force; not auto-published)..."
+                  node scripts/create-contentful-draft.js "$file" $BASE_FLAGS --force
+                fi
+              done <<< "$UNIQUE_PUBLISHED"
+            fi
           elif [ -n "$DRAFT_PATH" ]; then
+            FLAGS="$BASE_FLAGS"
+            if [ "$FORCE" = "true" ] || [[ "$DRAFT_PATH" == published/* ]]; then
+              FLAGS="$FLAGS --force"
+            fi
             node scripts/create-contentful-draft.js "$DRAFT_PATH" $FLAGS
           else
-            echo "No draft_path specified; skipping draft upsert."
+            echo "No draft_path specified; skipping post upsert."
           fi
 
       - name: Archive published drafts to published/

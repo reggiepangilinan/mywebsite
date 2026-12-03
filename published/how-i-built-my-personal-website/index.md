@@ -13,7 +13,7 @@ tags:
   - 'Netlify'
 ---
 
-Most personal websites start with good intentions and end up as either a half-finished template or an over-engineered side project you're afraid to touch six months later.
+Most personal websites start with good intentions and end up as either a half-finished template or an over-engineered side project you're afraid to touch six months later. 😅
 
 I wanted `reggiepangilinan.com` to land somewhere practical in the middle: fast to load, easy to write on, cheap to run, and clean enough that I wouldn't dread coming back to it after a busy quarter. Right now, the whole site runs on **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **CSS Modules**, **Contentful**, and **Netlify**.
 
@@ -21,7 +21,7 @@ Because both Contentful and Netlify have generous free tiers, the only thing I a
 
 ---
 
-## 1. Mixing Three Rendering Modes (Instead of Picking Just One)
+## 🔀 1. Mixing Three Rendering Modes (Instead of Picking Just One)
 
 Early on, I tried treating the whole site with a single rendering strategy, and it quickly got annoying.
 
@@ -44,7 +44,7 @@ Wrapping the slug lookup (`fetchBlogPostBySlug` in [`src/lib/contentful.ts`](htt
 
 ---
 
-## 2. From Publish to Reader (Without a Full Rebuild)
+## 🚀 2. From Publish to Reader (Without a Full Rebuild)
 
 Contentful is great for managing posts, and pairing it with webhooks and its built-in Image API keeps publishing lightweight.
 
@@ -60,11 +60,11 @@ It also handles Open Graph social cards automatically: when a post has a feature
 
 ---
 
-## 3. Keeping the Frontend Simple (No Tailwind, No Theme Flash)
+## 🎨 3. Keeping the Frontend Simple & Clean
 
-A few frontend choices on this site are deliberately boring—and that's been a huge win for maintainability:
+A few frontend choices on this site are deliberately straightforward—and that's been a huge win for maintainability:
 
-- **CSS Modules + CSS Variables (No Tailwind)**: Every color, font size, and spacing token lives in [`src/app/globals.css`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/globals.css), and every reusable component sits in its own folder (`Component.tsx`, `Component.module.css`, `index.tsx`). Nothing against Tailwind—I just like plain CSS Modules for a small, minimalist black-and-white site where I want zero styling lock-in.
+- **CSS Modules + CSS Variables**: Every color, font size, and spacing token lives in [`src/app/globals.css`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/globals.css), and every reusable component sits in its own folder (`Component.tsx`, `Component.module.css`, `index.tsx`). Plain CSS Modules keep a minimalist black-and-white site super readable with zero styling lock-in.
 - **Dark-First Without the White Flash**: Dark mode is the default, and `html:not([data-theme]) { visibility: hidden }` prevents that brief flash of the wrong theme before the saved preference loads.
 - **Built-In Sharing + QR Codes**: Every blog post has a [`PostShareBar`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/components/PostShareBar/PostShareBar.tsx) with one-click link copy, native mobile share support, and a client-side QR code generator (with PNG download) in case I ever want to drop a link to a post onto a slide deck or share it in person.
 - **Security Headers & Clean URLs in [`src/proxy.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/proxy.ts)**: Next.js 16's `proxy.ts` normalizes accidental double slashes in URLs with a `301` redirect and sets a strict `Content-Security-Policy` plus standard security headers across the site.
@@ -72,7 +72,7 @@ A few frontend choices on this site are deliberately boring—and that's been a 
 
 ---
 
-## 4. Guardrails That Save Me From Myself
+## 🛡️ 4. Guardrails That Save Me From Myself
 
 The real test of a personal repo isn't week one—it's coming back six months later (or pairing with an AI coding agent) and not accidentally breaking things. A few lightweight guardrails in the repo have paid off way more than expected:
 
@@ -82,7 +82,7 @@ The real test of a personal repo isn't week one—it's coming back six months la
 
 ---
 
-## 5. The Rough Edges (What Still Bugs Me)
+## 🔧 5. The Rough Edges (What Still Bugs Me)
 
 To be completely honest, it's not all spotless:
 
@@ -92,7 +92,7 @@ To be completely honest, it's not all spotless:
 
 ---
 
-## Wrapping Up
+## ✨ Wrapping Up
 
 You really don't need paid infrastructure to run a fast, well-structured personal site. Matching each route's rendering mode to how often it changes, leaning on Contentful's Image API and webhooks, and adding a few simple repo guardrails lets the whole thing run comfortably on free tiers—leaving the domain name as the only bill.
 
