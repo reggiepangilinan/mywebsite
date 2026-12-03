@@ -37,10 +37,8 @@ export const blogConfig = {
     maxBodyCharsPerPost: 1800,
     maxCatalogPosts: 100,
     starterPrompts: [
+      'How does this blog run on free tiers?',
       'How does on-demand ISR revalidation work?',
-      'How do you optimize Next.js for SEO and AI search?',
-      'How is the Git-to-Contentful publishing pipeline built?',
-      'How do you embed GitHub Gists or QR sharing?',
     ],
   },
 }
