@@ -26,17 +26,13 @@
 .imageContainer {
   position: relative;
   width: 100%;
-  height: 200px;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
+  background: var(--color-bg-secondary);
 }
 
 .image {
-  object-fit: cover;
-  transition: var(--transition-slow);
-}
-
-.card:hover .image {
-  transform: scale(1.05);
+  object-fit: contain;
 }
 
 .content {
@@ -64,7 +60,7 @@
 }
 
 .author::before {
-  content: "•";
+  content: '•';
   margin-right: var(--space-sm);
   margin-left: calc(var(--space-xs) * -1);
 }
@@ -136,12 +132,8 @@
   .content {
     padding: 20px;
   }
-  
+
   .title {
     font-size: 18px;
-  }
-  
-  .imageContainer {
-    height: 180px;
   }
 }
