@@ -88,6 +88,12 @@ export const SITE_SEARCH_PAGES: SiteSearchPage[] = [
 export const SITE_SEARCH_STARTER_PROMPTS: string[] = [
   'What is Reggie’s engineering background?',
   'How does this blog run on free tiers?',
+  'What is Reggie’s core tech stack?',
+  'What did Reggie lead at Woolworths & WooliesX?',
+  'How is AI search built with Google Gemini?',
+  'How does on-demand ISR revalidation work?',
+  'Where has Reggie worked across his 20-year career?',
+  'How can I connect with Reggie or view his code?',
 ]
 
 /**

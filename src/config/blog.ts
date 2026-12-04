@@ -39,6 +39,27 @@ export const blogConfig = {
     starterPrompts: [
       'How does this blog run on free tiers?',
       'How does on-demand ISR revalidation work?',
+      'How is AI search built with Google Gemini?',
+      'How are Contentful drafts synced via GitHub Actions?',
+      'What SEO & sitemap optimizations are used here?',
+      'How does this site guard against hardcoded config?',
+      'What caching and rate-limiting guardrails protect AI search?',
+      'How are blog posts and images automated end-to-end?',
     ],
   },
+}
+
+/**
+ * Returns `count` unique random prompts from `pool` using Fisher-Yates shuffle.
+ */
+export function pickRandomPrompts(
+  pool: readonly string[],
+  count = 2
+): string[] {
+  const copy = [...pool]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy.slice(0, count)
 }

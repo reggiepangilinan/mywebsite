@@ -8,11 +8,12 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { useSearchParams } from 'next/navigation'
 import BlogPostList from '@/components/BlogPostList'
 import PaginationControls from '@/components/PaginationControls'
-import { blogConfig } from '@/config/blog'
+import { blogConfig, pickRandomPrompts } from '@/config/blog'
 import { BlogPost, BlogPostFields } from '@/lib/contentful'
 import {
   AiSearchResponse,
@@ -21,6 +22,24 @@ import {
 } from '@/lib/blog-search'
 import { getTagTone } from '@/lib/tag-colors'
 import styles from './BlogSearch.module.css'
+
+const noopSubscribe = () => () => {}
+const DEFAULT_BLOG_PROMPTS = blogConfig.search.starterPrompts.slice(0, 2)
+let cachedClientBlogPrompts: string[] | null = null
+
+function getClientBlogPrompts(): string[] {
+  if (!cachedClientBlogPrompts) {
+    cachedClientBlogPrompts = pickRandomPrompts(
+      blogConfig.search.starterPrompts,
+      2
+    )
+  }
+  return cachedClientBlogPrompts
+}
+
+function getServerBlogPrompts(): string[] {
+  return DEFAULT_BLOG_PROMPTS
+}
 
 export interface BlogSearchProps {
   initialPosts: BlogPost[]
@@ -64,6 +83,12 @@ export default function BlogSearch({
   const [aiResponse, setAiResponse] = useState<AiSearchResponse | null>(null)
   const [isLoadingAi, setIsLoadingAi] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const starterPrompts = useSyncExternalStore(
+    noopSubscribe,
+    getClientBlogPrompts,
+    getServerBlogPrompts
+  )
 
   const inputRef = useRef<HTMLInputElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -398,7 +423,7 @@ export default function BlogSearch({
                 <span className={styles.starterLabel}>Try asking AI</span>
               </div>
               <div className={styles.starterChips}>
-                {blogConfig.search.starterPrompts.map((prompt) => (
+                {starterPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
