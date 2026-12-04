@@ -59,7 +59,7 @@ export function runLocalSiteSearch(
         external: p.external,
       })),
       matchedPosts: [],
-      suggestedQueries: SITE_SEARCH_STARTER_PROMPTS.slice(0, 3),
+      suggestedQueries: SITE_SEARCH_STARTER_PROMPTS.slice(0, 2),
     }
   }
 

@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 import Link from 'next/link'
-import { blogConfig } from '@/config/blog'
+import { blogConfig, pickRandomPrompts } from '@/config/blog'
 import {
   SITE_SEARCH_PAGES,
   SITE_SEARCH_STARTER_PROMPTS,
@@ -52,6 +52,9 @@ export default function SiteSearchModal() {
   const [aiResponse, setAiResponse] = useState<SiteSearchResponse | null>(null)
   const [isLoadingAi, setIsLoadingAi] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [starterPrompts, setStarterPrompts] = useState<string[]>(() =>
+    SITE_SEARCH_STARTER_PROMPTS.slice(0, 2)
+  )
 
   const inputRef = useRef<HTMLInputElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -149,6 +152,7 @@ export default function SiteSearchModal() {
 
   const handleOpen = useCallback(
     (prefillQuery?: string) => {
+      setStarterPrompts(pickRandomPrompts(SITE_SEARCH_STARTER_PROMPTS, 2))
       setIsOpen(true)
       void loadIndexIfNeeded()
       if (prefillQuery && prefillQuery.trim()) {
@@ -453,7 +457,7 @@ export default function SiteSearchModal() {
                 <span className={styles.sectionLabel}>✦ Try asking AI</span>
               </div>
               <div className={styles.starterGrid}>
-                {SITE_SEARCH_STARTER_PROMPTS.map((prompt) => (
+                {starterPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
