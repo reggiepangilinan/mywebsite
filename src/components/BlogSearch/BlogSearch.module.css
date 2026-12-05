@@ -13,17 +13,8 @@
 }
 
 /* ==========================================================================
-   Gemini-Inspired Animated AI Search Bar
+   Swiss Monochrome AI Search Bar
    ========================================================================== */
-
-@keyframes geminiSpin {
-  from {
-    --gemini-angle: 0deg;
-  }
-  to {
-    --gemini-angle: 360deg;
-  }
-}
 
 .searchForm {
   width: 100%;
@@ -31,66 +22,19 @@
 
 .searchBarFrame {
   position: relative;
-  padding: 1px;
-  border-radius: calc(var(--radius-2xl) + 1px);
-  background: conic-gradient(
-    from var(--gemini-angle),
-    #4285f4 0deg,
-    #7b61ff 72deg,
-    #d96570 144deg,
-    #f4b400 216deg,
-    #34a853 288deg,
-    #4285f4 360deg
-  );
-  animation: geminiSpin 6s linear infinite;
-  box-shadow:
-    0 6px 22px -12px rgba(66, 133, 244, 0.28),
-    0 4px 16px -12px rgba(217, 101, 112, 0.22);
-  transition:
-    box-shadow var(--transition-base),
-    transform var(--transition-fast);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  transition: border-color var(--transition-base);
 }
 
-.searchBarFrame::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  z-index: -1;
-  border-radius: calc(var(--radius-2xl) + 3px);
-  background: conic-gradient(
-    from var(--gemini-angle),
-    rgba(66, 133, 244, 0.38),
-    rgba(155, 114, 203, 0.35),
-    rgba(217, 101, 112, 0.32),
-    rgba(244, 180, 0, 0.28),
-    rgba(52, 168, 83, 0.32),
-    rgba(66, 133, 244, 0.38)
-  );
-  filter: blur(10px);
-  opacity: 0.22;
-  animation: geminiSpin 6s linear infinite;
-  transition: opacity var(--transition-base);
-  pointer-events: none;
+.searchBarFrame:hover {
+  border-color: var(--color-border-hover);
 }
 
-.searchBarFrame:hover::before,
-.searchBarFrame:focus-within::before {
-  opacity: 0.45;
-}
-
-.searchBarFrame:focus-within {
-  box-shadow:
-    0 8px 26px -10px rgba(66, 133, 244, 0.38),
-    0 6px 20px -10px rgba(217, 101, 112, 0.28);
-}
-
-.searchBarFrameLoading,
-.searchBarFrameLoading::before {
-  animation-duration: 2.2s;
-}
-
-.searchBarFrameLoading::before {
-  opacity: 0.8;
+.searchBarFrame:focus-within,
+.searchBarFrameLoading {
+  border-color: var(--color-text);
 }
 
 .inputGroup {
@@ -98,8 +42,8 @@
   align-items: center;
   gap: var(--space-sm);
   padding: 7px 7px 7px var(--space-lg);
-  background: var(--color-bg);
-  border-radius: var(--radius-2xl);
+  background: transparent;
+  border-radius: var(--radius-xl);
 }
 
 .searchIcon {
@@ -748,12 +692,5 @@
 
   .aiCard {
     padding: var(--space-lg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .searchBarFrame,
-  .searchBarFrame::before {
-    animation: none;
   }
 }
