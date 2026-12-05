@@ -57,10 +57,7 @@
   font-family: var(--font-family);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
   text-decoration: none;
   transition: var(--transition-base);
   letter-spacing: -0.02em;
@@ -76,12 +73,7 @@
 
 .logo:hover {
   text-decoration: none;
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-size: 200% 200%;
-  animation: gradientShift 2s ease infinite;
+  color: var(--color-text);
   transform: scale(1.05);
 }
 
@@ -125,20 +117,12 @@
 }
 
 .navLink:hover {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-size: 200% 200%;
-  animation: gradientShift 2s ease infinite;
+  color: var(--color-text);
   text-decoration: none;
 }
 
 .navLinks .navLink.active {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
   font-weight: var(--font-weight-bold);
   position: relative;
 }
@@ -150,7 +134,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--gradient-text);
+  background: var(--color-text);
   border-radius: var(--radius-xs);
 }
 
@@ -404,10 +388,7 @@
   }
 
   .navLink.active {
-    background: var(--gradient-text);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--color-text);
     font-weight: var(--font-weight-bold);
   }
 
@@ -449,12 +430,7 @@
 
   .mobileSocialLink:hover {
     background-color: var(--color-bg-secondary);
-    background: var(--gradient-text);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-size: 200% 200%;
-    animation: gradientShift 2s ease infinite;
+    color: var(--color-text);
   }
 
   /* External link icon */

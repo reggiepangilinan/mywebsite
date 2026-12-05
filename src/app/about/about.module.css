@@ -14,19 +14,7 @@
   margin-bottom: var(--space-3xl);
   margin-top: 0;
   text-align: left;
-  color: var(--color-primary);
-  position: relative;
-}
-
-.title::before {
-  content: 'About Me';
-  position: absolute;
-  top: 0;
-  left: 0;
-  background: var(--gradient-text);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--color-text);
 }
 
 .content {
@@ -85,10 +73,7 @@
 }
 
 .titleText {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
 }
 
 .skillsGrid {
@@ -159,10 +144,6 @@
   font-weight: 600;
   margin: 0 0 12px 0;
   color: var(--color-text);
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .keySkillDescription {

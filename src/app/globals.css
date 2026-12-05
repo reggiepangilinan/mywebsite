@@ -417,21 +417,9 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Gradient styling for content page titles */
-[class*='about'] .title {
-  background: var(--gradient-text) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  background-clip: text !important;
-  display: inline-block !important;
-}
-
 /* Common Utility Classes */
 .gradient-text {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
 }
 
 .gradient-text-hover {
@@ -439,12 +427,7 @@ a:hover {
 }
 
 .gradient-text-hover:hover {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-size: 200% 200%;
-  animation: gradientShift 2s ease infinite;
+  color: var(--color-text);
   transform: scale(1.05);
 }
 
