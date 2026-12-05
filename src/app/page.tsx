@@ -56,25 +56,26 @@ export default function Home() {
         <div className="container">
           <div className={styles.heroContent}>
             <AnimatedSection delay={0}>
-              <div className={styles.portraitWrap}>
-                <Image
-                  src={SITE_CONFIG.images.profile}
-                  alt={SITE_CONFIG.name}
-                  width={144}
-                  height={144}
-                  priority
-                  className={styles.portrait}
-                />
-              </div>
-            </AnimatedSection>
-
-            <AnimatedSection delay={100}>
               <p className={styles.eyebrow}>
                 Sydney, Australia · Engineering Leadership
               </p>
             </AnimatedSection>
 
-            <AnimatedSection delay={180}>
+            <AnimatedSection delay={80}>
+              <figure className={styles.heroFigure}>
+                <Image
+                  src={SITE_CONFIG.images.heroPhoto}
+                  alt={SITE_CONFIG.name}
+                  width={1600}
+                  height={2135}
+                  sizes="(max-width: 768px) 100vw, 720px"
+                  priority
+                  className={styles.heroPhoto}
+                />
+              </figure>
+            </AnimatedSection>
+
+            <AnimatedSection delay={160}>
               <h1 className={styles.title}>
                 <span className={styles.titleLine}>
                   Hi, I&apos;m Reggie&nbsp;
@@ -88,7 +89,7 @@ export default function Home() {
               </h1>
             </AnimatedSection>
 
-            <AnimatedSection delay={260}>
+            <AnimatedSection delay={240}>
               <p className={styles.subtitle}>
                 Engineering Leader &amp; Full Stack Developer focused on modern
                 web architecture, high-performing teams, and practical software
@@ -96,7 +97,7 @@ export default function Home() {
               </p>
             </AnimatedSection>
 
-            <AnimatedSection delay={340}>
+            <AnimatedSection delay={320}>
               <div className={styles.buttonGroup}>
                 <a
                   href="#what-i-do"
@@ -134,14 +135,16 @@ export default function Home() {
               </p>
             </div>
 
-            <div className={styles.featuresGrid}>
+            <div className={styles.featuresList}>
               {FOCUS_AREAS.map((item) => (
                 <article key={item.index} className={styles.feature}>
                   <span className={styles.featureIndex} aria-hidden="true">
                     {item.index}
                   </span>
-                  <h3 className={styles.featureTitle}>{item.title}</h3>
-                  <p className={styles.featureText}>{item.description}</p>
+                  <div>
+                    <h3 className={styles.featureTitle}>{item.title}</h3>
+                    <p className={styles.featureText}>{item.description}</p>
+                  </div>
                 </article>
               ))}
             </div>

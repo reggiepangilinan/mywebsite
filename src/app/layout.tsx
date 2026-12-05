@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Roboto } from 'next/font/google'
+import { Inter } from 'next/font/google'
 import './globals.css'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
@@ -17,13 +17,6 @@ const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-inter',
-})
-
-const roboto = Roboto({
-  weight: ['300', '400', '500', '700', '900'],
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-roboto',
 })
 
 const assetBaseUrl = getMetadataAssetBaseUrl()
@@ -135,7 +128,12 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="dark"
+      className={inter.variable}
+      suppressHydrationWarning
+    >
       <head>
         {/* Structured data for search engines and AI knowledge graphs */}
         <script
@@ -222,7 +220,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.className} ${roboto.variable}`}
+        className={`${inter.variable} ${inter.className}`}
         suppressHydrationWarning
       >
         <SkipLink href="#main-content">Skip to main content</SkipLink>

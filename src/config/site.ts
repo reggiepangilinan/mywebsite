@@ -73,6 +73,8 @@ export const SITE_CONFIG = {
   images: {
     /** Profile photo path */
     profile: '/profile.webp',
+    /** Home hero portrait photo path */
+    heroPhoto: '/hero-photo.webp',
     /** About page portrait photo path */
     aboutPhoto: '/about-photo.webp',
     /** Default Open Graph image */
