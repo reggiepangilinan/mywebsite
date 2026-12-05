@@ -465,9 +465,21 @@ export default function SiteSearchModal() {
                     onClick={() => handlePromptClick(prompt)}
                   >
                     <span>{prompt}</span>
-                    <span className={styles.arrow} aria-hidden="true">
-                      ↗
-                    </span>
+                    <svg
+                      className={styles.arrow}
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 17L17 7" />
+                      <path d="M8 7h9v9" />
+                    </svg>
                   </button>
                 ))}
               </div>
