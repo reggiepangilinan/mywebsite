@@ -12,9 +12,7 @@
    ========================================================================== */
 
 .pageHeader {
-  padding-bottom: var(--space-3xl);
-  margin-bottom: var(--space-4xl);
-  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-3xl);
 }
 
 .eyebrowRow {

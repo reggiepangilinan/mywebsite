@@ -83,8 +83,6 @@
   flex-wrap: wrap;
   gap: var(--space-md);
   margin-top: var(--space-xl);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--color-border);
 }
 
 /* ==========================================================================
@@ -98,7 +96,6 @@
 
 .rowsListAfterFeatured {
   margin-top: var(--space-4xl);
-  border-top: 1px solid var(--color-border);
 }
 
 .postRow {
