@@ -162,13 +162,6 @@ html {
   --text-secondary: #525252;
 }
 
-/* Gemini AI Search animated border angle */
-@property --gemini-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
 /* ==========================================================================
    Blog Tag Color Palette (Swiss Poster Tones — WCAG AA+ in Dark & Light)
    ========================================================================== */
