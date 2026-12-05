@@ -22,22 +22,14 @@
 }
 
 .socialLink {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
   text-decoration: none;
   transition: var(--transition-base);
   font-weight: var(--font-weight-medium);
 }
 
 .socialLink:hover {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-size: 200% 200%;
-  animation: gradientShift 2s ease infinite;
+  color: var(--color-primary-hover);
   text-decoration: none;
   transform: scale(1.05);
 }

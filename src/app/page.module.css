@@ -280,10 +280,7 @@
 }
 
 .featuresHeading .text {
-  background: var(--gradient-text);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--color-text);
 }
 
 .featuresGrid {
@@ -336,10 +333,7 @@
   font-family: var(--font-family);
   font-size: 1.5rem;
   font-weight: var(--font-weight-bold);
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
   margin-bottom: 16px;
   letter-spacing: -0.01em;
 }
