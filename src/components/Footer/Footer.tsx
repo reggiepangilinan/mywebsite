@@ -15,46 +15,89 @@ export default function Footer() {
   return (
     <footer className={styles.footer}>
       <div className="container">
-        <div className={styles.footerContent}>
-          <nav className={styles.navLinks} aria-label="Footer navigation">
-            {NAV_LINKS.map((item) => (
-              <Link key={item.href} href={item.href} className={styles.navLink}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className={styles.socialLinks} aria-label="Social and contact">
-            <a
-              href={SITE_CONFIG.social.github}
-              className={styles.socialLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub
-            </a>
-            <a
-              href={SITE_CONFIG.social.linkedin}
-              className={styles.socialLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              LinkedIn
-            </a>
-            <a href={emailHref} className={styles.socialLink}>
-              Email
-            </a>
+        <div className={styles.grid}>
+          <div className={styles.brandBlock}>
+            <Link href="/" className={styles.brandName}>
+              {SITE_CONFIG.name}
+            </Link>
+            <p className={styles.role}>
+              Engineering Leader &amp; Full Stack Developer building scalable
+              web platforms.
+            </p>
           </div>
 
-          <div className={styles.colophon}>
-            <span>
-              © {new Date().getFullYear()} {hostname}
-            </span>
+          <div className={styles.columns}>
+            <nav className={styles.column} aria-label="Footer navigation">
+              <span className={styles.columnHeading}>Index</span>
+              <ul className={styles.linkList}>
+                {NAV_LINKS.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className={styles.footerLink}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className={styles.column} aria-label="Social and contact">
+              <span className={styles.columnHeading}>Connect</span>
+              <ul className={styles.linkList}>
+                <li>
+                  <a
+                    href={SITE_CONFIG.social.github}
+                    className={styles.footerLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>GitHub</span>
+                    <span className={styles.arrow} aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={SITE_CONFIG.social.linkedin}
+                    className={styles.footerLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>LinkedIn</span>
+                    <span className={styles.arrow} aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href={emailHref} className={styles.footerLink}>
+                    <span>Email</span>
+                    <span className={styles.arrow} aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.baseline}>
+          <p className={styles.copyright}>
+            © {new Date().getFullYear()} {hostname}
+          </p>
+          <div className={styles.baselineLinks}>
+            <a href="/rss.xml" className={styles.baselineLink}>
+              RSS
+            </a>
             <span className={styles.dot} aria-hidden="true">
               ·
             </span>
-            <a href="/rss.xml" className={styles.metaLink}>
-              RSS
+            <a href="#main-content" className={styles.baselineLink}>
+              <span>Back to top</span>
+              <span className={styles.upArrow} aria-hidden="true">
+                ↑
+              </span>
             </a>
           </div>
         </div>
