@@ -62,6 +62,8 @@ export const SITE_CONFIG = {
     github: 'https://github.com/reggiepangilinan',
     /** LinkedIn profile URL */
     linkedin: 'https://linkedin.com/in/reggiepangilinan',
+    /** Ko-fi support URL */
+    kofi: 'https://ko-fi.com/reggiepangilinan',
   },
 
   /**
@@ -177,6 +179,8 @@ export const SITE_CONFIG = {
         'https://github.com/reggiepangilinan',
         'linkedin.com/in/reggiepangilinan',
         'https://linkedin.com/in/reggiepangilinan',
+        'ko-fi.com/reggiepangilinan',
+        'https://ko-fi.com/reggiepangilinan',
       ],
       /** Image path patterns that should use SITE_CONFIG.images.* */
       imagePaths: ['/profile.webp', '/og-image.png'],

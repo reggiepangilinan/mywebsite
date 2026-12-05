@@ -23,6 +23,8 @@ module.exports = {
       'https://github.com/reggiepangilinan',
       'linkedin.com/in/reggiepangilinan',
       'https://linkedin.com/in/reggiepangilinan',
+      'ko-fi.com/reggiepangilinan',
+      'https://ko-fi.com/reggiepangilinan',
     ],
     imagePaths: ['/profile.webp', '/og-image.png'],
   },

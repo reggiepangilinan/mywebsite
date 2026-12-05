@@ -15,6 +15,7 @@ import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
 import { estimateReadingTime } from '@/lib/reading-time'
 import { joinUrl } from '@/lib/url-utils'
 import { getTagTone } from '@/lib/tag-colors'
+import BuyMeACoffee from '@/components/BuyMeACoffee'
 import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import RelatedPosts from '@/components/RelatedPosts'
 import RichTextRenderer from '@/components/RichTextRenderer'
@@ -261,6 +262,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <RichTextRenderer content={resolvedContent} />
             )}
           </div>
+
+          <BuyMeACoffee />
 
           <RelatedPosts posts={relatedPosts} />
 
