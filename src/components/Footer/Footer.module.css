@@ -90,7 +90,8 @@
 }
 
 .arrow {
-  font-size: 0.7rem;
+  display: inline-block;
+  flex-shrink: 0;
   color: var(--color-text-muted);
   transition:
     color var(--transition-base),

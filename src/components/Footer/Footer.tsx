@@ -8,6 +8,46 @@ const NAV_LINKS = [
   { href: '/about', label: 'About' },
 ] as const
 
+function ArrowUpRightIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 17L17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
+  )
+}
+
+function ArrowUpIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 19V5" />
+      <path d="M6 11l6-6 6 6" />
+    </svg>
+  )
+}
+
 export default function Footer() {
   const hostname = new URL(SITE_CONFIG.url).hostname
   const emailHref = `mailto:${SITE_CONFIG.contact.email}?subject=${encodeURIComponent(SITE_CONFIG.contact.defaultEmailSubject)}`
@@ -51,9 +91,7 @@ export default function Footer() {
                     rel="noopener noreferrer"
                   >
                     <span>GitHub</span>
-                    <span className={styles.arrow} aria-hidden="true">
-                      ↗
-                    </span>
+                    <ArrowUpRightIcon className={styles.arrow} />
                   </a>
                 </li>
                 <li>
@@ -64,17 +102,12 @@ export default function Footer() {
                     rel="noopener noreferrer"
                   >
                     <span>LinkedIn</span>
-                    <span className={styles.arrow} aria-hidden="true">
-                      ↗
-                    </span>
+                    <ArrowUpRightIcon className={styles.arrow} />
                   </a>
                 </li>
                 <li>
                   <a href={emailHref} className={styles.footerLink}>
                     <span>Email</span>
-                    <span className={styles.arrow} aria-hidden="true">
-                      ↗
-                    </span>
                   </a>
                 </li>
               </ul>
@@ -95,9 +128,7 @@ export default function Footer() {
             </span>
             <a href="#main-content" className={styles.baselineLink}>
               <span>Back to top</span>
-              <span className={styles.upArrow} aria-hidden="true">
-                ↑
-              </span>
+              <ArrowUpIcon className={styles.upArrow} />
             </a>
           </div>
         </div>
