@@ -66,52 +66,50 @@ export default function Footer() {
             </p>
           </div>
 
-          <div className={styles.columns}>
-            <nav className={styles.column} aria-label="Footer navigation">
-              <span className={styles.columnHeading}>Index</span>
-              <ul className={styles.linkList}>
-                {NAV_LINKS.map((item) => (
-                  <li key={item.href}>
-                    <Link href={item.href} className={styles.footerLink}>
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+          <nav className={styles.column} aria-label="Footer navigation">
+            <span className={styles.columnHeading}>Index</span>
+            <ul className={styles.linkList}>
+              {NAV_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className={styles.footerLink}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-            <div className={styles.column} aria-label="Social and contact">
-              <span className={styles.columnHeading}>Connect</span>
-              <ul className={styles.linkList}>
-                <li>
-                  <a
-                    href={SITE_CONFIG.social.github}
-                    className={styles.footerLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>GitHub</span>
-                    <ArrowUpRightIcon className={styles.arrow} />
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={SITE_CONFIG.social.linkedin}
-                    className={styles.footerLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>LinkedIn</span>
-                    <ArrowUpRightIcon className={styles.arrow} />
-                  </a>
-                </li>
-                <li>
-                  <a href={emailHref} className={styles.footerLink}>
-                    <span>Email</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
+          <div className={styles.column} aria-label="Social and contact">
+            <span className={styles.columnHeading}>Connect</span>
+            <ul className={styles.linkList}>
+              <li>
+                <a
+                  href={SITE_CONFIG.social.github}
+                  className={styles.footerLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRightIcon className={styles.arrow} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={SITE_CONFIG.social.linkedin}
+                  className={styles.footerLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>LinkedIn</span>
+                  <ArrowUpRightIcon className={styles.arrow} />
+                </a>
+              </li>
+              <li>
+                <a href={emailHref} className={styles.footerLink}>
+                  <span>Email</span>
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 

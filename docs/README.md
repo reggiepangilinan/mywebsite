@@ -17,6 +17,7 @@ Feature implementation and best practice guides:
 - [Application Logging System](./guides/APPLICATION_LOGGING_SYSTEM.md) - Comprehensive operational logging for ISR, Contentful, and error tracking
 - [Component Convention](./guides/COMPONENT_CONVENTION.md) - Component folder structure and organization
 - [CSS Variables](./guides/CSS_VARIABLES.md) - Design tokens and CSS custom properties system
+- [Swiss Design Language](./guides/SWISS_DESIGN_LANGUAGE.md) - Grid, typography, whitespace, and monochrome UI guidelines
 - [Double Slash Handling](./guides/DOUBLE_SLASH_HANDLING.md) - URL normalization and double slash prevention
 - [Dynamic SEO Guide](./guides/DYNAMIC_SEO_GUIDE.md) - Dynamic robots.txt and sitemap.xml implementation
 - [Blog Post Management](./guides/BLOG_POST_MANAGEMENT.md) - Bulk delete and content management via Contentful API

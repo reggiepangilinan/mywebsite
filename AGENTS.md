@@ -35,6 +35,7 @@ This file defines the repository architecture, conventions, and verification ste
    - `/api/delete-all-posts` must remain disabled unless `ENABLE_DELETE_ALL_POSTS=true` is explicitly set.
    - Keep internal/diagnostic routes (`/dev-info`, `/debug`, `/api`) disallowed in `SITE_CONFIG.robots.disallow`.
 6. **Documentation Cross-References**: All docs under `docs/` are checked by `npm run check:docs` against `docs/README.md` for broken links and orphaned files.
+7. **Swiss Design Language**: Follow [`docs/guides/SWISS_DESIGN_LANGUAGE.md`](./docs/guides/SWISS_DESIGN_LANGUAGE.md) for all UI work — single flush-left 12-column grid axis, whitespace/tonal contrast before borders, solid plain text colors (no white/gray text gradients), monochrome site chrome (reserving color for VS Code Gist syntax, "Ask AI", and "Open to Work"), compact Footer colophon, and `prefers-reduced-motion` support.
 
 ## Verification Checklist
 
