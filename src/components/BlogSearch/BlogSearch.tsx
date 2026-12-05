@@ -431,12 +431,21 @@ export default function BlogSearch({
                     onClick={() => handlePromptClick(prompt)}
                   >
                     <span className={styles.starterChipText}>{prompt}</span>
-                    <span
+                    <svg
                       className={styles.starterChipArrow}
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                       aria-hidden="true"
                     >
-                      ↗
-                    </span>
+                      <path d="M7 17L17 7" />
+                      <path d="M8 7h9v9" />
+                    </svg>
                   </button>
                 ))}
               </div>
