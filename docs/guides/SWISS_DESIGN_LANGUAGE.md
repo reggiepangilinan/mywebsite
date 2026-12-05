@@ -14,8 +14,9 @@ This guide defines the visual and structural design language for **Reggie Pangil
 
 ## 2. Whitespace First, Minimal Lines
 
-- **Negative Space Over Borders**: Prefer generous padding (`--space-3xl` to `--space-5xl`) or a subtle tonal surface shift (`--color-bg` ↔ `--color-bg-secondary`) to separate sections before adding horizontal borders.
-- **Avoid Line Clutter**: Never stack multiple borders around headings, cards, and footers. Reserve `1px solid var(--color-border)` for structural boundaries where two identical surfaces meet.
+- **Organize UI Through Space, Not Lines**: Prefer Swiss design techniques — **Gestalt proximity** (tighter spacing within an item, clearly larger `--space-3xl` to `--space-5xl` gaps between distinct items/sections), **typographic hierarchy** (weight, scale, muted metadata), **shared left alignment**, and **subtle tonal surface shifts** (`--color-bg` ↔ `--color-bg-secondary`) — over drawing horizontal divider rules between sections, feeds, or list items.
+- **Lineless Lists & Feeds**: Do not place repeating `border-bottom` / `border-top` lines between blog posts, feature items, or masthead/search/feed sections. Let generous vertical rhythm (`gap: var(--space-3xl)` to `var(--space-4xl)`) separate each entry cleanly.
+- **Avoid Line Clutter**: Never stack multiple borders around headings, cards, and footers. Reserve `1px solid var(--color-border)` strictly for major structural chrome boundaries (such as the sticky Header bottom edge, Footer top edge, or discrete interactive inputs).
 - **Tasteful Indices**: Tabular monospace numerals (`01`, `02`, `03` with `font-variant-numeric: tabular-nums`) may be used quietly (`--color-text-muted`, reduced opacity) to anchor structured pillars—never as noisy oversized badges or boxed labels.
 
 ---

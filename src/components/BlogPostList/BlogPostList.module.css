@@ -92,6 +92,7 @@
 .rowsList {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4xl);
 }
 
 .rowsListAfterFeatured {
@@ -101,12 +102,6 @@
 .postRow {
   display: grid;
   grid-template-columns: 1fr;
-  padding: var(--space-2xl) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.rowsList > .postRow:last-child {
-  border-bottom: none;
 }
 
 .postRowWithImage {
@@ -498,12 +493,12 @@
 }
 
 @media (max-width: 768px) {
-  .rowsListAfterFeatured {
-    margin-top: var(--space-3xl);
+  .rowsList {
+    gap: var(--space-3xl);
   }
 
-  .postRow {
-    padding: var(--space-xl) 0;
+  .rowsListAfterFeatured {
+    margin-top: var(--space-3xl);
   }
 
   .postRowWithImage {
