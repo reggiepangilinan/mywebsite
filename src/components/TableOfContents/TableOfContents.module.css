@@ -1,0 +1,85 @@
+/* Desktop-only Swiss monochrome Table of Contents rail */
+.tocRail {
+  display: none;
+}
+
+@media (min-width: 1120px) {
+  .tocRail {
+    display: block;
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    max-height: calc(100vh - 136px);
+    overflow-y: auto;
+    padding-left: var(--space-lg);
+    border-left: 1px solid var(--color-border);
+    scrollbar-width: thin;
+  }
+}
+
+.tocNav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.tocHeading {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.tocList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tocItem {
+  margin: 0;
+  padding: 0;
+}
+
+.tocLink {
+  position: relative;
+  display: block;
+  padding: 5px 0 5px 10px;
+  margin-left: -10px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.tocLink:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.tocLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.tocLink.active {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  border-left-color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tocLink {
+    transition: none;
+  }
+}

@@ -20,6 +20,8 @@ import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import RelatedPosts from '@/components/RelatedPosts'
 import RichTextRenderer from '@/components/RichTextRenderer'
 import PostShareBar from '@/components/PostShareBar'
+import TableOfContents from '@/components/TableOfContents'
+import { extractHeadingsFromRichText } from '@/lib/toc'
 import { blogConfig } from '@/config/blog'
 import { logAppEvent } from '@/lib/app-logger'
 import { ISR_CONFIG } from '@/config/isr'
@@ -154,6 +156,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   ])
 
   const readingTime = estimateReadingTime(resolvedContent)
+  const tocHeadings = extractHeadingsFromRichText(resolvedContent)
   const canonicalUrl = joinUrl(SITE_CONFIG.url, `/blog/${slug}`)
 
   const formatDate = (dateString: string) => {
@@ -203,110 +206,121 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="container">
-        <article className={styles.blogPostSection}>
-          <nav className={styles.breadcrumb} aria-label="Blog navigation">
-            <Link href="/blog" className={styles.backLink}>
-              <span className={styles.backArrow} aria-hidden="true">
-                ←
-              </span>
-              <span>Back to Blog</span>
-            </Link>
-          </nav>
-
-          <header className={styles.header}>
-            <h1 className={styles.title}>{title}</h1>
-
-            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-
-            <div className={styles.metaBar}>
-              <div className={styles.meta}>
-                <time dateTime={publishDate} className={styles.date}>
-                  {formatDate(publishDate)}
-                </time>
-                {author && (
-                  <>
-                    <span className={styles.metaDot} aria-hidden="true">
-                      ·
-                    </span>
-                    <span className={styles.author}>{author}</span>
-                  </>
-                )}
-                <span className={styles.metaDot} aria-hidden="true">
-                  ·
-                </span>
-                <span className={styles.readingTime}>{readingTime}</span>
-              </div>
-
-              <PostShareBar
-                title={title}
-                url={canonicalUrl}
-                variant="compact"
-              />
-            </div>
-          </header>
-
-          {hasFeaturedImage && (
-            <BlogPostImage
-              src={imageUrl}
-              alt={imageAlt}
-              width={width}
-              height={height}
-              caption={imageCaption}
-            />
-          )}
-
-          <div className={styles.content}>
-            {typeof resolvedContent === 'string' ? (
-              <div dangerouslySetInnerHTML={{ __html: resolvedContent }} />
-            ) : (
-              <RichTextRenderer content={resolvedContent} />
-            )}
-          </div>
-
-          <BuyMeACoffee />
-
-          <RelatedPosts posts={relatedPosts} />
-
-          <footer className={styles.articleFooter}>
-            {tags && tags.length > 0 && (
-              <div className={styles.footerTags}>
-                <span className={styles.footerTagsLabel}>Topics</span>
-                <div className={styles.tags} aria-label="Post tags">
-                  {tags.map((tag: string) => (
-                    <Link
-                      key={tag}
-                      href={`/blog?tag=${encodeURIComponent(tag)}`}
-                      data-tag-tone={getTagTone(tag)}
-                      className={styles.tag}
-                    >
-                      {tag}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className={styles.footerShareRow}>
-              <div className={styles.footerPrompt}>
-                <p className={styles.footerHeading}>Share this article</p>
-                <p className={styles.footerSubtext}>
-                  Found this helpful? Copy the link or scan the QR code to share
-                  it.
-                </p>
-              </div>
-              <PostShareBar title={title} url={canonicalUrl} variant="footer" />
-            </div>
-
-            <div className={styles.footerNav}>
+        <div className={styles.blogPostLayout}>
+          <article className={styles.blogPostSection}>
+            <nav className={styles.breadcrumb} aria-label="Blog navigation">
               <Link href="/blog" className={styles.backLink}>
                 <span className={styles.backArrow} aria-hidden="true">
                   ←
                 </span>
-                <span>All blog posts</span>
+                <span>Back to Blog</span>
               </Link>
+            </nav>
+
+            <header className={styles.header}>
+              <h1 className={styles.title}>{title}</h1>
+
+              {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+
+              <div className={styles.metaBar}>
+                <div className={styles.meta}>
+                  <time dateTime={publishDate} className={styles.date}>
+                    {formatDate(publishDate)}
+                  </time>
+                  {author && (
+                    <>
+                      <span className={styles.metaDot} aria-hidden="true">
+                        ·
+                      </span>
+                      <span className={styles.author}>{author}</span>
+                    </>
+                  )}
+                  <span className={styles.metaDot} aria-hidden="true">
+                    ·
+                  </span>
+                  <span className={styles.readingTime}>{readingTime}</span>
+                </div>
+
+                <PostShareBar
+                  title={title}
+                  url={canonicalUrl}
+                  variant="compact"
+                />
+              </div>
+            </header>
+
+            {hasFeaturedImage && (
+              <BlogPostImage
+                src={imageUrl}
+                alt={imageAlt}
+                width={width}
+                height={height}
+                caption={imageCaption}
+              />
+            )}
+
+            <div id="blog-post-content" className={styles.content}>
+              {typeof resolvedContent === 'string' ? (
+                <div dangerouslySetInnerHTML={{ __html: resolvedContent }} />
+              ) : (
+                <RichTextRenderer content={resolvedContent} />
+              )}
             </div>
-          </footer>
-        </article>
+
+            <BuyMeACoffee />
+
+            <RelatedPosts posts={relatedPosts} />
+
+            <footer className={styles.articleFooter}>
+              {tags && tags.length > 0 && (
+                <div className={styles.footerTags}>
+                  <span className={styles.footerTagsLabel}>Topics</span>
+                  <div className={styles.tags} aria-label="Post tags">
+                    {tags.map((tag: string) => (
+                      <Link
+                        key={tag}
+                        href={`/blog?tag=${encodeURIComponent(tag)}`}
+                        data-tag-tone={getTagTone(tag)}
+                        className={styles.tag}
+                      >
+                        {tag}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className={styles.footerShareRow}>
+                <div className={styles.footerPrompt}>
+                  <p className={styles.footerHeading}>Share this article</p>
+                  <p className={styles.footerSubtext}>
+                    Found this helpful? Copy the link or scan the QR code to
+                    share it.
+                  </p>
+                </div>
+                <PostShareBar
+                  title={title}
+                  url={canonicalUrl}
+                  variant="footer"
+                />
+              </div>
+
+              <div className={styles.footerNav}>
+                <Link href="/blog" className={styles.backLink}>
+                  <span className={styles.backArrow} aria-hidden="true">
+                    ←
+                  </span>
+                  <span>All blog posts</span>
+                </Link>
+              </div>
+            </footer>
+          </article>
+
+          <TableOfContents
+            initialHeadings={tocHeadings}
+            contentContainerId="blog-post-content"
+          />
+        </div>
       </div>
     </div>
   )

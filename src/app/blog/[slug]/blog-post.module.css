@@ -2,6 +2,20 @@
   padding: var(--space-4xl) 0 var(--space-5xl) 0;
 }
 
+.blogPostLayout {
+  display: block;
+}
+
+@media (min-width: 1120px) {
+  .blogPostLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 760px) minmax(220px, 260px);
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-4xl);
+  }
+}
+
 .blogPostSection {
   max-width: 760px;
   margin: 0;
