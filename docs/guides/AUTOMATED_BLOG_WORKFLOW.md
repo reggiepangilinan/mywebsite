@@ -53,6 +53,14 @@ When you are on desktop in Antigravity, you can invoke the **`blog-autopilot`** 
 - Live interactive grilling on an ad-hoc topic or URL.
 - Generating or upgrading a bespoke `1600×900` Swiss International Style hero poster (`drafts/<slug>/images/hero.png`) or mobile-friendly portrait (`3:4`) infographic.
 
+## Hero Poster Generation (Alternating + Zero-Miss Fallback)
+
+Every automated blog draft guarantees a `1600×900` Swiss International Style `drafts/<slug>/images/hero.png` by alternating across posts:
+
+1. **AI Image API** (even post count): Calls Gemini image generation first.
+2. **HTML/SVG + `qrcode` + Headless Chrome** (odd post count): Renders a bespoke `1600×900` Swiss International Style HTML/SVG poster with a real scannable QR code and snaps `hero.png` via preinstalled headless Chrome.
+3. **Immediate Fallback**: If the AI image API fails (e.g., free-tier HTTP `429` or `404`), `scripts/blog-autopilot.js` **immediately falls back** to the HTML/SVG + headless Chrome generator so no blog post ever ships without a hero image.
+
 ## Social Distribution (Phased)
 
 ### Phase 1 — Bundled Social Distribution Kit (Active)
