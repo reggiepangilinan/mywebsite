@@ -1,0 +1,156 @@
+name: Blog Autopilot — Grill & Draft
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  respond:
+    name: Process Mobile Reply & Advance Blog Workflow
+    runs-on: ubuntu-latest
+    # Only allow the repository owner to drive the workflow (never bots or external users)
+    if: >-
+      github.actor == github.repository_owner &&
+      !github.event.issue.pull_request &&
+      (
+        (
+          github.event_name == 'issues' &&
+          (
+            contains(github.event.issue.labels.*.name, 'blog-idea') ||
+            startsWith(github.event.issue.title, '[Blog Idea]')
+          )
+        ) ||
+        (
+          github.event_name == 'issue_comment' &&
+          (
+            contains(github.event.issue.labels.*.name, 'blog-pitch') ||
+            contains(github.event.issue.labels.*.name, 'blog-idea') ||
+            contains(github.event.issue.labels.*.name, 'blog-grilling')
+          )
+        )
+      )
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify GEMINI_API_KEY secret
+        env:
+          HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_GEMINI_KEY" != "true" ]; then
+            echo "::error::GEMINI_API_KEY repository secret is not configured. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Fetch full issue thread
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue view "$ISSUE_NUMBER" \
+            --json number,title,body,labels,comments \
+            > /tmp/issue.json
+
+      - name: Run Gemini grilling or drafting step
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image' }}
+          SITE_DOMAIN: 'reggiepangilinan.com'
+          SITE_AUTHOR: 'Reggie Pangilinan'
+          SITE_OWNER: ${{ github.repository_owner }}
+        run: |
+          node scripts/blog-autopilot.js respond \
+            --issue-json /tmp/issue.json \
+            --out /tmp/response.json
+
+      - name: Handle skip action
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          ACTION=$(jq -r '.action' /tmp/response.json)
+          if [ "$ACTION" != "skip" ]; then exit 0; fi
+          jq -r '.commentBody' /tmp/response.json > /tmp/comment.md
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/comment.md
+          gh issue edit "$ISSUE_NUMBER" \
+            --add-label "blog-skipped" \
+            --remove-label "blog-pitch,blog-idea,blog-grilling" || true
+          gh issue close "$ISSUE_NUMBER"
+
+      - name: Handle grilling action
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          ACTION=$(jq -r '.action' /tmp/response.json)
+          if [ "$ACTION" != "grill" ]; then exit 0; fi
+          jq -r '.commentBody' /tmp/response.json > /tmp/comment.md
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/comment.md
+          gh issue edit "$ISSUE_NUMBER" \
+            --add-label "blog-grilling" \
+            --remove-label "blog-pitch,blog-idea" || true
+
+      - name: Verify, push branch, and open PR for draft action
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          ACTION=$(jq -r '.action' /tmp/response.json)
+          if [ "$ACTION" != "draft" ]; then exit 0; fi
+
+          SLUG=$(jq -r '.slug' /tmp/response.json)
+          TITLE=$(jq -r '.title' /tmp/response.json)
+          BRANCH="blog/${SLUG}"
+
+          npm ci
+          npm run lint
+          npm run type-check
+          npm run guards
+          npm run build
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add "drafts/${SLUG}"
+          git commit -m "feat(blog): draft ${SLUG} from #${ISSUE_NUMBER}"
+          git push -u origin "$BRANCH" --force-with-lease
+
+          jq -r '.prBody' /tmp/response.json > /tmp/pr-body.md
+          PR_URL=$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "blog: ${TITLE}" \
+            --body-file /tmp/pr-body.md)
+
+          {
+            echo "## ✅ Blog Draft PR Ready!"
+            echo ""
+            echo "**Pull Request:** ${PR_URL}"
+            echo ""
+            echo "Review and merge the PR to \`main\` to automatically sync this draft to Contentful."
+            echo ""
+            jq -r '.socialSection' /tmp/response.json
+          } > /tmp/draft-comment.md
+
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/draft-comment.md
+          gh issue edit "$ISSUE_NUMBER" \
+            --add-label "blog-drafted" \
+            --remove-label "blog-pitch,blog-idea,blog-grilling" || true
+          gh issue close "$ISSUE_NUMBER"

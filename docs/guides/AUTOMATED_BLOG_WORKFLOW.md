@@ -1,0 +1,79 @@
+# Automated Blog Posting & Mobile Grilling Workflow
+
+This guide documents the automated blog ideation, mobile grilling, drafting, and phased social distribution workflow for `reggiepangilinan.com`.
+
+## Overview
+
+The workflow runs natively on **GitHub Actions + GitHub Issues + Google Gemini API**, feeding directly into the existing Git-to-Contentful pipeline (`.github/workflows/push-contentful-draft.yml`).
+
+- **Cadence**: Twice a week — **Wednesday & Saturday at 8:00 AM PST** (`0 16 * * 3,6` UTC).
+- **Discovery Sources**: Hacker News top stories, TL;DR RSS feeds (`tech`, `ai`, `webdev`), and Dev.to top recent posts from the last 3–4 days, automatically deduplicated against `published/` and `drafts/`.
+- **Mobile Reply Loop**: GitHub sends instant notifications to **Gmail** and **GitHub Mobile**. Replying directly from Gmail on your phone (or GitHub Mobile) posts a comment on the Issue and triggers Gemini within ~15 seconds.
+- **Ad-Hoc Posts**: Open a new GitHub Issue titled `[Blog Idea] <topic or URL>` (or labeled `blog-idea`) anytime from GitHub Mobile or web to enter the exact same grilling → PR pipeline.
+
+## One-Time Setup (GitHub Repository Settings)
+
+1. **Add Gemini API Key**:
+   - Go to **Settings → Secrets and variables → Actions → New repository secret**.
+   - Name: `GEMINI_API_KEY` (can reuse the same Gemini API key used on Netlify for site-wide AI search).
+   - _(Optional)_ Add Actions variables `GEMINI_MODEL` (default: `gemini-2.5-flash`) or `GEMINI_IMAGE_MODEL` (default: `gemini-2.5-flash-image`).
+2. **Allow GitHub Actions to Open PRs**:
+   - Go to **Settings → Actions → General → Workflow permissions**.
+   - Check **"Allow GitHub Actions to create and approve pull requests"** and click **Save**.
+3. **Verify Email Replies**:
+   - Ensure GitHub email notifications are enabled for Issues in your GitHub Notification Settings so every pitch and grilling round lands in your Gmail inbox (allowing direct reply-by-email from your phone).
+
+## Workflow State Machine
+
+| Label           | Meaning                                       | Next Step                                                               |
+| :-------------- | :-------------------------------------------- | :---------------------------------------------------------------------- |
+| `blog-pitch`    | Scheduled Wed/Sat 3-topic pitch               | Reply `1`, `2`, or `3` (+ optional thoughts), `"write it"`, or `"skip"` |
+| `blog-idea`     | Ad-hoc `[Blog Idea]` issue                    | Automatically triggers a 4-question grilling round                      |
+| `blog-grilling` | 4 sharp grilling questions posted             | Reply with your opinions/war stories (voice-to-text works great!)       |
+| `blog-drafted`  | PR opened with draft, hero image & Social Kit | Review & merge PR to `main` → auto-syncs to Contentful draft            |
+| `blog-skipped`  | Cycle skipped                                 | Issue closed; next pitch arrives Wed/Sat                                |
+
+## Quick Reply Commands
+
+- `1`, `2`, or `3` — Pick a pitched topic to start the grilling round.
+- Include `write it` — Skip extra grilling and go straight to drafting + PR.
+- `skip` — Skip this cycle and close the issue.
+
+## Security Guardrails
+
+- `.github/workflows/blog-autopilot-respond.yml` strictly checks `github.actor == github.repository_owner` before running. Comments or issues from bots or external users are ignored.
+- `GEMINI_API_KEY` is never logged.
+- Every generated draft runs `npm run lint`, `npm run type-check`, `npm run guards`, and `npm run build` before opening a Pull Request.
+
+## Desktop / High-Craft Polishing (`blog-autopilot` Skill)
+
+When you are on desktop in Antigravity, you can invoke the **`blog-autopilot`** skill anytime:
+
+- Live interactive grilling on an ad-hoc topic or URL.
+- Generating or upgrading a bespoke `1600×900` Swiss International Style hero poster (`drafts/<slug>/images/hero.png`) or mobile-friendly portrait (`3:4`) infographic.
+
+## Social Distribution (Phased)
+
+### Phase 1 — Bundled Social Distribution Kit (Active)
+
+Every PR description and issue completion comment automatically includes ready-to-paste copy tailored to your post:
+
+- **X (Twitter)**: Single punchy post + 3-tweet mini-thread.
+- **LinkedIn**: Practitioner-focused hook + takeaways.
+- **Reddit**: Recommended subreddits + a non-promotional discussion post (kept manual so your account never trips subreddit self-promo filters).
+
+### Phase 2 — Automated Sharing on Contentful Publish (Blueprint)
+
+When you publish a post in Contentful, `.github/workflows/push-contentful-draft.yml` archives `drafts/<slug>/` into `published/<slug>/`. A future `.github/workflows/social-share.yml` workflow can trigger on new `published/<slug>/index.md` commits to auto-post to:
+
+- **X (Twitter)** Free tier write-only API (~500 posts/month).
+- **Bluesky** AT Protocol API (free).
+- **Dev.to** API with `canonical_url` pointing back to `reggiepangilinan.com/blog/<slug>` for SEO.
+- **Reddit** remains human-in-the-loop using Phase 1's discussion copy.
+
+## Related Files
+
+- `scripts/blog-autopilot.js` — Trend discovery, Gemini grilling, draft & Social Kit generator.
+- `.github/workflows/blog-autopilot-pitch.yml` — Wed & Sat scheduled pitch workflow (also supports manual `workflow_dispatch`).
+- `.github/workflows/blog-autopilot-respond.yml` — Real-time issue & comment handler.
+- `.github/workflows/push-contentful-draft.yml` — Existing Git-to-Contentful draft sync & publisher archival.
