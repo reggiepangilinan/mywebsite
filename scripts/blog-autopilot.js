@@ -626,7 +626,7 @@ async function renderSwissHtmlHeroImage({
     cleanTitle.length > 72 ? 64 : cleanTitle.length > 48 ? 76 : 88
   const cleanSubtitle = String(subtitle || '')
     .trim()
-    .slice(0, 145)
+    .slice(0, 190)
 
   const qrSvg = await generateQrSvg(SITE_URL, palette.ink, '#00000000')
   const artworkSvg = buildPosterArtworkSvg(palette, kinetic)
