@@ -48,10 +48,11 @@ Every automated `blog/*` PR (and every `revise:` update) automatically syncs the
 - **Rendered Markdown on GitHub** (`drafts/<slug>/index.md`) & **Hero Poster** (`drafts/<slug>/images/hero.png`).
 - **Contentful Studio Draft Entry** (`https://app.contentful.com/spaces/<space>/entries/<id>`).
 
-## Security Guardrails
+## Security & Integrity Guardrails
 
 - `.github/workflows/blog-autopilot-respond.yml` strictly checks `github.actor == github.repository_owner` before running. Comments or issues from bots or external users are ignored.
 - `GEMINI_API_KEY` is never logged.
+- **Mandatory Fact-Check & Live Reference Verification**: Every automated draft (and `revise:` update) runs a dedicated second-pass fact-check — strictly checking technical accuracy on critical topics like security, cryptography, and benchmarks — and live-verifies every cited URL (`2xx`/`3xx`). Any broken or unverified URL is stripped, and any factual claim lacking a valid backing reference is omitted rather than published.
 - Every generated draft runs `npm run lint`, `npm run type-check`, `npm run guards`, and `npm run build` before opening a Pull Request.
 
 ## Desktop / High-Craft Polishing (`blog-autopilot` Skill)

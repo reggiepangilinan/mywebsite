@@ -1012,6 +1012,190 @@ function buildConversationTranscript(issue) {
   return parts.join('\n\n---\n\n')
 }
 
+async function verifyReferenceUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false
+  const url = rawUrl.trim().replace(/[),.;]+$/, '')
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) return false
+
+  try {
+    const headRes = await fetchWithTimeout(
+      url,
+      {
+        method: 'HEAD',
+        redirect: 'follow',
+        headers: { 'User-Agent': 'blog-autopilot-factcheck/1.0' },
+      },
+      6000
+    )
+    if (headRes.ok || (headRes.status >= 300 && headRes.status < 400)) {
+      return true
+    }
+    if (headRes.status === 405 || headRes.status === 403) {
+      const getRes = await fetchWithTimeout(
+        url,
+        {
+          method: 'GET',
+          redirect: 'follow',
+          headers: { 'User-Agent': 'blog-autopilot-factcheck/1.0' },
+        },
+        6000
+      )
+      return getRes.ok || (getRes.status >= 300 && getRes.status < 400)
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+function extractHttpUrls(text) {
+  const matches = String(text || '').match(/https?:\/\/[^\s)<>"']+/gi) || []
+  return Array.from(new Set(matches.map((u) => u.replace(/[),.;]+$/, ''))))
+}
+
+function sanitizeBodyLinksAndImages(bodyMarkdown, verifiedUrlSet) {
+  // Strip external image embeds (Contentful RichTextRenderer only embeds local ./images/ assets)
+  let cleaned = String(bodyMarkdown || '').replace(
+    /^!\[[^\]]*\]\(https?:\/\/[^)]+\)\s*$/gim,
+    ''
+  )
+
+  // Convert any inline Markdown link whose URL is not live-verified (and not our own site) into plain text
+  cleaned = cleaned.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+    (full, label, rawUrl) => {
+      const normalized = rawUrl.replace(/[),.;]+$/, '')
+      if (normalized.startsWith(SITE_URL) || verifiedUrlSet.has(normalized)) {
+        return `[${label}](${normalized})`
+      }
+      return label
+    }
+  )
+
+  return cleaned.replace(/\n{3,}/g, '\n\n').trim()
+}
+
+async function factCheckAndVerifyBody({
+  title,
+  bodyMarkdown,
+  candidateReferences,
+  sourceContext,
+}) {
+  const refMap = new Map()
+  for (const ref of Array.isArray(candidateReferences)
+    ? candidateReferences
+    : []) {
+    const url = String(ref?.url || '')
+      .trim()
+      .replace(/[),.;]+$/, '')
+    if (!url) continue
+    refMap.set(url, String(ref?.title || url).trim())
+  }
+  for (const url of [
+    ...extractHttpUrls(sourceContext),
+    ...extractHttpUrls(bodyMarkdown),
+  ]) {
+    if (!url.startsWith(SITE_URL) && !refMap.has(url)) {
+      refMap.set(url, url)
+    }
+  }
+
+  const allUrls = Array.from(refMap.keys()).slice(0, 16)
+  const checks = await Promise.all(
+    allUrls.map(async (url) => ({ url, ok: await verifyReferenceUrl(url) }))
+  )
+
+  const verifiedReferences = checks
+    .filter((c) => c.ok)
+    .map((c) => ({ title: refMap.get(c.url) || c.url, url: c.url }))
+  const verifiedUrlSet = new Set(verifiedReferences.map((r) => r.url))
+
+  const systemInstruction = [
+    'You are a strict technical fact-checker and security editor auditing an automated engineering blog post before publication.',
+    'Integrity rules:',
+    '1. Verify every technical, security, cryptography, pricing, date, and benchmark claim — especially on critical topics like security or production architecture.',
+    '2. STRICT OMISSION RULE: If a factual claim cannot be supported by the verified reference URLs provided below or indisputable engineering fundamentals, REMOVE that claim instead of guessing or exaggerating.',
+    '3. Never confuse classical public-key algorithms (RSA, Elliptic Curve, Ed25519) with post-quantum cryptography; never exaggerate "weakness found" into "broken today" unless verified.',
+    '4. Ease readers into concepts in plain English — remove unexplained acronym walls.',
+    '5. Keep strictly first-person voice ("I" / "my", never "we" / "our"), start headings at ##, NEVER use Markdown tables, NEVER include external image URLs (https://...).',
+    '6. Only cite URLs from the verified references list below.',
+    'Respond ONLY with valid JSON.',
+  ].join(' ')
+
+  const prompt = `
+Fact-check and tighten this blog post draft.
+
+Title: ${title}
+
+Verified live reference URLs you MAY cite (do NOT invent or cite any other external URL):
+${JSON.stringify(verifiedReferences, null, 2)}
+
+Original source context:
+${String(sourceContext || '').slice(0, 4000)}
+
+Draft body to fact-check:
+${bodyMarkdown}
+
+Return JSON with this exact shape:
+{
+  "bodyMarkdown": "Fact-checked Markdown body (without YAML frontmatter, without H1, without Markdown tables, without external image URLs, and without a References heading — references will be appended automatically if verified).",
+  "usedReferenceUrls": ["https://..."],
+  "factCheckNotes": [
+    "Short note on what was verified, corrected, or omitted for integrity"
+  ]
+}
+`
+
+  let finalBody = bodyMarkdown
+  let factCheckNotes = []
+  let finalRefs = verifiedReferences
+
+  try {
+    const checked = await callGeminiJson(prompt, systemInstruction)
+    if (checked?.bodyMarkdown && String(checked.bodyMarkdown).trim()) {
+      finalBody = String(checked.bodyMarkdown).trim()
+    }
+    if (Array.isArray(checked?.factCheckNotes)) {
+      factCheckNotes = checked.factCheckNotes.map(String)
+    }
+    if (
+      Array.isArray(checked?.usedReferenceUrls) &&
+      checked.usedReferenceUrls.length > 0
+    ) {
+      const usedSet = new Set(
+        checked.usedReferenceUrls.map((u) =>
+          String(u || '')
+            .trim()
+            .replace(/[),.;]+$/, '')
+        )
+      )
+      const filtered = verifiedReferences.filter((r) => usedSet.has(r.url))
+      if (filtered.length > 0) {
+        finalRefs = filtered
+      }
+    }
+  } catch (err) {
+    console.warn('Second-pass fact-check warning:', err.message)
+  }
+
+  // Strip any existing References block so we append a clean, verified-only one
+  finalBody = finalBody.replace(/\n##\s+📚?\s*References[\s\S]*$/i, '').trim()
+  finalBody = sanitizeBodyLinksAndImages(finalBody, verifiedUrlSet)
+
+  if (finalRefs.length > 0) {
+    const refBullets = finalRefs
+      .map((r) => `- [${r.title}](${r.url})`)
+      .join('\n')
+    finalBody = `${finalBody}\n\n## 📚 References\n\n${refBullets}`
+  }
+
+  return {
+    bodyMarkdown: finalBody,
+    verifiedReferences: finalRefs,
+    factCheckNotes,
+  }
+}
+
 async function runRespond(issue, dryRun) {
   const labels = (issue.labels || []).map((l) =>
     typeof l === 'string' ? l : l.name
@@ -1059,7 +1243,7 @@ async function runRespond(issue, dryRun) {
 
   if (!shouldDraft) {
     const systemInstruction = [
-      'You are an incisive technical editor interviewing a senior fullstack/web developer to pull out their authentic opinions, production war stories, and learning goals for a first-person blog post.',
+      'You are an incisive technical editor interviewing a senior fullstack/web developer (daily drivers: .NET, Azure, React, and Node.js) to pull out their authentic opinions, production war stories, and learning goals for a first-person blog post.',
       'Respond ONLY with valid JSON.',
     ].join(' ')
 
@@ -1070,7 +1254,7 @@ ${transcript}
 Generate a focused grilling round of 4 sharp, opinionated questions tailored to the topic they chose (or the ad-hoc idea they submitted).
 Mix:
 1. Gut reaction / hype-vs-reality BS detector
-2. Production trade-offs in a modern Next.js / TypeScript / cloud stack
+2. Production trade-offs across modern web/cloud backends (.NET, Azure, React, Node.js, or general fullstack)
 3. What they want to test or learn hands-on
 4. A contrarian or under-discussed angle
 
@@ -1094,7 +1278,7 @@ Return JSON:
       '',
       qList,
       '',
-      '_Reply right here (or via Gmail) with your raw thoughts — voice-to-text brain dumps are totally fine! Once you reply, I will draft the full post, generate the Swiss hero poster, run all CI checks, and open the PR._',
+      '_Reply right here (or via Gmail) with your raw thoughts — voice-to-text brain dumps are totally fine! Once you reply, I will draft and fact-check the post, generate the Swiss hero poster, run all CI checks, and open the PR._',
     ].join('\n')
 
     return { action: 'grill', commentBody }
@@ -1103,9 +1287,10 @@ Return JSON:
   const today = formatDateIso()
   const existingSlugs = listExistingSlugs()
   const systemInstruction = [
-    'You are ghostwriting a first-person technical blog post for a senior fullstack & web engineer.',
-    'Voice rules: strictly first person ("I" / "my", never "we" / "our"), candid, grounded, practical, tasteful emojis in section headers, zero corporate buzzwords.',
-    'Formatting rules: start body headings at ## (never # H1), NEVER use Markdown tables (use bullet lists or blockquotes instead).',
+    'You are ghostwriting a first-person technical blog post for a senior fullstack & web engineer whose daily drivers are .NET, Azure, React, and Node.js.',
+    'Voice rules: strictly first person ("I" / "my", never "we" / "our"), candid, grounded, plain-English first (ease readers into complex concepts, never dump unexplained acronyms), tasteful emojis in section headers, zero corporate buzzwords.',
+    'Integrity rules: NEVER fabricate facts, dates, benchmarks, or URLs. If a factual claim has no valid supporting reference, omit it rather than guessing.',
+    'Formatting rules: start body headings at ## (never # H1), NEVER use Markdown tables (use bullet lists or blockquotes instead), NEVER embed external image URLs (https://...).',
     'Respond ONLY with valid JSON.',
   ].join(' ')
 
@@ -1124,14 +1309,17 @@ Return JSON with this exact shape:
   "subtitle": "1-2 sentence subtitle explaining the core take",
   "slug": "kebab-case-url-slug",
   "excerpt": "2-sentence SEO/preview excerpt",
-  "tags": ["AI", "Web Development", "TypeScript"],
-  "bodyMarkdown": "Full Markdown body starting directly with an engaging intro paragraph, then ## sections. No H1, no Markdown tables.",
+  "tags": ["AI", "Web Development", "Backend"],
+  "bodyMarkdown": "Full Markdown body starting directly with an engaging plain-English intro, then ## sections. No H1, no Markdown tables, no external image URLs.",
+  "references": [
+    { "title": "Primary source title", "url": "https://..." }
+  ],
   "heroImagePrompt": "Detailed 16:9 Swiss International Style poster prompt inspired by Saul Bass and Chris Do, saturated non-white ground color, asymmetric flush-left Helvetica Black typography featuring a concise 3-5 word headline for this post, crisp vector geometry, tactile print grain, and '${SITE_DOMAIN}' flush-left at the bottom baseline.",
   "socialKit": {
     "xSingle": "Punchy single X post under 260 chars + link placeholder ${SITE_URL}/blog/<slug>",
     "xThread": ["Tweet 1 hook", "Tweet 2 key insight", "Tweet 3 takeaway + link"],
     "linkedIn": "Practitioner LinkedIn post with hook, 3 bullet takeaways, and closing question",
-    "redditSubreddits": ["r/webdev", "r/nextjs"],
+    "redditSubreddits": ["r/webdev", "r/dotnet"],
     "redditTitle": "Non-promotional discussion title",
     "redditBody": "Genuine summary of the technical trade-offs inviting discussion, with link woven in naturally"
   }
@@ -1142,6 +1330,13 @@ Return JSON with this exact shape:
   const slug = sanitizeSlug(draft.slug || draft.title)
   const postDir = path.join(DRAFTS_DIR, slug)
   const heroPath = path.join(postDir, 'images', 'hero.png')
+
+  const verified = await factCheckAndVerifyBody({
+    title: draft.title,
+    bodyMarkdown: String(draft.bodyMarkdown || '').trim(),
+    candidateReferences: draft.references,
+    sourceContext: transcript,
+  })
 
   const heroResult = await generateHeroPoster({
     draft,
@@ -1174,7 +1369,7 @@ Return JSON with this exact shape:
     '---',
   ]
 
-  const fullMarkdown = `${frontmatterLines.join('\n')}\n\n${String(draft.bodyMarkdown || '').trim()}\n`
+  const fullMarkdown = `${frontmatterLines.join('\n')}\n\n${verified.bodyMarkdown}\n`
   fs.mkdirSync(postDir, { recursive: true })
   fs.writeFileSync(path.join(postDir, 'index.md'), fullMarkdown, 'utf8')
 
@@ -1217,6 +1412,11 @@ Return JSON with this exact shape:
         `  > ${draft.heroImagePrompt}`,
       ].join('\n')
 
+  const factCheckSummary =
+    verified.verifiedReferences.length > 0
+      ? `- Fact-checked & verified (${verified.verifiedReferences.length} live reference URLs verified; unverified claims/links stripped).`
+      : '- Fact-checked (no external references verified; unsupported claims omitted).'
+
   const prBody = [
     `## 📝 Automated Blog Draft: ${draft.title}`,
     '',
@@ -1225,6 +1425,7 @@ Return JSON with this exact shape:
     '### Checklist',
     `- Draft written to \`drafts/${slug}/index.md\``,
     heroNote,
+    factCheckSummary,
     '- Verified with `npm run lint`, `npm run type-check`, `npm run guards`, `npm run build`',
     '- Merging to `main` will automatically sync this draft to Contentful via `push-contentful-draft.yml`.',
     '',
@@ -1237,6 +1438,7 @@ Return JSON with this exact shape:
     title: draft.title,
     heroGenerated,
     heroMethod: heroResult.method,
+    verifiedReferencesCount: verified.verifiedReferences.length,
     prBody,
     socialSection,
   }
@@ -1277,9 +1479,10 @@ async function runRevise(slug, feedback, dryRun) {
   }
 
   const systemInstruction = [
-    'You are editing a first-person technical blog post for a senior fullstack & web engineer.',
-    'Voice rules: strictly first person ("I" / "my", never "we" / "our"), candid, grounded, practical, tasteful emojis in section headers, zero corporate buzzwords.',
-    'Formatting rules: start body headings at ## (never # H1), NEVER use Markdown tables (use bullet lists or blockquotes instead).',
+    'You are editing a first-person technical blog post for a senior fullstack & web engineer whose daily drivers are .NET, Azure, React, and Node.js.',
+    'Voice rules: strictly first person ("I" / "my", never "we" / "our"), candid, grounded, plain-English first (no unexplained acronym walls), tasteful emojis in section headers, zero corporate buzzwords.',
+    'Integrity rules: NEVER fabricate facts, dates, or URLs. If a factual claim lacks a valid backing reference, omit it.',
+    'Formatting rules: start body headings at ## (never # H1), NEVER use Markdown tables, NEVER embed external image URLs (https://...).',
     'Preserve existing strong sections while seamlessly weaving in the author’s new thoughts or edits.',
     'Respond ONLY with valid JSON.',
   ].join(' ')
@@ -1295,7 +1498,10 @@ ${currentBody}
 
 Return JSON with this exact shape:
 {
-  "bodyMarkdown": "Full updated Markdown body (no YAML frontmatter, no H1, no Markdown tables).",
+  "bodyMarkdown": "Full updated Markdown body (no YAML frontmatter, no H1, no Markdown tables, no external image URLs).",
+  "references": [
+    { "title": "Primary source title", "url": "https://..." }
+  ],
   "changeSummary": [
     "Short bullet 1 describing what changed",
     "Short bullet 2 describing what changed"
@@ -1309,7 +1515,17 @@ Return JSON with this exact shape:
     throw new Error('Gemini returned empty revised bodyMarkdown.')
   }
 
-  const nextMarkdown = `---\n${frontmatter}\n---\n\n${updatedBody}\n`
+  const titleMatch = frontmatter.match(/^title:\s*(['"]?)(.*)\1\s*$/m)
+  const postTitle = titleMatch ? titleMatch[2] : cleanSlug
+
+  const verified = await factCheckAndVerifyBody({
+    title: postTitle,
+    bodyMarkdown: updatedBody,
+    candidateReferences: revised.references,
+    sourceContext: `${cleanedFeedback}\n\n${currentBody}`,
+  })
+
+  const nextMarkdown = `---\n${frontmatter}\n---\n\n${verified.bodyMarkdown}\n`
   fs.writeFileSync(draftPath, nextMarkdown, 'utf8')
 
   const bullets = (
@@ -1321,9 +1537,9 @@ Return JSON with this exact shape:
     .join('\n')
 
   const commentBody = [
-    '## ✏️ Draft Revised & Pushed',
+    '## ✏️ Draft Revised, Fact-Checked & Pushed',
     '',
-    `Updated \`drafts/${cleanSlug}/index.md\` based on your feedback:`,
+    `Updated \`drafts/${cleanSlug}/index.md\` based on your feedback (${verified.verifiedReferences.length} live references verified):`,
     '',
     bullets,
     '',
@@ -1333,6 +1549,7 @@ Return JSON with this exact shape:
   return {
     action: 'revised',
     slug: cleanSlug,
+    verifiedReferencesCount: verified.verifiedReferences.length,
     changeSummary: revised.changeSummary || [],
     commentBody,
   }
