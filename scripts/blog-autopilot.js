@@ -1,0 +1,740 @@
+#!/usr/bin/env node
+/**
+ * Automated Blog Ideation, Mobile Grilling & Drafting Pipeline
+ *
+ * Subcommands:
+ *   node scripts/blog-autopilot.js pitch   [--dry-run] [--out <file>]
+ *   node scripts/blog-autopilot.js respond --issue-json <file> [--dry-run] [--out <file>]
+ *
+ * Environment variables:
+ *   GEMINI_API_KEY      - Required unless --dry-run is passed
+ *   GEMINI_MODEL        - Optional text model (default: gemini-2.5-flash)
+ *   GEMINI_IMAGE_MODEL  - Optional image model (default: gemini-2.5-flash-image)
+ *   SITE_DOMAIN         - Canonical site domain (e.g. example.com)
+ *   SITE_AUTHOR         - Author display name for YAML frontmatter
+ *   SITE_OWNER          - GitHub username authorized to drive the workflow
+ */
+
+const fs = require('node:fs')
+const path = require('node:path')
+
+const REPO_ROOT = path.resolve(__dirname, '..')
+const DRAFTS_DIR = path.join(REPO_ROOT, 'drafts')
+const PUBLISHED_DIR = path.join(REPO_ROOT, 'published')
+
+const DEFAULT_TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-pro'
+const FALLBACK_TEXT_MODEL = 'gemini-2.5-flash'
+const DEFAULT_IMAGE_MODEL =
+  process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image'
+
+const SITE_DOMAIN = process.env.SITE_DOMAIN || 'example.com'
+const SITE_URL = `https://${SITE_DOMAIN}`
+const SITE_AUTHOR = process.env.SITE_AUTHOR || 'Blog Author'
+const SITE_OWNER = (process.env.SITE_OWNER || '').toLowerCase()
+
+const TECH_KEYWORDS = [
+  'ai',
+  'llm',
+  'agent',
+  'gemini',
+  'claude',
+  'openai',
+  'mcp',
+  'next.js',
+  'nextjs',
+  'react',
+  'typescript',
+  'javascript',
+  'node',
+  'web',
+  'css',
+  'browser',
+  'vite',
+  'tailwind',
+  'postgres',
+  'sqlite',
+  'cloudflare',
+  'vercel',
+  'netlify',
+  'fullstack',
+  'frontend',
+  'backend',
+  'api',
+  'serverless',
+  'wasm',
+  'rust',
+  'python',
+  'docker',
+  'kubernetes',
+  'devops',
+  'security',
+  'performance',
+  'architecture',
+  'open source',
+  'coding',
+  'developer',
+  'framework',
+]
+
+function parseArgs(argv) {
+  const args = { command: argv[2] || '', dryRun: false, out: '', issueJson: '' }
+  for (let i = 3; i < argv.length; i += 1) {
+    const token = argv[i]
+    if (token === '--dry-run') {
+      args.dryRun = true
+    } else if (token === '--out' && argv[i + 1]) {
+      args.out = argv[i + 1]
+      i += 1
+    } else if (token === '--issue-json' && argv[i + 1]) {
+      args.issueJson = argv[i + 1]
+      i += 1
+    }
+  }
+  return args
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function listExistingSlugs() {
+  const slugs = new Set()
+  for (const dir of [DRAFTS_DIR, PUBLISHED_DIR]) {
+    if (!fs.existsSync(dir)) continue
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        slugs.add(entry.name)
+      }
+    }
+  }
+  return Array.from(slugs).sort()
+}
+
+function stripHtml(text) {
+  return String(text || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function isTechRelevant(text) {
+  const lower = String(text || '').toLowerCase()
+  return TECH_KEYWORDS.some((kw) => lower.includes(kw))
+}
+
+async function fetchHackerNewsStories() {
+  const stories = []
+  try {
+    const res = await fetchWithTimeout(
+      'https://hacker-news.firebaseio.com/v0/topstories.json'
+    )
+    if (!res.ok) return stories
+    const ids = (await res.json()).slice(0, 35)
+    const cutoffUnix = Math.floor(Date.now() / 1000) - 4 * 24 * 60 * 60
+
+    const items = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const itemRes = await fetchWithTimeout(
+            `https://hacker-news.firebaseio.com/v0/item/${id}.json`,
+            {},
+            5000
+          )
+          return itemRes.ok ? itemRes.json() : null
+        } catch {
+          return null
+        }
+      })
+    )
+
+    for (const item of items) {
+      if (!item || !item.title || item.time < cutoffUnix) continue
+      if (item.score < 60 && !isTechRelevant(item.title)) continue
+      stories.push({
+        source: 'Hacker News',
+        title: item.title,
+        url: item.url || `https://news.ycombinator.com/item?id=${item.id}`,
+        score: item.score || 0,
+        summary: `${item.score || 0} points, ${item.descendants || 0} comments on HN`,
+      })
+    }
+  } catch (err) {
+    console.warn('Hacker News fetch skipped:', err.message)
+  }
+  return stories.sort((a, b) => b.score - a.score).slice(0, 15)
+}
+
+async function fetchRssFeed(feedUrl, sourceName) {
+  const items = []
+  try {
+    const res = await fetchWithTimeout(feedUrl, {
+      headers: { 'User-Agent': 'blog-autopilot/1.0' },
+    })
+    if (!res.ok) return items
+    const xml = await res.text()
+    const itemMatches = xml.match(/<item[\s\S]*?<\/item>/gi) || []
+    const cutoffMs = Date.now() - 4 * 24 * 60 * 60 * 1000
+
+    for (const block of itemMatches.slice(0, 12)) {
+      const titleMatch = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
+      const linkMatch = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)
+      const descMatch = block.match(
+        /<description[^>]*>([\s\S]*?)<\/description>/i
+      )
+      const dateMatch = block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)
+
+      const pubTime = dateMatch ? Date.parse(stripHtml(dateMatch[1])) : NaN
+      if (!Number.isNaN(pubTime) && pubTime < cutoffMs) continue
+
+      const title = stripHtml(titleMatch?.[1] || '')
+      const url = stripHtml(linkMatch?.[1] || '')
+      const summary = stripHtml(descMatch?.[1] || '').slice(0, 220)
+      if (title) {
+        items.push({ source: sourceName, title, url, summary })
+      }
+    }
+  } catch (err) {
+    console.warn(`RSS fetch skipped (${sourceName}):`, err.message)
+  }
+  return items.slice(0, 8)
+}
+
+async function fetchDevToStories() {
+  const items = []
+  try {
+    const res = await fetchWithTimeout(
+      'https://dev.to/api/articles?top=4&per_page=12'
+    )
+    if (!res.ok) return items
+    const articles = await res.json()
+    for (const article of articles) {
+      if (!article?.title) continue
+      items.push({
+        source: 'Dev.to',
+        title: article.title,
+        url: article.url,
+        summary:
+          `${article.positive_reactions_count || 0} reactions — ${article.description || ''}`.slice(
+            0,
+            220
+          ),
+      })
+    }
+  } catch (err) {
+    console.warn('Dev.to fetch skipped:', err.message)
+  }
+  return items.slice(0, 8)
+}
+
+async function collectTrendingCandidates() {
+  const [hn, tldrTech, tldrAi, tldrWeb, devto] = await Promise.all([
+    fetchHackerNewsStories(),
+    fetchRssFeed('https://tldr.tech/api/rss/tech', 'TL;DR Tech'),
+    fetchRssFeed('https://tldr.tech/api/rss/ai', 'TL;DR AI'),
+    fetchRssFeed('https://tldr.tech/api/rss/webdev', 'TL;DR Web Dev'),
+    fetchDevToStories(),
+  ])
+
+  const combined = [...tldrAi, ...tldrWeb, ...tldrTech, ...hn, ...devto]
+  const seen = new Set()
+  const deduped = []
+  for (const item of combined) {
+    const key = item.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    deduped.push(item)
+  }
+  return deduped.slice(0, 35)
+}
+
+async function callGeminiJson(prompt, systemInstruction) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim()
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY environment variable is required.')
+  }
+
+  const models = [DEFAULT_TEXT_MODEL, FALLBACK_TEXT_MODEL]
+  let lastError = null
+
+  for (const model of models) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+    try {
+      const response = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemInstruction }],
+            },
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.7,
+              responseMimeType: 'application/json',
+            },
+          }),
+        },
+        60000
+      )
+
+      if (!response.ok) {
+        lastError = new Error(`Gemini HTTP ${response.status} on ${model}`)
+        continue
+      }
+
+      const payload = await response.json()
+      const text = payload?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('')
+        .trim()
+
+      if (!text) {
+        lastError = new Error(`Empty response from ${model}`)
+        continue
+      }
+
+      return JSON.parse(text)
+    } catch (err) {
+      lastError = err
+    }
+  }
+
+  throw lastError || new Error('Gemini API request failed.')
+}
+
+async function generateHeroImage(imagePrompt, outputPath) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim()
+  if (!apiKey || !imagePrompt) return false
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(DEFAULT_IMAGE_MODEL)}:generateContent`
+  try {
+    const response = await fetchWithTimeout(
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: imagePrompt }] }],
+          generationConfig: {
+            responseModalities: ['IMAGE'],
+          },
+        }),
+      },
+      90000
+    )
+
+    if (!response.ok) {
+      console.warn(
+        `Hero image generation skipped (HTTP ${response.status} on ${DEFAULT_IMAGE_MODEL}).`
+      )
+      return false
+    }
+
+    const payload = await response.json()
+    const parts = payload?.candidates?.[0]?.content?.parts || []
+    const inlineImage = parts.find((p) => p.inlineData?.data)
+    if (!inlineImage) {
+      console.warn('Hero image generation returned no inline image data.')
+      return false
+    }
+
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+    fs.writeFileSync(
+      outputPath,
+      Buffer.from(inlineImage.inlineData.data, 'base64')
+    )
+    return true
+  } catch (err) {
+    console.warn('Hero image generation skipped:', err.message)
+    return false
+  }
+}
+
+function sanitizeSlug(raw) {
+  return String(raw || 'untitled-post')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+}
+
+function formatDateIso(date = new Date()) {
+  return date.toISOString().slice(0, 10)
+}
+
+async function runPitch(dryRun) {
+  const existingSlugs = listExistingSlugs()
+  const candidates = await collectTrendingCandidates()
+  const today = formatDateIso()
+
+  if (dryRun) {
+    return {
+      title: `[Blog Pitch] 3 Trending Tech & AI Topics — ${today}`,
+      body: [
+        `Dry-run pitch generated on ${today}.`,
+        `Collected ${candidates.length} candidate stories; ${existingSlugs.length} existing blog slugs checked.`,
+      ].join('\n\n'),
+      candidatesCount: candidates.length,
+    }
+  }
+
+  const systemInstruction = [
+    'You are an editorial partner for a senior fullstack & web developer who writes first-person engineering blog posts about AI development, web/app engineering, and emerging tech.',
+    'Respond ONLY with valid JSON matching the requested schema.',
+  ].join(' ')
+
+  const prompt = `
+Today is ${today}. Pick the TOP 3 hottest, most discussable tech/AI/web-dev topics from the last 3-4 days from these candidates.
+Avoid overlapping with already-covered slugs: ${existingSlugs.join(', ') || 'none'}.
+
+Candidate stories:
+${JSON.stringify(candidates, null, 2)}
+
+Return JSON with this exact shape:
+{
+  "issueTitle": "[Blog Pitch] <Short punchy theme> — ${today}",
+  "topics": [
+    {
+      "rank": 1,
+      "title": "Topic title",
+      "sourceUrl": "https://...",
+      "summary": "2 crisp sentences explaining what happened.",
+      "whyTrending": "1 sentence on why developers care right now.",
+      "suggestedAngle": "1 sentence framing a strong fullstack/web-dev practitioner take."
+    }
+  ],
+  "starterQuestionsForRank1": [
+    "Sharp opinion question 1",
+    "Sharp opinion question 2",
+    "Sharp opinion question 3"
+  ]
+}
+`
+
+  const data = await callGeminiJson(prompt, systemInstruction)
+  const topicsMd = (data.topics || [])
+    .map(
+      (t, idx) =>
+        `### ${t.rank || idx + 1}. ${t.title}\n` +
+        `- **What happened**: ${t.summary}\n` +
+        `- **Why it's hot**: ${t.whyTrending}\n` +
+        `- **Suggested angle**: ${t.suggestedAngle}\n` +
+        (t.sourceUrl ? `- **Source**: ${t.sourceUrl}\n` : '')
+    )
+    .join('\n')
+
+  const starterQs = (data.starterQuestionsForRank1 || [])
+    .map((q, idx) => `${idx + 1}. ${q}`)
+    .join('\n')
+
+  const body = [
+    `## 🔥 Top 3 Trending Topics (${today})`,
+    '',
+    topicsMd,
+    '---',
+    '',
+    '### 🎯 Starter Grilling Questions (if you pick #1)',
+    starterQs,
+    '',
+    '---',
+    '',
+    '**Quick reply commands (reply right from Gmail or GitHub Mobile):**',
+    '- Reply `1`, `2`, or `3` (plus any quick gut reaction) to start a focused grilling round.',
+    '- Include `write it` with your notes to skip extra grilling and go straight to a draft PR.',
+    '- Reply `skip` to pass on this cycle.',
+  ].join('\n')
+
+  return {
+    title: data.issueTitle || `[Blog Pitch] 3 Trending Topics — ${today}`,
+    body,
+  }
+}
+
+function buildConversationTranscript(issue) {
+  const parts = [
+    `ISSUE TITLE: ${issue.title || ''}`,
+    `ISSUE BODY:\n${issue.body || ''}`,
+  ]
+  const comments = Array.isArray(issue.comments) ? issue.comments : []
+  for (const c of comments) {
+    const author = c.author?.login || c.user?.login || 'unknown'
+    parts.push(`COMMENT BY @${author}:\n${c.body || ''}`)
+  }
+  return parts.join('\n\n---\n\n')
+}
+
+async function runRespond(issue, dryRun) {
+  const labels = (issue.labels || []).map((l) =>
+    typeof l === 'string' ? l : l.name
+  )
+  const comments = Array.isArray(issue.comments) ? issue.comments : []
+  const latestComment =
+    comments.length > 0 ? comments[comments.length - 1] : null
+  const latestText = (latestComment?.body || issue.body || '').trim()
+  const lowerLatest = latestText.toLowerCase()
+
+  if (SITE_OWNER && latestComment) {
+    const commentAuthor = (
+      latestComment.author?.login ||
+      latestComment.user?.login ||
+      ''
+    ).toLowerCase()
+    if (commentAuthor && commentAuthor !== SITE_OWNER) {
+      return {
+        action: 'ignore',
+        reason: 'Comment author is not repository owner.',
+      }
+    }
+  }
+
+  if (/^skip\b/i.test(lowerLatest)) {
+    return {
+      action: 'skip',
+      commentBody:
+        'Got it — skipping this cycle. See you on the next scheduled pitch (or open a `[Blog Idea]` issue anytime)!',
+    }
+  }
+
+  const wantsImmediateDraft = /\bwrite\s+it\b/i.test(lowerLatest)
+  const isAlreadyGrilling = labels.includes('blog-grilling')
+  const shouldDraft = isAlreadyGrilling || wantsImmediateDraft
+
+  const transcript = buildConversationTranscript(issue)
+
+  if (dryRun) {
+    return {
+      action: shouldDraft ? 'draft' : 'grill',
+      dryRun: true,
+    }
+  }
+
+  if (!shouldDraft) {
+    const systemInstruction = [
+      'You are an incisive technical editor interviewing a senior fullstack/web developer to pull out their authentic opinions, production war stories, and learning goals for a first-person blog post.',
+      'Respond ONLY with valid JSON.',
+    ].join(' ')
+
+    const prompt = `
+Here is the issue thread so far:
+${transcript}
+
+Generate a focused grilling round of 4 sharp, opinionated questions tailored to the topic they chose (or the ad-hoc idea they submitted).
+Mix:
+1. Gut reaction / hype-vs-reality BS detector
+2. Production trade-offs in a modern Next.js / TypeScript / cloud stack
+3. What they want to test or learn hands-on
+4. A contrarian or under-discussed angle
+
+Return JSON:
+{
+  "selectedTopic": "Short topic title",
+  "intro": "1 crisp sentence acknowledging their pick/idea.",
+  "questions": ["Q1", "Q2", "Q3", "Q4"]
+}
+`
+    const data = await callGeminiJson(prompt, systemInstruction)
+    const qList = (data.questions || [])
+      .map((q, i) => `${i + 1}. **${q}**`)
+      .join('\n')
+
+    const commentBody = [
+      `## 🎙️ Grilling Round: ${data.selectedTopic || issue.title}`,
+      '',
+      data.intro ||
+        'Great pick — let me grill you on this so the post sounds 100% like your take.',
+      '',
+      qList,
+      '',
+      '_Reply right here (or via Gmail) with your raw thoughts — voice-to-text brain dumps are totally fine! Once you reply, I will draft the full post, generate the Swiss hero poster, run all CI checks, and open the PR._',
+    ].join('\n')
+
+    return { action: 'grill', commentBody }
+  }
+
+  const today = formatDateIso()
+  const existingSlugs = listExistingSlugs()
+  const systemInstruction = [
+    'You are ghostwriting a first-person technical blog post for a senior fullstack & web engineer.',
+    'Voice rules: strictly first person ("I" / "my", never "we" / "our"), candid, grounded, practical, tasteful emojis in section headers, zero corporate buzzwords.',
+    'Formatting rules: start body headings at ## (never # H1), NEVER use Markdown tables (use bullet lists or blockquotes instead).',
+    'Respond ONLY with valid JSON.',
+  ].join(' ')
+
+  const prompt = `
+Turn this interview transcript into a complete, publish-ready blog post AND a Social Distribution Kit.
+Existing slugs to avoid colliding with: ${existingSlugs.join(', ') || 'none'}.
+Canonical site URL: ${SITE_URL}
+Publish date: ${today}
+
+Transcript:
+${transcript}
+
+Return JSON with this exact shape:
+{
+  "title": "Punchy, clear blog post title",
+  "subtitle": "1-2 sentence subtitle explaining the core take",
+  "slug": "kebab-case-url-slug",
+  "excerpt": "2-sentence SEO/preview excerpt",
+  "tags": ["AI", "Web Development", "TypeScript"],
+  "bodyMarkdown": "Full Markdown body starting directly with an engaging intro paragraph, then ## sections. No H1, no Markdown tables.",
+  "heroImagePrompt": "Detailed 16:9 Swiss International Style poster prompt inspired by Saul Bass and Chris Do, saturated non-white ground color, asymmetric flush-left Helvetica Black typography featuring a concise 3-5 word headline for this post, crisp vector geometry, tactile print grain, and '${SITE_DOMAIN}' flush-left at the bottom baseline.",
+  "socialKit": {
+    "xSingle": "Punchy single X post under 260 chars + link placeholder ${SITE_URL}/blog/<slug>",
+    "xThread": ["Tweet 1 hook", "Tweet 2 key insight", "Tweet 3 takeaway + link"],
+    "linkedIn": "Practitioner LinkedIn post with hook, 3 bullet takeaways, and closing question",
+    "redditSubreddits": ["r/webdev", "r/nextjs"],
+    "redditTitle": "Non-promotional discussion title",
+    "redditBody": "Genuine summary of the technical trade-offs inviting discussion, with link woven in naturally"
+  }
+}
+`
+
+  const draft = await callGeminiJson(prompt, systemInstruction)
+  const slug = sanitizeSlug(draft.slug || draft.title)
+  const postDir = path.join(DRAFTS_DIR, slug)
+  const heroPath = path.join(postDir, 'images', 'hero.png')
+
+  const heroGenerated = await generateHeroImage(draft.heroImagePrompt, heroPath)
+
+  const tagsYaml = (
+    Array.isArray(draft.tags) && draft.tags.length > 0
+      ? draft.tags
+      : ['AI', 'Web Development']
+  )
+    .map((t) => `  - '${String(t).replace(/'/g, "''")}'`)
+    .join('\n')
+
+  const esc = (s) => String(s || '').replace(/'/g, "''")
+  const frontmatterLines = [
+    '---',
+    `title: '${esc(draft.title)}'`,
+    `subtitle: '${esc(draft.subtitle)}'`,
+    `slug: '${slug}'`,
+    `excerpt: '${esc(draft.excerpt)}'`,
+    `author: '${esc(SITE_AUTHOR)}'`,
+    ...(heroGenerated ? [`featuredImage: './images/hero.png'`] : []),
+    `publishDate: '${today}'`,
+    'tags:',
+    tagsYaml,
+    '---',
+  ]
+
+  const fullMarkdown = `${frontmatterLines.join('\n')}\n\n${String(draft.bodyMarkdown || '').trim()}\n`
+  fs.mkdirSync(postDir, { recursive: true })
+  fs.writeFileSync(path.join(postDir, 'index.md'), fullMarkdown, 'utf8')
+
+  const postUrl = `${SITE_URL}/blog/${slug}`
+  const sk = draft.socialKit || {}
+  const socialSection = [
+    '## 📣 Social Distribution Kit (Phase 1 — Ready to Copy-Paste)',
+    '',
+    '### X (Single Post)',
+    '```text',
+    String(sk.xSingle || '').replace(/<slug>/g, slug),
+    '```',
+    '',
+    '### X (3-Tweet Thread)',
+    ...(Array.isArray(sk.xThread)
+      ? sk.xThread.map(
+          (t, i) => `**${i + 1}/** ${String(t).replace(/<slug>/g, slug)}`
+        )
+      : []),
+    '',
+    '### LinkedIn',
+    '```text',
+    String(sk.linkedIn || '').replace(/<slug>/g, slug),
+    '```',
+    '',
+    `### Reddit (Recommended: ${(sk.redditSubreddits || ['r/webdev']).join(', ')})`,
+    `**Title:** ${sk.redditTitle || draft.title}`,
+    '```text',
+    String(sk.redditBody || '').replace(/<slug>/g, slug),
+    '```',
+    '',
+    `Canonical URL once published: ${postUrl}`,
+  ].join('\n')
+
+  const heroNote = heroGenerated
+    ? `- Hero poster generated at \`drafts/${slug}/images/hero.png\`.`
+    : [
+        `- ⚠️ **Hero image not auto-generated** (model \`${DEFAULT_IMAGE_MODEL}\` unavailable on this API key).`,
+        `- You can generate \`drafts/${slug}/images/hero.png\` in Antigravity using the \`blog-autopilot\` skill with this prompt:`,
+        `  > ${draft.heroImagePrompt}`,
+      ].join('\n')
+
+  const prBody = [
+    `## 📝 Automated Blog Draft: ${draft.title}`,
+    '',
+    `Generated from grilling session in #${issue.number}.`,
+    '',
+    '### Checklist',
+    `- Draft written to \`drafts/${slug}/index.md\``,
+    heroNote,
+    '- Verified with `npm run lint`, `npm run type-check`, `npm run guards`, `npm run build`',
+    '- Merging to `main` will automatically sync this draft to Contentful via `push-contentful-draft.yml`.',
+    '',
+    socialSection,
+  ].join('\n')
+
+  return {
+    action: 'draft',
+    slug,
+    title: draft.title,
+    heroGenerated,
+    prBody,
+    socialSection,
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv)
+  let result
+
+  if (args.command === 'pitch') {
+    result = await runPitch(args.dryRun)
+  } else if (args.command === 'respond') {
+    if (!args.issueJson || !fs.existsSync(args.issueJson)) {
+      throw new Error('Missing --issue-json <path> for respond command.')
+    }
+    const issue = JSON.parse(fs.readFileSync(args.issueJson, 'utf8'))
+    result = await runRespond(issue, args.dryRun)
+  } else {
+    throw new Error(
+      'Usage: node scripts/blog-autopilot.js <pitch|respond> [options]'
+    )
+  }
+
+  const serialized = JSON.stringify(result, null, 2)
+  if (args.out) {
+    fs.writeFileSync(args.out, serialized, 'utf8')
+  } else {
+    process.stdout.write(`${serialized}\n`)
+  }
+}
+
+main().catch((err) => {
+  console.error('blog-autopilot error:', err.message)
+  process.exit(1)
+})

@@ -1,0 +1,69 @@
+name: Blog Autopilot — Pitch
+
+on:
+  schedule:
+    # Twice a week: Wednesday & Saturday at 08:00 PST (16:00 UTC)
+    - cron: '0 16 * * 3,6'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Collect trending stories without calling Gemini or opening an issue'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  pitch:
+    name: Pitch Top 3 Trending Topics
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify GEMINI_API_KEY secret
+        if: ${{ inputs.dry_run != true }}
+        env:
+          HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_GEMINI_KEY" != "true" ]; then
+            echo "::error::GEMINI_API_KEY repository secret is not configured. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Generate 3-topic pitch
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-pro' }}
+          SITE_DOMAIN: 'reggiepangilinan.com'
+          SITE_AUTHOR: 'Reggie Pangilinan'
+          SITE_OWNER: ${{ github.repository_owner }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          FLAGS=""
+          if [ "$DRY_RUN" = "true" ]; then FLAGS="--dry-run"; fi
+          node scripts/blog-autopilot.js pitch $FLAGS --out /tmp/pitch.json
+          cat /tmp/pitch.json
+
+      - name: Open GitHub Issue for mobile reply
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          TITLE=$(jq -r '.title' /tmp/pitch.json)
+          jq -r '.body' /tmp/pitch.json > /tmp/pitch-body.md
+          gh issue create \
+            --title "$TITLE" \
+            --body-file /tmp/pitch-body.md \
+            --label "blog-pitch" \
+            --assignee "$REPO_OWNER"

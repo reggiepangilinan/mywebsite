@@ -35,6 +35,7 @@ Feature implementation and best practice guides:
 - [Open to Work Mode](./guides/OPEN_TO_WORK_MODE.md) - Open to work feature implementation
 - [GitHub Gist Embedding](./guides/GITHUB_GIST_EMBEDDING.md) - API-based GitHub Gist code block embedding in blog posts
 - [Rendering Strategies Guide](./guides/RENDERING_STRATEGIES_GUIDE.md) - Overview of SSG, SSR, and ISR rendering strategies
+- [Automated Blog Workflow](./guides/AUTOMATED_BLOG_WORKFLOW.md) - Twice-weekly Gemini trend pitching, mobile grilling, draft PRs, and social distribution
 
 ### ⚙️ [Configuration](./configuration/)
 System configuration and optimization documentation:
