@@ -154,3 +154,100 @@ jobs:
             --add-label "blog-drafted" \
             --remove-label "blog-pitch,blog-idea,blog-grilling" || true
           gh issue close "$ISSUE_NUMBER"
+
+  revise:
+    name: Revise Open Blog Draft PR from Comment
+    runs-on: ubuntu-latest
+    if: >-
+      github.actor == github.repository_owner &&
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null &&
+      (
+        startsWith(github.event.comment.body, 'revise:') ||
+        startsWith(github.event.comment.body, 'Revise:') ||
+        startsWith(github.event.comment.body, '/revise')
+      )
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify GEMINI_API_KEY secret
+        env:
+          HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_GEMINI_KEY" != "true" ]; then
+            echo "::error::GEMINI_API_KEY repository secret is not configured. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Resolve blog PR branch and checkout
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          HEAD_REF=$(gh pr view "$PR_NUMBER" --json headRefName --jq '.headRefName')
+          STATE=$(gh pr view "$PR_NUMBER" --json state --jq '.state')
+          if [ "$STATE" != "OPEN" ] || [[ "$HEAD_REF" != blog/* ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping: PR #${PR_NUMBER} is ${STATE} on branch ${HEAD_REF}."
+            exit 0
+          fi
+          SLUG="${HEAD_REF#blog/}"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "head_ref=${HEAD_REF}" >> "$GITHUB_OUTPUT"
+          echo "slug=${SLUG}" >> "$GITHUB_OUTPUT"
+          git fetch origin "$HEAD_REF"
+          git checkout -B "$HEAD_REF" FETCH_HEAD
+
+      - name: Apply revision with Gemini
+        if: ${{ steps.pr.outputs.skip != 'true' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-pro-latest' }}
+          SITE_DOMAIN: 'reggiepangilinan.com'
+          SITE_AUTHOR: 'Reggie Pangilinan'
+          SITE_OWNER: ${{ github.repository_owner }}
+          SLUG: ${{ steps.pr.outputs.slug }}
+          FEEDBACK_BODY: ${{ github.event.comment.body }}
+        run: |
+          printf '%s\n' "$FEEDBACK_BODY" > /tmp/feedback.txt
+          node scripts/blog-autopilot.js revise \
+            --slug "$SLUG" \
+            --feedback-file /tmp/feedback.txt \
+            --out /tmp/revise.json
+
+      - name: Verify, commit, push, and reply on PR
+        if: ${{ steps.pr.outputs.skip != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          SLUG: ${{ steps.pr.outputs.slug }}
+        run: |
+          npm ci
+          npm run lint
+          npm run type-check
+          npm run guards
+          npm run build
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "drafts/${SLUG}/index.md"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(blog): revise ${SLUG} from PR #${PR_NUMBER} comment"
+            git push origin "$HEAD_REF"
+          fi
+
+          jq -r '.commentBody' /tmp/revise.json > /tmp/revise-comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/revise-comment.md
+

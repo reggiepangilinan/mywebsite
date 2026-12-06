@@ -38,6 +38,7 @@ The workflow runs natively on **GitHub Actions + GitHub Issues + Google Gemini A
 - `1`, `2`, or `3` — Pick a pitched topic to start the grilling round.
 - Include `write it` — Skip extra grilling and go straight to drafting + PR.
 - `skip` — Skip this cycle and close the issue.
+- `revise: <your notes>` _(on any open `blog/*` PR)_ — Automatically applies your edits to `drafts/<slug>/index.md`, re-runs all CI checks, pushes a new commit to the same PR, and replies with a summary of what changed.
 
 ## Security Guardrails
 
