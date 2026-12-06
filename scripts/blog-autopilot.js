@@ -626,7 +626,7 @@ async function renderSwissHtmlHeroImage({
     cleanTitle.length > 72 ? 64 : cleanTitle.length > 48 ? 76 : 88
   const cleanSubtitle = String(subtitle || '')
     .trim()
-    .slice(0, 145)
+    .slice(0, 190)
 
   const qrSvg = await generateQrSvg(SITE_URL, palette.ink, '#00000000')
   const artworkSvg = buildPosterArtworkSvg(palette, kinetic)
@@ -675,13 +675,6 @@ async function renderSwissHtmlHeroImage({
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-  }
-  .eyebrow-accent {
-    background: ${palette.ink};
-    color: ${palette.bg};
-    padding: 6px 14px;
-    font-size: 16px;
-    letter-spacing: 0.16em;
   }
   .left {
     grid-column: 1 / 8;
@@ -756,7 +749,6 @@ async function renderSwissHtmlHeroImage({
     </svg>
     <div class="eyebrow">
       <span>${escapeHtml(displayTags)}</span>
-      <span class="eyebrow-accent">${kinetic ? 'SWISS / KINETIC' : 'SWISS / GRID'}</span>
     </div>
     <div class="left">
       <h1 class="headline">${escapeHtml(cleanTitle)}</h1>
