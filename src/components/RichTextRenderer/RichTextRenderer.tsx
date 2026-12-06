@@ -6,6 +6,7 @@ import DebugImage from '@/components/DebugImage'
 import GitHubGist from '@/components/GitHubGist'
 import styles from './RichTextRenderer.module.css'
 import { logToLocalStorage } from '@/lib/production-logger'
+import { createHeadingSlug, extractNodePlainText } from '@/lib/toc'
 
 interface RichTextRendererProps {
   content: Document
@@ -440,9 +441,37 @@ export default function RichTextRenderer({ content }: RichTextRendererProps) {
     })),
   })
 
+  const usedHeadingIds = new Map<string, number>()
+  const getHeadingId = (node: any) => {
+    const text = extractNodePlainText(node).trim()
+    return text ? createHeadingSlug(text, usedHeadingIds) : undefined
+  }
+
+  const optionsWithHeadingIds = {
+    ...renderOptions,
+    renderNode: {
+      ...renderOptions.renderNode,
+      [BLOCKS.HEADING_2]: (node: any, children: ReactNode) => (
+        <h2 id={getHeadingId(node)} className={styles.heading2}>
+          {children}
+        </h2>
+      ),
+      [BLOCKS.HEADING_3]: (node: any, children: ReactNode) => (
+        <h3 id={getHeadingId(node)} className={styles.heading3}>
+          {children}
+        </h3>
+      ),
+      [BLOCKS.HEADING_4]: (node: any, children: ReactNode) => (
+        <h4 id={getHeadingId(node)} className={styles.heading4}>
+          {children}
+        </h4>
+      ),
+    },
+  }
+
   return (
     <div className={styles.richTextContent}>
-      {documentToReactComponents(content, renderOptions)}
+      {documentToReactComponents(content, optionsWithHeadingIds)}
     </div>
   )
 }
