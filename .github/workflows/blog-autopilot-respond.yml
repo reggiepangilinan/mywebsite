@@ -70,8 +70,8 @@ jobs:
       - name: Run Gemini grilling or drafting step
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-pro' }}
-          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-pro-latest' }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-3.5-flash-image' }}
           SITE_DOMAIN: 'reggiepangilinan.com'
           SITE_AUTHOR: 'Reggie Pangilinan'
           SITE_OWNER: ${{ github.repository_owner }}
