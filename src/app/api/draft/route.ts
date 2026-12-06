@@ -41,18 +41,45 @@ async function enableDraftModeForIframe() {
   }
 }
 
+function verifySignedPreview(
+  slug: string,
+  expParam: string | null,
+  sigParam: string | null,
+  expectedSecret: string
+): boolean {
+  if (!expParam || !sigParam) return false
+  if (!/^\d+$/.test(expParam) || !/^[a-f0-9]{64}$/i.test(sigParam)) {
+    return false
+  }
+  const exp = Number.parseInt(expParam, 10)
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  if (!Number.isFinite(exp) || exp <= nowSeconds) {
+    return false
+  }
+  const expectedSig = crypto
+    .createHmac('sha256', expectedSecret)
+    .update(`${slug}:${exp}`)
+    .digest('hex')
+  return secretsMatch(sigParam.toLowerCase(), expectedSig)
+}
+
 /**
  * Enable Contentful Draft Preview Mode
  *
- * Configure Contentful Content Preview URL as:
- *   https://<domain>/api/draft?secret=<CONTENTFUL_PREVIEW_SECRET>&slug={entry.fields.slug}
+ * Supported authorization modes:
+ * 1. Contentful Content Preview URL:
+ *    https://<domain>/api/draft?secret=<CONTENTFUL_PREVIEW_SECRET>&slug={entry.fields.slug}
+ * 2. Signed, single-slug expiring PR preview link (safe in public PRs):
+ *    https://<domain>/api/draft?slug=<slug>&exp=<unixSeconds>&sig=<hmacSha256Hex>
  *
- * Omit `slug` to preview the `/blog` listing with unpublished drafts included.
+ * Omit `slug` (with `secret`) to preview the `/blog` listing with unpublished drafts included.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const secret = searchParams.get('secret')
   const rawSlug = searchParams.get('slug')
+  const expParam = searchParams.get('exp')
+  const sigParam = searchParams.get('sig')
 
   const expectedSecret = process.env.CONTENTFUL_PREVIEW_SECRET
   if (!expectedSecret) {
@@ -62,17 +89,26 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (!secret || !secretsMatch(secret, expectedSecret)) {
-    return NextResponse.json(
-      { error: 'Invalid preview secret' },
-      { status: 401 }
-    )
-  }
+  const hasValidSecret = Boolean(secret && secretsMatch(secret, expectedSecret))
 
   if (rawSlug) {
     const slug = normalizeSlug(rawSlug)
     if (!slug) {
       return NextResponse.json({ error: 'Invalid slug' }, { status: 400 })
+    }
+
+    const hasValidSignedLink = verifySignedPreview(
+      slug,
+      expParam,
+      sigParam,
+      expectedSecret
+    )
+
+    if (!hasValidSecret && !hasValidSignedLink) {
+      return NextResponse.json(
+        { error: 'Invalid or expired preview token' },
+        { status: 401 }
+      )
     }
 
     const post = await getBlogPost(slug, { preview: true })
@@ -85,6 +121,13 @@ export async function GET(request: NextRequest) {
 
     await enableDraftModeForIframe()
     return NextResponse.redirect(new URL(`/blog/${slug}`, request.url))
+  }
+
+  if (!hasValidSecret) {
+    return NextResponse.json(
+      { error: 'Invalid preview secret' },
+      { status: 401 }
+    )
   }
 
   await enableDraftModeForIframe()

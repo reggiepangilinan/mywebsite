@@ -15,6 +15,7 @@
  *   SITE_OWNER          - GitHub username authorized to drive the workflow
  */
 
+const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -1396,6 +1397,28 @@ async function runPoster(slug) {
   }
 }
 
+function runSignPreview(slug) {
+  const secret = (process.env.CONTENTFUL_PREVIEW_SECRET || '').trim()
+  if (!secret) {
+    throw new Error(
+      'CONTENTFUL_PREVIEW_SECRET environment variable is required.'
+    )
+  }
+  const cleanSlug = sanitizeSlug(slug)
+  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60
+  const sig = crypto
+    .createHmac('sha256', secret)
+    .update(`${cleanSlug}:${exp}`)
+    .digest('hex')
+  const url = `${SITE_URL}/api/draft?slug=${encodeURIComponent(cleanSlug)}&exp=${exp}&sig=${sig}`
+  return {
+    action: 'sign-preview',
+    slug: cleanSlug,
+    url,
+    expiresAt: new Date(exp * 1000).toISOString(),
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv)
   let result
@@ -1422,9 +1445,14 @@ async function main() {
       throw new Error('Missing --slug <slug> for poster command.')
     }
     result = await runPoster(args.slug)
+  } else if (args.command === 'sign-preview') {
+    if (!args.slug) {
+      throw new Error('Missing --slug <slug> for sign-preview command.')
+    }
+    result = runSignPreview(args.slug)
   } else {
     throw new Error(
-      'Usage: node scripts/blog-autopilot.js <pitch|respond|revise|poster> [options]'
+      'Usage: node scripts/blog-autopilot.js <pitch|respond|revise|poster|sign-preview> [options]'
     )
   }
 
