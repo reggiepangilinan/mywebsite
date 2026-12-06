@@ -676,13 +676,6 @@ async function renderSwissHtmlHeroImage({
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
-  .eyebrow-accent {
-    background: ${palette.ink};
-    color: ${palette.bg};
-    padding: 6px 14px;
-    font-size: 16px;
-    letter-spacing: 0.16em;
-  }
   .left {
     grid-column: 1 / 8;
     display: flex;
@@ -756,7 +749,6 @@ async function renderSwissHtmlHeroImage({
     </svg>
     <div class="eyebrow">
       <span>${escapeHtml(displayTags)}</span>
-      <span class="eyebrow-accent">${kinetic ? 'SWISS / KINETIC' : 'SWISS / GRID'}</span>
     </div>
     <div class="left">
       <h1 class="headline">${escapeHtml(cleanTitle)}</h1>
