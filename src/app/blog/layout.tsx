@@ -1,15 +1,21 @@
 import { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
 import { getMetadataAssetBaseUrl } from '@/lib/seo'
+import { joinUrl } from '@/lib/url-utils'
 
 const assetBaseUrl = getMetadataAssetBaseUrl()
+const blogUrl = joinUrl(SITE_CONFIG.url, '/blog')
 
 export const metadata: Metadata = {
   title: `Blog — ${SITE_CONFIG.name}`,
   description: SITE_CONFIG.blog.description,
+  alternates: {
+    canonical: blogUrl,
+  },
   openGraph: {
     title: `Blog — ${SITE_CONFIG.name}`,
     description: SITE_CONFIG.blog.description,
+    url: blogUrl,
     images: [
       {
         url: `${assetBaseUrl}${SITE_CONFIG.images.ogDefault}`,
