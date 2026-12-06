@@ -116,8 +116,6 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
-          CONTENTFUL_PREVIEW_SECRET: ${{ secrets.CONTENTFUL_PREVIEW_SECRET }}
-          SITE_DOMAIN: 'reggiepangilinan.com'
           GITHUB_REPO: ${{ github.repository }}
         run: |
           ACTION=$(jq -r '.action' /tmp/response.json)
@@ -140,13 +138,9 @@ jobs:
           git push -u origin "$BRANCH" --force-with-lease
 
           CONTENTFUL_URL=""
-          SIGNED_PREVIEW_URL=""
           if [ -n "$CONTENTFUL_SPACE_ID" ] && [ -n "$CONTENTFUL_MANAGEMENT_TOKEN" ]; then
             if node scripts/create-contentful-draft.js "drafts/${SLUG}/index.md" > /tmp/contentful-sync.log 2>&1; then
               CONTENTFUL_URL=$(grep -oE 'https://app\.contentful\.com/spaces/[^[:space:]]+' /tmp/contentful-sync.log | tail -n 1 || true)
-              if [ -n "$CONTENTFUL_PREVIEW_SECRET" ]; then
-                SIGNED_PREVIEW_URL=$(node scripts/blog-autopilot.js sign-preview --slug "$SLUG" | jq -r '.url // empty' || true)
-              fi
             else
               echo "::warning::Contentful PR draft preview sync skipped."
               cat /tmp/contentful-sync.log
@@ -159,15 +153,12 @@ jobs:
           {
             echo "## 👀 Draft & Live Preview"
             echo ""
-            if [ -n "$SIGNED_PREVIEW_URL" ]; then
-              echo "- 🚀 **[Preview Live Blog Post on reggiepangilinan.com](${SIGNED_PREVIEW_URL})** _(1-click preview, expires in 7 days)_"
+            if [ -n "$CONTENTFUL_URL" ]; then
+              echo "- ✨ **[Open Draft in Contentful Studio](${CONTENTFUL_URL})** _(click **Open preview** inside Contentful for live Next.js preview)_"
             fi
             echo "- 📖 **[Read Rendered Markdown on GitHub](${MD_URL})**"
             if [ -f "drafts/${SLUG}/images/hero.png" ]; then
               echo "- 🖼️ **[View 1600×900 Swiss Hero Poster](${HERO_URL})**"
-            fi
-            if [ -n "$CONTENTFUL_URL" ]; then
-              echo "- ✨ **[Open Draft in Contentful Studio](${CONTENTFUL_URL})**"
             fi
             echo "- ✏️ **Want changes?** Reply right on this PR with \`revise: <your notes>\`."
             echo ""
@@ -184,13 +175,10 @@ jobs:
             echo "## ✅ Blog Draft PR Ready!"
             echo ""
             echo "- **Pull Request:** ${PR_URL}"
-            if [ -n "$SIGNED_PREVIEW_URL" ]; then
-              echo "- 🚀 **[Preview Live Blog Post on reggiepangilinan.com](${SIGNED_PREVIEW_URL})** _(1-click, expires in 7 days)_"
+            if [ -n "$CONTENTFUL_URL" ]; then
+              echo "- ✨ **[Open Draft in Contentful Studio](${CONTENTFUL_URL})** _(click **Open preview** for live Next.js preview)_"
             fi
             echo "- 📖 **[Read Rendered Markdown](${MD_URL})**"
-            if [ -n "$CONTENTFUL_URL" ]; then
-              echo "- ✨ **[Open Draft in Contentful Studio](${CONTENTFUL_URL})**"
-            fi
             echo ""
             echo "Reply with \`revise: <your notes>\` on the PR for edits, or merge to \`main\` when ready."
             echo ""
@@ -286,8 +274,6 @@ jobs:
           SLUG: ${{ steps.pr.outputs.slug }}
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
-          CONTENTFUL_PREVIEW_SECRET: ${{ secrets.CONTENTFUL_PREVIEW_SECRET }}
-          SITE_DOMAIN: 'reggiepangilinan.com'
           GITHUB_REPO: ${{ github.repository }}
         run: |
           npm ci
@@ -305,15 +291,9 @@ jobs:
           fi
 
           CONTENTFUL_URL=""
-          SIGNED_PREVIEW_URL=""
           if [ -n "$CONTENTFUL_SPACE_ID" ] && [ -n "$CONTENTFUL_MANAGEMENT_TOKEN" ]; then
             if node scripts/create-contentful-draft.js "drafts/${SLUG}/index.md" > /tmp/contentful-sync.log 2>&1; then
               CONTENTFUL_URL=$(grep -oE 'https://app\.contentful\.com/spaces/[^[:space:]]+' /tmp/contentful-sync.log | tail -n 1 || true)
-              if [ -n "$CONTENTFUL_PREVIEW_SECRET" ]; then
-                git checkout origin/main -- scripts/blog-autopilot.js
-                SIGNED_PREVIEW_URL=$(node scripts/blog-autopilot.js sign-preview --slug "$SLUG" | jq -r '.url // empty' || true)
-                git checkout HEAD -- scripts/blog-autopilot.js
-              fi
             else
               echo "::warning::Contentful draft preview sync skipped."
               cat /tmp/contentful-sync.log
@@ -326,13 +306,10 @@ jobs:
             jq -r '.commentBody' /tmp/revise.json
             echo ""
             echo "### 👀 Updated Draft & Preview"
-            if [ -n "$SIGNED_PREVIEW_URL" ]; then
-              echo "- 🚀 **[Preview Live Blog Post on reggiepangilinan.com](${SIGNED_PREVIEW_URL})** _(1-click preview, expires in 7 days)_"
+            if [ -n "$CONTENTFUL_URL" ]; then
+              echo "- ✨ **[Open Updated Draft in Contentful Studio](${CONTENTFUL_URL})** _(click **Open preview** for live Next.js preview)_"
             fi
             echo "- 📖 **[Read Updated Markdown on GitHub](${MD_URL})**"
-            if [ -n "$CONTENTFUL_URL" ]; then
-              echo "- ✨ **[Open Updated Draft in Contentful Studio](${CONTENTFUL_URL})**"
-            fi
           } > /tmp/revise-comment.md
 
           gh pr comment "$PR_NUMBER" --body-file /tmp/revise-comment.md
