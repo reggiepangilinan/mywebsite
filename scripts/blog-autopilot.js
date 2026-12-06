@@ -22,10 +22,16 @@ const REPO_ROOT = path.resolve(__dirname, '..')
 const DRAFTS_DIR = path.join(REPO_ROOT, 'drafts')
 const PUBLISHED_DIR = path.join(REPO_ROOT, 'published')
 
-const DEFAULT_TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-pro'
-const FALLBACK_TEXT_MODEL = 'gemini-2.5-flash'
+const DEFAULT_TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-pro-latest'
+const FALLBACK_TEXT_MODELS = [
+  'gemini-pro-latest',
+  'gemini-3.5-pro',
+  'gemini-flash-latest',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+]
 const DEFAULT_IMAGE_MODEL =
-  process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image'
+  process.env.GEMINI_IMAGE_MODEL || 'gemini-3.5-flash-image'
 
 const SITE_DOMAIN = process.env.SITE_DOMAIN || 'example.com'
 const SITE_URL = `https://${SITE_DOMAIN}`
@@ -262,16 +268,93 @@ async function collectTrendingCandidates() {
   return deduped.slice(0, 35)
 }
 
+let cachedDiscoveredModels = null
+
+async function discoverGeminiModels(apiKey) {
+  if (cachedDiscoveredModels) return cachedDiscoveredModels
+  try {
+    const res = await fetchWithTimeout(
+      'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',
+      {
+        headers: { 'x-goog-api-key': apiKey },
+      },
+      10000
+    )
+    if (!res.ok) return { text: [], image: [] }
+    const data = await res.json()
+    const rawModels = Array.isArray(data.models) ? data.models : []
+
+    const text = []
+    const image = []
+
+    for (const m of rawModels) {
+      const methods = m.supportedGenerationMethods || []
+      if (!methods.includes('generateContent')) continue
+      const id = String(m.name || '').replace(/^models\//, '')
+      const lower = id.toLowerCase()
+      if (!lower.startsWith('gemini-')) continue
+      if (
+        lower.includes('embedding') ||
+        lower.includes('tts') ||
+        lower.includes('audio') ||
+        lower.includes('robotics') ||
+        lower.includes('computer-use') ||
+        lower.includes('deep-research')
+      ) {
+        continue
+      }
+      if (lower.includes('image')) {
+        image.push(id)
+      } else {
+        text.push(id)
+      }
+    }
+
+    const scoreTextModel = (id) => {
+      const lower = id.toLowerCase()
+      const versionMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/)
+      const version = versionMatch ? parseFloat(versionMatch[1]) : 0
+      const tierScore = lower.includes('pro')
+        ? 30
+        : lower.includes('flash-lite')
+          ? 10
+          : lower.includes('flash')
+            ? 20
+            : 5
+      const latestBonus = lower.includes('latest') ? 100 : 0
+      const previewPenalty = lower.includes('exp') ? -5 : 0
+      return latestBonus + version * 10 + tierScore + previewPenalty
+    }
+
+    text.sort((a, b) => scoreTextModel(b) - scoreTextModel(a))
+    image.sort((a, b) => b.localeCompare(a))
+
+    cachedDiscoveredModels = { text, image }
+    return cachedDiscoveredModels
+  } catch (err) {
+    console.warn('Model discovery skipped:', err.message)
+    return { text: [], image: [] }
+  }
+}
+
 async function callGeminiJson(prompt, systemInstruction) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim()
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY environment variable is required.')
   }
 
-  const models = [DEFAULT_TEXT_MODEL, FALLBACK_TEXT_MODEL]
+  const tried = new Set()
+  const queue = Array.from(
+    new Set([DEFAULT_TEXT_MODEL, ...FALLBACK_TEXT_MODELS].filter(Boolean))
+  )
+  let discoveredAdded = false
   let lastError = null
 
-  for (const model of models) {
+  while (queue.length > 0) {
+    const model = queue.shift()
+    if (!model || tried.has(model)) continue
+    tried.add(model)
+
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
     try {
       const response = await fetchWithTimeout(
@@ -297,7 +380,19 @@ async function callGeminiJson(prompt, systemInstruction) {
       )
 
       if (!response.ok) {
+        const errSnippet = (await response.text().catch(() => '')).slice(0, 200)
+        console.warn(
+          `Gemini HTTP ${response.status} on ${model}${errSnippet ? `: ${errSnippet}` : ''}`
+        )
         lastError = new Error(`Gemini HTTP ${response.status} on ${model}`)
+
+        if (queue.length === 0 && !discoveredAdded) {
+          discoveredAdded = true
+          const discovered = await discoverGeminiModels(apiKey)
+          for (const candidate of discovered.text.slice(0, 6)) {
+            if (!tried.has(candidate)) queue.push(candidate)
+          }
+        }
         continue
       }
 
@@ -312,6 +407,7 @@ async function callGeminiJson(prompt, systemInstruction) {
         continue
       }
 
+      console.error(`Gemini request succeeded with model: ${model}`)
       return JSON.parse(text)
     } catch (err) {
       lastError = err
@@ -325,51 +421,62 @@ async function generateHeroImage(imagePrompt, outputPath) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim()
   if (!apiKey || !imagePrompt) return false
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(DEFAULT_IMAGE_MODEL)}:generateContent`
-  try {
-    const response = await fetchWithTimeout(
-      endpoint,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: imagePrompt }] }],
-          generationConfig: {
-            responseModalities: ['IMAGE'],
+  const discovered = await discoverGeminiModels(apiKey)
+  const imageModels = Array.from(
+    new Set([DEFAULT_IMAGE_MODEL, ...discovered.image].filter(Boolean))
+  ).slice(0, 4)
+
+  for (const model of imageModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+    try {
+      const response = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
           },
-        }),
-      },
-      90000
-    )
-
-    if (!response.ok) {
-      console.warn(
-        `Hero image generation skipped (HTTP ${response.status} on ${DEFAULT_IMAGE_MODEL}).`
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: imagePrompt }] }],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+            },
+          }),
+        },
+        90000
       )
-      return false
-    }
 
-    const payload = await response.json()
-    const parts = payload?.candidates?.[0]?.content?.parts || []
-    const inlineImage = parts.find((p) => p.inlineData?.data)
-    if (!inlineImage) {
-      console.warn('Hero image generation returned no inline image data.')
-      return false
-    }
+      if (!response.ok) {
+        console.warn(
+          `Hero image generation skipped (HTTP ${response.status} on ${model}).`
+        )
+        continue
+      }
 
-    fs.mkdirSync(path.dirname(outputPath), { recursive: true })
-    fs.writeFileSync(
-      outputPath,
-      Buffer.from(inlineImage.inlineData.data, 'base64')
-    )
-    return true
-  } catch (err) {
-    console.warn('Hero image generation skipped:', err.message)
-    return false
+      const payload = await response.json()
+      const parts = payload?.candidates?.[0]?.content?.parts || []
+      const inlineImage = parts.find((p) => p.inlineData?.data)
+      if (!inlineImage) {
+        console.warn(
+          `Hero image generation returned no image data on ${model}.`
+        )
+        continue
+      }
+
+      fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+      fs.writeFileSync(
+        outputPath,
+        Buffer.from(inlineImage.inlineData.data, 'base64')
+      )
+      console.error(`Hero image generated with model: ${model}`)
+      return true
+    } catch (err) {
+      console.warn(`Hero image generation skipped on ${model}:`, err.message)
+    }
   }
+
+  return false
 }
 
 function sanitizeSlug(raw) {
