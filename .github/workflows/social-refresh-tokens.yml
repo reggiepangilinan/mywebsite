@@ -1,0 +1,57 @@
+name: Refresh Social Tokens
+
+on:
+  schedule:
+    # Refresh 60-day Meta long-lived tokens every 21 days (1st and 22nd of each month)
+    - cron: '0 10 1,22 * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  refresh-tokens:
+    name: Refresh Instagram & Threads Long-Lived Tokens
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh Meta long-lived tokens
+        id: refresh
+        env:
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: node scripts/social/refresh-tokens.js
+
+      - name: Persist refreshed tokens to GitHub Actions secrets
+        if: ${{ secrets.SOCIAL_SECRETS_ADMIN_TOKEN != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.SOCIAL_SECRETS_ADMIN_TOKEN }}
+          IG_TOKEN: ${{ steps.refresh.outputs.instagram_token }}
+          TH_TOKEN: ${{ steps.refresh.outputs.threads_token }}
+        run: |
+          if [ -n "$IG_TOKEN" ]; then
+            printf '%s' "$IG_TOKEN" | gh secret set INSTAGRAM_ACCESS_TOKEN --repo "${{ github.repository }}"
+            echo "✅ Updated INSTAGRAM_ACCESS_TOKEN secret."
+          fi
+          if [ -n "$TH_TOKEN" ]; then
+            printf '%s' "$TH_TOKEN" | gh secret set THREADS_ACCESS_TOKEN --repo "${{ github.repository }}"
+            echo "✅ Updated THREADS_ACCESS_TOKEN secret."
+          fi
+
+      - name: Notify if automatic secret persistence is not configured
+        if: ${{ secrets.SOCIAL_SECRETS_ADMIN_TOKEN == '' && (steps.refresh.outputs.instagram_token != '' || steps.refresh.outputs.threads_token != '') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "Action Required: Renew Meta social tokens (60-day window)" \
+            --body "Instagram/Threads tokens were refreshed in this run, but \`SOCIAL_SECRETS_ADMIN_TOKEN\` is not configured so GitHub Actions could not overwrite repository secrets automatically. Add a fine-grained PAT with **Secrets: Read and write** on this repository as \`SOCIAL_SECRETS_ADMIN_TOKEN\` (see \`docs/guides/SOCIAL_SYNDICATION_GUIDE.md\`) or manually rotate \`INSTAGRAM_ACCESS_TOKEN\` and \`THREADS_ACCESS_TOKEN\` before day 60."

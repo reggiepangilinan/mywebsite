@@ -1,0 +1,110 @@
+name: Social Syndication
+
+on:
+  schedule:
+    # Check every 2 hours for newly published Contentful posts
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview target posts and captions without publishing or updating the ledger'
+        required: false
+        default: true
+        type: boolean
+      platforms:
+        description: 'Comma-separated platforms (e.g. instagram,threads) — blank = all configured'
+        required: false
+        default: ''
+        type: string
+      limit:
+        description: 'Maximum posts to publish in this run (20 covers all existing posts)'
+        required: false
+        default: '20'
+        type: string
+      delay_seconds:
+        description: 'Seconds to wait between posts during a batch run'
+        required: false
+        default: '45'
+        type: string
+      slug:
+        description: 'Optional single post slug to test or syndicate'
+        required: false
+        default: ''
+        type: string
+      order:
+        description: 'Backfill order (oldest posts first puts newest post on top of IG grid)'
+        required: false
+        default: 'oldest'
+        type: choice
+        options:
+          - oldest
+          - newest
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-syndication
+  cancel-in-progress: false
+
+jobs:
+  syndicate:
+    name: Syndicate Published Posts to Socials
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run social syndication
+        env:
+          CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_ACCESS_TOKEN: ${{ secrets.CONTENTFUL_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PLATFORMS: ${{ inputs.platforms }}
+          LIMIT: ${{ inputs.limit }}
+          DELAY_SECONDS: ${{ inputs.delay_seconds }}
+          SLUG: ${{ inputs.slug }}
+          ORDER: ${{ inputs.order }}
+        run: |
+          FLAGS=()
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$DRY_RUN" = "true" ]; then FLAGS+=(--dry-run); fi
+            if [ -n "$PLATFORMS" ]; then FLAGS+=("--platforms=$PLATFORMS"); fi
+            if [ -n "$LIMIT" ]; then FLAGS+=("--limit=$LIMIT"); fi
+            if [ -n "$DELAY_SECONDS" ]; then FLAGS+=("--delay-seconds=$DELAY_SECONDS"); fi
+            if [ -n "$SLUG" ]; then FLAGS+=("--slug=$SLUG"); fi
+            if [ -n "$ORDER" ]; then FLAGS+=("--order=$ORDER"); fi
+          else
+            # Scheduled runs syndicate newly published posts (or any remaining backlog)
+            FLAGS+=(--limit=20 --delay-seconds=45 --order=oldest)
+          fi
+
+          node scripts/social/syndicate.js "${FLAGS[@]}"
+
+      - name: Commit updated syndication ledger
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true)
+        run: |
+          if [ -n "$(git status --porcelain data/social-syndication.json 2>/dev/null)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/social-syndication.json
+            git commit -m "chore(social): update social syndication ledger [skip ci]"
+            git push
+          else
+            echo "No ledger changes to commit."
+          fi
