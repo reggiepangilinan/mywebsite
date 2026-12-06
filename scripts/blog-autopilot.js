@@ -83,7 +83,14 @@ const TECH_KEYWORDS = [
 ]
 
 function parseArgs(argv) {
-  const args = { command: argv[2] || '', dryRun: false, out: '', issueJson: '' }
+  const args = {
+    command: argv[2] || '',
+    dryRun: false,
+    out: '',
+    issueJson: '',
+    slug: '',
+    feedbackFile: '',
+  }
   for (let i = 3; i < argv.length; i += 1) {
     const token = argv[i]
     if (token === '--dry-run') {
@@ -93,6 +100,12 @@ function parseArgs(argv) {
       i += 1
     } else if (token === '--issue-json' && argv[i + 1]) {
       args.issueJson = argv[i + 1]
+      i += 1
+    } else if (token === '--slug' && argv[i + 1]) {
+      args.slug = argv[i + 1]
+      i += 1
+    } else if (token === '--feedback-file' && argv[i + 1]) {
+      args.feedbackFile = argv[i + 1]
       i += 1
     }
   }
@@ -815,6 +828,102 @@ Return JSON with this exact shape:
   }
 }
 
+async function runRevise(slug, feedback, dryRun) {
+  const cleanSlug = sanitizeSlug(slug)
+  const draftPath = path.join(DRAFTS_DIR, cleanSlug, 'index.md')
+  if (!fs.existsSync(draftPath)) {
+    throw new Error(`Draft file not found at drafts/${cleanSlug}/index.md`)
+  }
+
+  const currentMarkdown = fs.readFileSync(draftPath, 'utf8')
+  const frontmatterMatch = currentMarkdown.match(
+    /^---\n([\s\S]*?)\n---\n([\s\S]*)$/
+  )
+  if (!frontmatterMatch) {
+    throw new Error(`Invalid YAML frontmatter in drafts/${cleanSlug}/index.md`)
+  }
+
+  const frontmatter = frontmatterMatch[1]
+  const currentBody = frontmatterMatch[2].trim()
+  const cleanedFeedback = String(feedback || '')
+    .replace(/^(?:\/?revise:?)\s*/i, '')
+    .trim()
+
+  if (!cleanedFeedback) {
+    throw new Error('Revision feedback cannot be empty.')
+  }
+
+  if (dryRun) {
+    return {
+      action: 'revised',
+      slug: cleanSlug,
+      dryRun: true,
+      changeSummary: ['Dry-run revision check passed.'],
+    }
+  }
+
+  const systemInstruction = [
+    'You are editing a first-person technical blog post for a senior fullstack & web engineer.',
+    'Voice rules: strictly first person ("I" / "my", never "we" / "our"), candid, grounded, practical, tasteful emojis in section headers, zero corporate buzzwords.',
+    'Formatting rules: start body headings at ## (never # H1), NEVER use Markdown tables (use bullet lists or blockquotes instead).',
+    'Preserve existing strong sections while seamlessly weaving in the author’s new thoughts or edits.',
+    'Respond ONLY with valid JSON.',
+  ].join(' ')
+
+  const prompt = `
+Revise the following blog post body based on the author's feedback.
+
+Author's revision instructions:
+${cleanedFeedback}
+
+Current post body:
+${currentBody}
+
+Return JSON with this exact shape:
+{
+  "bodyMarkdown": "Full updated Markdown body (no YAML frontmatter, no H1, no Markdown tables).",
+  "changeSummary": [
+    "Short bullet 1 describing what changed",
+    "Short bullet 2 describing what changed"
+  ]
+}
+`
+
+  const revised = await callGeminiJson(prompt, systemInstruction)
+  const updatedBody = String(revised.bodyMarkdown || '').trim()
+  if (!updatedBody) {
+    throw new Error('Gemini returned empty revised bodyMarkdown.')
+  }
+
+  const nextMarkdown = `---\n${frontmatter}\n---\n\n${updatedBody}\n`
+  fs.writeFileSync(draftPath, nextMarkdown, 'utf8')
+
+  const bullets = (
+    Array.isArray(revised.changeSummary) && revised.changeSummary.length > 0
+      ? revised.changeSummary
+      : ['Applied your requested revisions to the draft.']
+  )
+    .map((item) => `- ${item}`)
+    .join('\n')
+
+  const commentBody = [
+    '## ✏️ Draft Revised & Pushed',
+    '',
+    `Updated \`drafts/${cleanSlug}/index.md\` based on your feedback:`,
+    '',
+    bullets,
+    '',
+    '_Reply with another `revise: ...` comment anytime if you want further tweaks!_',
+  ].join('\n')
+
+  return {
+    action: 'revised',
+    slug: cleanSlug,
+    changeSummary: revised.changeSummary || [],
+    commentBody,
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv)
   let result
@@ -827,9 +936,18 @@ async function main() {
     }
     const issue = JSON.parse(fs.readFileSync(args.issueJson, 'utf8'))
     result = await runRespond(issue, args.dryRun)
+  } else if (args.command === 'revise') {
+    if (!args.slug) {
+      throw new Error('Missing --slug <slug> for revise command.')
+    }
+    if (!args.feedbackFile || !fs.existsSync(args.feedbackFile)) {
+      throw new Error('Missing --feedback-file <path> for revise command.')
+    }
+    const feedback = fs.readFileSync(args.feedbackFile, 'utf8')
+    result = await runRevise(args.slug, feedback, args.dryRun)
   } else {
     throw new Error(
-      'Usage: node scripts/blog-autopilot.js <pitch|respond> [options]'
+      'Usage: node scripts/blog-autopilot.js <pitch|respond|revise> [options]'
     )
   }
 
