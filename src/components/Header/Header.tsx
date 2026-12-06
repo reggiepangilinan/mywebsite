@@ -22,7 +22,7 @@ export default function Header() {
   const pathname = usePathname()
   const isMenuOpen = menuOpenPath === pathname
   const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const firstMenuItemRef = useRef<HTMLAnchorElement>(null)
 
   const closeMenu = () => {
     setMenuOpenPath(null)
@@ -56,8 +56,8 @@ export default function Header() {
     setMenuOpenPath(nextOpen ? pathname : null)
     if (nextOpen) {
       setTimeout(() => {
-        closeButtonRef.current?.focus({ preventScroll: true })
-      }, 50)
+        firstMenuItemRef.current?.focus({ preventScroll: true })
+      }, 100)
     } else {
       menuButtonRef.current?.focus({ preventScroll: true })
     }
@@ -145,13 +145,19 @@ export default function Header() {
                 type="button"
                 className={styles.hamburger}
                 onClick={toggleMenu}
-                aria-label="Open navigation menu"
+                aria-label="Toggle navigation menu"
                 aria-expanded={isMenuOpen}
-                aria-controls="mobile-navigation-drawer"
+                aria-controls="navigation-menu"
               >
-                <span className={styles.hamburgerLine}></span>
-                <span className={styles.hamburgerLine}></span>
-                <span className={styles.hamburgerLine}></span>
+                <span
+                  className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                ></span>
+                <span
+                  className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                ></span>
+                <span
+                  className={`${styles.hamburgerLine} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                ></span>
               </button>
             </div>
 
@@ -220,108 +226,103 @@ export default function Header() {
         </nav>
       </header>
 
-      {isMenuOpen &&
+      {mounted &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            id="mobile-navigation-drawer"
-            className={styles.mobileDrawer}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation"
+            className={`${styles.mobileMenu} ${isMenuOpen ? styles.mobileMenuOpen : ''}`}
+            id="navigation-menu"
+            role="menu"
+            aria-label="Main navigation"
+            aria-hidden={!isMenuOpen}
           >
-            <div className={styles.mobileDrawerHeader}>
-              <Link href="/" className={styles.logo} onClick={handleNavClick}>
-                {SITE_CONFIG.name}
-              </Link>
-              <button
-                ref={closeButtonRef}
-                type="button"
-                className={styles.mobileDrawerClose}
-                onClick={() => {
-                  closeMenu()
-                  menuButtonRef.current?.focus({ preventScroll: true })
-                }}
-                aria-label="Close navigation menu"
+            <div className={styles.mobileNavLinks}>
+              <Link
+                ref={firstMenuItemRef}
+                href="/"
+                className={`${styles.mobileNavLink} ${isActive('/') ? styles.mobileNavLinkActive : ''}`}
+                onClick={handleNavClick}
+                role="menuitem"
+                tabIndex={isMenuOpen ? 0 : -1}
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
+                Home
+              </Link>
+              <Link
+                href="/blog"
+                className={`${styles.mobileNavLink} ${isActive('/blog') ? styles.mobileNavLinkActive : ''}`}
+                onClick={handleNavClick}
+                role="menuitem"
+                tabIndex={isMenuOpen ? 0 : -1}
+              >
+                Blog
+              </Link>
+              <Link
+                href="/about"
+                className={`${styles.mobileNavLink} ${isActive('/about') ? styles.mobileNavLinkActive : ''}`}
+                onClick={handleNavClick}
+                role="menuitem"
+                tabIndex={isMenuOpen ? 0 : -1}
+              >
+                About
+              </Link>
             </div>
 
-            <nav
-              className={styles.mobileDrawerBody}
-              aria-label="Mobile navigation links"
-            >
-              <div className={styles.mobileDrawerLinks}>
-                <Link
-                  href="/"
-                  className={`${styles.mobileDrawerLink} ${
-                    isActive('/') ? styles.mobileDrawerLinkActive : ''
-                  }`}
-                  onClick={handleNavClick}
+            <div className={styles.mobileSocialLinks}>
+              <a
+                href={SITE_CONFIG.social.github}
+                className={styles.mobileSocialLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleNavClick}
+                tabIndex={isMenuOpen ? 0 : -1}
+                aria-label="Visit Reggie's GitHub profile (opens in new tab)"
+              >
+                GitHub
+                <svg
+                  className={styles.externalIcon}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
                 >
-                  Home
-                </Link>
-                <Link
-                  href="/blog"
-                  className={`${styles.mobileDrawerLink} ${
-                    isActive('/blog') ? styles.mobileDrawerLinkActive : ''
-                  }`}
-                  onClick={handleNavClick}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
+                </svg>
+              </a>
+              <a
+                href={SITE_CONFIG.social.linkedin}
+                className={styles.mobileSocialLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleNavClick}
+                tabIndex={isMenuOpen ? 0 : -1}
+                aria-label="Visit Reggie's LinkedIn profile (opens in new tab)"
+              >
+                LinkedIn
+                <svg
+                  className={styles.externalIcon}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
                 >
-                  Blog
-                </Link>
-                <Link
-                  href="/about"
-                  className={`${styles.mobileDrawerLink} ${
-                    isActive('/about') ? styles.mobileDrawerLinkActive : ''
-                  }`}
-                  onClick={handleNavClick}
-                >
-                  About
-                </Link>
-              </div>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
+                </svg>
+              </a>
+            </div>
 
-              <div className={styles.mobileDrawerSocial}>
-                <a
-                  href={SITE_CONFIG.social.github}
-                  className={styles.mobileDrawerSocialLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleNavClick}
-                  aria-label="Visit Reggie's GitHub profile (opens in new tab)"
-                >
-                  <span>GitHub</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  href={SITE_CONFIG.social.linkedin}
-                  className={styles.mobileDrawerSocialLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleNavClick}
-                  aria-label="Visit Reggie's LinkedIn profile (opens in new tab)"
-                >
-                  <span>LinkedIn</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </nav>
-
-            <div className={styles.mobileDrawerFooter}>
+            <div className={styles.mobileThemeToggle} aria-label="Theme toggle">
               <ThemeToggle />
             </div>
           </div>,
