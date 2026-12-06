@@ -264,17 +264,12 @@
   }
 }
 
-/* Hide mobile social links on desktop */
-.mobileSocialLinks {
-  display: none;
-}
-
 @media (max-width: 768px) {
   .mobileControls {
     display: flex;
   }
 
-  .desktopSearchButton {
+  .navRight {
     display: none;
   }
 
@@ -286,172 +281,136 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    position: relative;
   }
+}
 
-  .navRight {
-    position: fixed;
-    top: var(--header-height);
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: calc(100vh - var(--header-height));
-    height: calc(100dvh - var(--header-height));
-    background: var(--color-bg);
-    padding: 32px 20px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    transform: translateX(100%);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-      opacity 0.25s ease,
-      visibility 0s linear 0.35s;
-    z-index: var(--z-sticky);
-    overflow-y: auto;
-    box-sizing: border-box;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
+/* ==========================================================================
+   Full-Viewport Portaled Mobile Navigation Drawer (mounted on document.body)
+   ========================================================================== */
 
-  .navRight.navRightOpen {
-    transform: translateX(0);
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-      opacity 0.25s ease,
-      visibility 0s linear;
-  }
+.mobileDrawer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: contain;
+}
 
-  .navLinks {
-    flex-direction: column;
-    gap: 0;
-    align-items: stretch;
-    width: 100%;
-  }
+.mobileDrawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--header-height);
+  padding: env(safe-area-inset-top, 0px) var(--space-xl) 0 var(--space-xl);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
 
-  .navRight .navLinks {
-    animation: slideInItems 0.4s ease 0.1s both;
-  }
+.mobileDrawerClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: opacity var(--transition-base);
+  -webkit-tap-highlight-color: transparent;
+}
 
-  @keyframes slideInItems {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+.mobileDrawerClose:hover {
+  opacity: 0.75;
+}
 
-  .navLink {
-    font-family: var(--font-family);
-    padding: 16px 0;
-    border-radius: 0;
-    transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    font-size: 1.1rem;
-    font-weight: var(--font-weight-medium);
-    width: 100%;
-    text-align: left;
-    border-bottom: none;
-    display: block;
-    color: var(--color-text);
-    /* Remove tap highlight for mobile */
-    -webkit-tap-highlight-color: transparent;
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-  }
+.mobileDrawerClose:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
-  .navLink:hover {
-    background-color: var(--color-bg-secondary);
-    color: var(--color-text);
-  }
+.mobileDrawerBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: var(--space-2xl) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xl);
+}
 
-  .navLink.active {
-    color: var(--color-text);
-    font-weight: var(--font-weight-bold);
-  }
+.mobileDrawerLinks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
 
-  .navLink.active::after {
-    display: none; /* Remove underline on mobile */
-  }
+.mobileDrawerLink {
+  display: block;
+  padding: var(--space-md) 0;
+  font-family: var(--font-family);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
 
-  /* Mobile social links */
-  .mobileSocialLinks {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    align-items: stretch;
-    width: 100%;
-    animation: slideInItems 0.4s ease 0.15s both;
-  }
+.mobileDrawerLink:hover,
+.mobileDrawerLinkActive {
+  color: var(--color-text);
+  text-decoration: none;
+}
 
-  .mobileSocialLink {
-    font-family: var(--font-family);
-    padding: 16px 0;
-    border-radius: 0;
-    transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    font-size: 1.1rem;
-    font-weight: var(--font-weight-medium);
-    width: 100%;
-    border-bottom: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-decoration: none;
-    /* Match inactive nav link color */
-    color: var(--color-text-secondary);
-    /* Remove tap highlight for mobile */
-    -webkit-tap-highlight-color: transparent;
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-  }
+.mobileDrawerLinkActive {
+  font-weight: var(--font-weight-bold);
+}
 
-  .mobileSocialLink:hover {
-    background-color: var(--color-bg-secondary);
-    color: var(--color-text);
-  }
+.mobileDrawerSocial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
 
-  /* External link icon */
-  .externalIcon {
-    width: 16px;
-    height: 16px;
-    margin-left: 0;
-    display: inline-block;
-    vertical-align: middle;
-    opacity: 0.7;
-    transition: opacity 0.2s ease;
-    /* Inherit color from parent's gradient or text color */
-    stroke: currentColor;
-    flex-shrink: 0;
-  }
+.mobileDrawerSocialLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
 
-  .mobileSocialLink:hover .externalIcon {
-    opacity: 1;
-  }
+.mobileDrawerSocialLink:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
 
-  /* Mobile theme toggle spacing */
-  .navRight > .navLinks,
-  .navRight > .mobileSocialLinks {
-    width: 100%;
-  }
-
-  .navRight .themeToggle {
-    margin-top: auto;
-    align-self: flex-start;
-    width: auto !important;
-    max-width: fit-content;
-    margin-left: 0;
-    margin-right: auto;
-    animation: slideInItems 0.4s ease 0.2s both;
-  }
+.mobileDrawerFooter {
+  padding: var(--space-lg) var(--space-xl)
+    calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
 }
