@@ -70,8 +70,6 @@ jobs:
           GITHUB_REPO: ${{ github.repository }}
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
-          CONTENTFUL_PREVIEW_SECRET: ${{ secrets.CONTENTFUL_PREVIEW_SECRET }}
-          SITE_DOMAIN: 'reggiepangilinan.com'
         run: |
           git fetch origin main
           CHANGED_DRAFTS=$(git diff --name-only origin/main...HEAD -- drafts/ || true)
@@ -85,7 +83,7 @@ jobs:
           MARKER="<!-- blog-pr-preview -->"
           {
             echo "$MARKER"
-            echo "## 🚀 Live Draft Preview"
+            echo "## 👀 Draft & Preview"
             echo ""
           } > /tmp/preview-comment.md
 
@@ -95,16 +93,10 @@ jobs:
             [ -f "$DRAFT_MD" ] || continue
 
             CONTENTFUL_URL=""
-            SIGNED_PREVIEW_URL=""
 
             if [ -n "$CONTENTFUL_SPACE_ID" ] && [ -n "$CONTENTFUL_MANAGEMENT_TOKEN" ]; then
               if node scripts/create-contentful-draft.js "$DRAFT_MD" > /tmp/contentful-sync.log 2>&1; then
                 CONTENTFUL_URL=$(grep -oE 'https://app\.contentful\.com/spaces/[^[:space:]]+' /tmp/contentful-sync.log | tail -n 1 || true)
-                if [ -n "$CONTENTFUL_PREVIEW_SECRET" ]; then
-                  git checkout origin/main -- scripts/blog-autopilot.js
-                  SIGNED_PREVIEW_URL=$(node scripts/blog-autopilot.js sign-preview --slug "$SLUG" | jq -r '.url // empty' || true)
-                  git checkout HEAD -- scripts/blog-autopilot.js
-                fi
               else
                 echo "::warning::Contentful draft sync failed for ${SLUG}."
                 cat /tmp/contentful-sync.log
@@ -116,15 +108,12 @@ jobs:
 
             {
               echo "### \`${SLUG}\`"
-              if [ -n "$SIGNED_PREVIEW_URL" ]; then
-                echo "- 🚀 **[Preview Live Blog Post on reggiepangilinan.com](${SIGNED_PREVIEW_URL})** _(1-click preview, expires in 7 days)_"
+              if [ -n "$CONTENTFUL_URL" ]; then
+                echo "- ✨ **[Open Draft in Contentful Studio](${CONTENTFUL_URL})** _(click **Open preview** inside Contentful for live Next.js preview)_"
               fi
               echo "- 📖 **[Read Rendered Markdown on GitHub](${MD_URL})**"
               if [ -f "drafts/${SLUG}/images/hero.png" ]; then
                 echo "- 🖼️ **[View 1600×900 Hero Poster](${HERO_URL})**"
-              fi
-              if [ -n "$CONTENTFUL_URL" ]; then
-                echo "- ✨ **[Open Draft in Contentful Studio](${CONTENTFUL_URL})**"
               fi
               echo ""
             } >> /tmp/preview-comment.md
