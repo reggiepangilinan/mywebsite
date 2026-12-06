@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
   const expParam = searchParams.get('exp')
   const sigParam = searchParams.get('sig')
 
-  const expectedSecret = process.env.CONTENTFUL_PREVIEW_SECRET
+  const expectedSecret = process.env.CONTENTFUL_PREVIEW_SECRET?.trim()
   if (!expectedSecret) {
     return NextResponse.json(
       { error: 'Draft preview is not configured' },
@@ -89,7 +89,10 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const hasValidSecret = Boolean(secret && secretsMatch(secret, expectedSecret))
+  const trimmedSecret = secret?.trim()
+  const hasValidSecret = Boolean(
+    trimmedSecret && secretsMatch(trimmedSecret, expectedSecret)
+  )
 
   if (rawSlug) {
     const slug = normalizeSlug(rawSlug)
