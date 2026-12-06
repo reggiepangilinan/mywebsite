@@ -1,6 +1,6 @@
 ---
 title: 'How I Automated My Entire Blog Workflow (From Phone Grilling to Live Preview for $0)'
-subtitle: 'A plain-English deep dive into how I wired GitHub Actions, GitHub Issues, Google Gemini, headless Chrome, and Contentful into a twice-weekly, phone-friendly blogging loop—without turning my blog into AI slop.'
+subtitle: 'A plain-English deep dive into how I wired GitHub Actions, GitHub Issues, Google Gemini, headless Chrome, and Contentful into a twice-weekly, phone-friendly blogging loop—while keeping my own voice in every post.'
 slug: 'automating-my-blog-workflow-github-actions-gemini'
 excerpt: 'Want to blog consistently to learn new tech without spending every evening staring at a blank editor? Here is how I built a $0 automated blogging loop using GitHub Actions, Gemini, Gmail replies, fact-checking, 1-click signed previews, and alternating Swiss hero posters.'
 author: 'Reggie Pangilinan'
@@ -20,7 +20,7 @@ I started writing on [reggiepangilinan.com](https://reggiepangilinan.com) for a 
 
 The problem was never ideas. The problem was friction. By the time I read the news, decide on a topic, open a code editor, design a cover image, fact-check my claims, and wire up my CMS, a week has already disappeared.
 
-At the same time, I did **not** want one of those "fully autonomous AI content farms" that scrapes Hacker News and spits out soulless articles nobody asked for. If my name is on a post, the opinions, skepticism, and real-world engineering lessons have to be mine.
+At the same time, I still wanted every post with my name on it to reflect my own thoughts, experience, and real-world engineering takeaways—not just an automated summary of the news.
 
 So I built a middle path: an **automated blog autopilot** that pitches me trending topics twice a week, **grills me for my real opinions right from Gmail on my phone**, fact-checks every claim against live URLs, generates a bespoke Swiss-style hero poster, runs all my repository checks, and hands me a **1-click live preview link** inside a GitHub Pull Request—all for **\$0/month**.
 
