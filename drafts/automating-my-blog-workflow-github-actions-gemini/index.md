@@ -77,7 +77,7 @@ Once I answer the grilling questions, [`scripts/blog-autopilot.js`](https://gith
 
 ### Step 4: 1-Click Live Preview & Mobile `revise:` Loops
 
-Opening a PR isn't the end of editing—usually a first draft still needs tightening. So as soon as the PR opens, the workflow automatically syncs the post and hero image to **Contentful as an unpublished draft** (reusing [`scripts/create-contentful-draft.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/create-contentful-draft.js)) and drops a **1-click signed preview link** right at the top of the PR description.
+Opening a PR isn't the end of editing—usually a first draft still needs tightening. So whenever **any** PR touches `drafts/**`, [`.github/workflows/blog-pr-preview.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/blog-pr-preview.yml) automatically syncs the post and images to **Contentful as an unpublished draft** (reusing [`scripts/create-contentful-draft.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/create-contentful-draft.js)) and posts an in-place **🚀 Live Draft Preview** comment right on the PR.
 
 One tap from my phone opens `/api/draft?slug=<slug>&exp=<unix>&sig=<hmac>` via [`src/app/api/draft/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/draft/route.ts), which verifies the signature using [Next.js Draft Mode](https://nextjs.org/docs/app/guides/draft-mode) and redirects straight to the live rendered post on my site.
 
@@ -88,6 +88,15 @@ revise: ease readers into the concepts and drop unnecessary acronyms
 ```
 
 GitHub Actions checks out the `blog/<slug>` branch, applies my edits, re-runs the fact-checker and all build checks, pushes a new commit to the same PR, re-syncs the unpublished Contentful draft, and replies with an updated 1-click preview link.
+
+## 🔀 Multiple Ways In, One Consistent Result
+
+One design decision I am really happy with is that I am not locked into a single way of starting a post. I keep the exact same editorial rules, plain-English voice, fact-checking bar, and Swiss hero poster standards synced across **both**:
+
+- **The GitHub Actions workflow** — hands-free twice-weekly pitches and ad-hoc `[Blog Idea]` issues driven from Gmail or GitHub Mobile.
+- **A reusable AI agent skill (`blog-autopilot`) + [`AGENTS.md`](https://github.com/reggiepangilinan/mywebsite/blob/main/AGENTS.md)** — for interactive desktop sessions whenever I want to brainstorm live, generate custom diagrams, or polish a deep-dive post directly in my editor.
+
+Because both paths follow the same guidelines and land as a Pull Request touching `drafts/**`, they flow through the exact same CI checks, automatic Contentful draft sync, and 1-click live preview comment—giving me consistent results no matter how I start a post.
 
 ## 🛡️ 5 Guardrails That Keep an Automated Blog Honest
 
@@ -108,7 +117,7 @@ None of this worked perfectly on the first run. Shipping a real test post immedi
 - **Retired Gemini Model IDs (`HTTP 404`):** My very first live run failed because older `gemini-2.5-*` model names were already retired on the [Gemini API](https://ai.google.dev/gemini-api/docs/models). Instead of hardcoding a single model name again, I added **live `/v1beta/models` auto-discovery** in [`scripts/blog-autopilot.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/blog-autopilot.js)—if a configured model ever returns `404` or `429`, the script queries the live model list and falls back automatically.
 - **Free-Tier Image API Limits (`HTTP 429`):** Google AI Studio's free tier gives generous text quota (~6 calls/week is barely a blip), but image generation models return `429` without billing attached. Building the **HTML/SVG + `qrcode` + headless Chrome fallback** turned a paid dependency into a \$0, razor-sharp vector poster generator.
 - **Stale Scripts on Older PR Branches:** When I tested `revise:` on my first draft PR, the job failed because checking out the PR branch loaded an _older_ copy of `scripts/blog-autopilot.js` from before `revise` existed! Fixing the workflow to always run `origin/main`'s latest script solved that permanently.
-- **An AI Fact-Check Miss on Cryptography:** On my very first automated post about AI cryptanalysis, the first draft casually suggested switching from RSA to Ed25519 as protection—ignoring that Ed25519 is _also_ classical elliptic-curve math, not post-quantum! Catching that mistake is what convinced me to make the **second-pass fact-check + live reference verification** mandatory on every single post.
+- **Tightening Technical Fact-Checking:** Reviewing an early automated draft reminded me how easily an AI can gloss over subtle technical nuances—which is what led me to make the **second-pass fact-check + live reference verification** mandatory on every single post.
 
 ## 💰 What Does All of This Cost?
 
