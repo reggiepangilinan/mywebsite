@@ -38,7 +38,14 @@ The workflow runs natively on **GitHub Actions + GitHub Issues + Google Gemini A
 - `1`, `2`, or `3` — Pick a pitched topic to start the grilling round.
 - Include `write it` — Skip extra grilling and go straight to drafting + PR.
 - `skip` — Skip this cycle and close the issue.
-- `revise: <your notes>` _(on any open `blog/*` PR)_ — Automatically applies your edits to `drafts/<slug>/index.md`, re-runs all CI checks, pushes a new commit to the same PR, and replies with a summary of what changed.
+- `revise: <your notes>` _(on any open `blog/*` PR)_ — Automatically applies your edits to `drafts/<slug>/index.md`, re-runs all CI checks, pushes a new commit to the same PR, re-syncs the unpublished Contentful draft, and replies with updated preview links.
+
+### Draft & Live Preview Right From the PR
+
+Every automated `blog/*` PR (and every `revise:` update) automatically syncs the post as an **unpublished draft** in Contentful and adds clickable, secret-safe preview links to the PR:
+
+- **Rendered Markdown on GitHub** (`drafts/<slug>/index.md`) & **Hero Poster** (`drafts/<slug>/images/hero.png`).
+- **Contentful Studio Draft Entry** (`https://app.contentful.com/spaces/<space>/entries/<id>`) — click **Open preview** inside Contentful to inspect the live Next.js rendered draft without exposing `CONTENTFUL_PREVIEW_SECRET` in a public PR.
 
 ## Security Guardrails
 
@@ -52,6 +59,14 @@ When you are on desktop in Antigravity, you can invoke the **`blog-autopilot`** 
 
 - Live interactive grilling on an ad-hoc topic or URL.
 - Generating or upgrading a bespoke `1600×900` Swiss International Style hero poster (`drafts/<slug>/images/hero.png`) or mobile-friendly portrait (`3:4`) infographic.
+
+## Hero Poster Generation (Alternating + Zero-Miss Fallback)
+
+Every automated blog draft guarantees a `1600×900` Swiss International Style `drafts/<slug>/images/hero.png` by alternating across posts:
+
+1. **AI Image API** (even post count): Calls Gemini image generation first.
+2. **HTML/SVG + `qrcode` + Headless Chrome** (odd post count): Renders a bespoke `1600×900` Swiss International Style HTML/SVG poster with a real scannable QR code and snaps `hero.png` via preinstalled headless Chrome.
+3. **Immediate Fallback**: If the AI image API fails (e.g., free-tier HTTP `429` or `404`), `scripts/blog-autopilot.js` **immediately falls back** to the HTML/SVG + headless Chrome generator so no blog post ever ships without a hero image.
 
 ## Social Distribution (Phased)
 
