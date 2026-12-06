@@ -1,8 +1,8 @@
 ---
-title: 'How I Automated My Entire Blog Workflow (From Phone Grilling to Live Preview for $0)'
+title: 'How I Automated My Entire Blog Workflow (From Phone Grilling to Contentful Preview for $0)'
 subtitle: 'A plain-English deep dive into how I wired GitHub Actions, GitHub Issues, Google Gemini, headless Chrome, and Contentful into a twice-weekly, phone-friendly blogging loop—while keeping my own voice in every post.'
 slug: 'automating-my-blog-workflow-github-actions-gemini'
-excerpt: 'Want to blog consistently to learn new tech without spending every evening staring at a blank editor? Here is how I built a $0 automated blogging loop using GitHub Actions, Gemini, Gmail replies, fact-checking, 1-click signed previews, and alternating Swiss hero posters.'
+excerpt: 'Want to blog consistently to learn new tech without spending every evening staring at a blank editor? Here is how I built a $0 automated blogging loop using GitHub Actions, Gemini, Gmail replies, fact-checking, Contentful Studio draft previews, and alternating Swiss hero posters.'
 author: 'Reggie Pangilinan'
 featuredImage: './images/hero.png'
 publishDate: '2026-12-06'
@@ -22,7 +22,7 @@ The problem was never ideas. The problem was friction. By the time I read the ne
 
 At the same time, I still wanted every post with my name on it to reflect my own thoughts, experience, and real-world engineering takeaways—not just an automated summary of the news.
 
-So I built a middle path: an **automated blog autopilot** that pitches me trending topics twice a week, **grills me for my real opinions right from Gmail on my phone**, fact-checks every claim against live URLs, generates a bespoke Swiss-style hero poster, runs all my repository checks, and hands me a **1-click live preview link** inside a GitHub Pull Request—all for **\$0/month**.
+So I built a middle path: an **automated blog autopilot** that pitches me trending topics twice a week, **grills me for my real opinions right from Gmail on my phone**, fact-checks every claim against live URLs, generates a bespoke Swiss-style hero poster, runs all my repository checks, and hands me a direct **Contentful Studio draft link** right inside a GitHub Pull Request—all for **\$0/month**.
 
 Before I show how all the moving parts fit together, I want to explain the basic building blocks in plain English so anyone can follow along.
 
@@ -35,7 +35,7 @@ If you strip away the buzzwords, this entire automation relies on six everyday w
 - **3. GitHub Issues as a Mobile Inbox (Reply From Gmail!):** I wanted to reply from my phone without building a custom mobile app or paying for a server. GitHub has a super underrated superpower: whenever a GitHub Issue is assigned to you, GitHub emails you in **Gmail**—and **replying directly to that email from the Gmail app on your phone automatically posts your reply as a comment on the Issue**. Voice-to-text brain dumps work great here.
 - **4. Event-Driven Triggers (Instant Replies, Zero Polling):** Instead of checking for my reply once an hour, GitHub Actions listens to the `issue_comment` event. The moment I hit Send on my phone, GitHub wakes up the workflow in roughly **15 seconds**.
 - **5. Headless Chrome (A Browser Without a Window):** To create crisp `1600×900` hero posters without paying for an image API, my script builds a tiny HTML + SVG webpage, injects a real scannable QR code, and opens it in **headless Chrome** (normal Google Chrome running invisibly in the terminal) to snap a pixel-perfect PNG screenshot.
-- **6. HMAC Signed Preview Links (An Expiring VIP Pass):** My site is a **public** GitHub repository, so I can never paste my master Contentful preview secret into a PR description. Instead, my workflow signs a single-post, **7-day expiring link** using HMAC-SHA256—a one-way cryptographic signature that unlocks _only_ that one draft without ever revealing the master secret.
+- **6. Secret-Safe Contentful Draft Previews:** My site is a **public** GitHub repository, so I never expose my preview secret in a PR comment. Instead, GitHub Actions syncs each PR draft directly to **Contentful Studio** as an unpublished entry and posts a direct link—one click on **Open preview** inside Contentful launches [Next.js Draft Mode](https://nextjs.org/docs/app/guides/draft-mode) with the preview secret safely locked inside Contentful.
 
 > **The core idea:** AI handles the busywork (news gathering, formatting, fact-check auditing, poster rendering, and Git plumbing), while I stay 100% in charge of the opinions, editorial direction, and the final Publish button.
 
@@ -43,7 +43,7 @@ If you strip away the buzzwords, this entire automation relies on six everyday w
 
 Here is how a post actually travels from a morning coffee thought on my phone to a live article on my website:
 
-![Six-step automated blog workflow from Wed and Sat cron pitch to Gmail grilling, fact-checking, 1-click preview, and Contentful publish](./images/end-to-end-loop.jpg)
+![Six-step automated blog workflow from Wed and Sat cron pitch to Gmail grilling, fact-checking, Contentful Studio preview, and publish](./images/end-to-end-loop.jpg)
 
 ### Step 1: Twice-Weekly Topic Pitch (or Ad-Hoc Anytime)
 
@@ -75,11 +75,13 @@ Once I answer the grilling questions, [`scripts/blog-autopilot.js`](https://gith
 3. **Zero-Miss Alternating Hero Poster**: Deliberately alternates across posts between **AI image generation** and **code-generated HTML/SVG + `qrcode` + headless Chrome** (`1600×900`). If the AI image API is ever rate-limited or unavailable on a free-tier key, it **immediately falls back** to the HTML/SVG + Chrome generator so no post ever ships without `images/hero.png`.
 4. **Full CI Verification & Social Distribution Kit**: Runs `npm run lint`, `npm run type-check`, `npm run guards`, and `npm run build`, opens a Pull Request on branch `blog/<slug>`, and attaches ready-to-paste copy for **X**, **LinkedIn**, and **Reddit** (keeping Reddit manual so I never trip self-promotion spam filters).
 
-### Step 4: 1-Click Live Preview & Mobile `revise:` Loops
+### Step 4: Contentful Studio Preview & Mobile `revise:` Loops
 
-Opening a PR isn't the end of editing—usually a first draft still needs tightening. So whenever **any** PR touches `drafts/**`, [`.github/workflows/blog-pr-preview.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/blog-pr-preview.yml) automatically syncs the post and images to **Contentful as an unpublished draft** (reusing [`scripts/create-contentful-draft.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/create-contentful-draft.js)) and posts an in-place **🚀 Live Draft Preview** comment right on the PR.
+Opening a PR isn't the end of editing—usually a first draft still needs tightening. So whenever **any** PR touches `drafts/**`, [`.github/workflows/blog-pr-preview.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/blog-pr-preview.yml) automatically syncs the post and images to **Contentful as an unpublished draft** (reusing [`scripts/create-contentful-draft.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/create-contentful-draft.js)) and posts an in-place **👀 Draft & Preview** comment right on the PR linking directly to:
 
-One tap from my phone opens `/api/draft?slug=<slug>&exp=<unix>&sig=<hmac>` via [`src/app/api/draft/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/draft/route.ts), which verifies the signature using [Next.js Draft Mode](https://nextjs.org/docs/app/guides/draft-mode) and redirects straight to the live rendered post on my site.
+- **Contentful Studio** (click **Open preview** inside Contentful to view the live Next.js draft via [`src/app/api/draft/route.ts`](https://github.com/reggiepangilinan/mywebsite/blob/main/src/app/api/draft/route.ts))
+- **Rendered Markdown on GitHub** (`drafts/<slug>/index.md`)
+- **The `1600×900` Hero Poster** (`drafts/<slug>/images/hero.png`)
 
 If I spot anything I want to tweak—too much jargon, a missing angle, or a sharper takeaway—I just reply on the PR with:
 
@@ -87,7 +89,7 @@ If I spot anything I want to tweak—too much jargon, a missing angle, or a shar
 revise: ease readers into the concepts and drop unnecessary acronyms
 ```
 
-GitHub Actions checks out the `blog/<slug>` branch, applies my edits, re-runs the fact-checker and all build checks, pushes a new commit to the same PR, re-syncs the unpublished Contentful draft, and replies with an updated 1-click preview link.
+GitHub Actions checks out the `blog/<slug>` branch, applies my edits, re-runs the fact-checker and all build checks, pushes a new commit to the same PR, and re-syncs the unpublished Contentful draft automatically.
 
 ## 🔀 Multiple Ways In, One Consistent Result
 
@@ -96,17 +98,17 @@ One design decision I am really happy with is that I am not locked into a single
 - **The GitHub Actions workflow** — hands-free twice-weekly pitches and ad-hoc `[Blog Idea]` issues driven from Gmail or GitHub Mobile.
 - **A reusable AI agent skill (`blog-autopilot`) + [`AGENTS.md`](https://github.com/reggiepangilinan/mywebsite/blob/main/AGENTS.md)** — for interactive desktop sessions whenever I want to brainstorm live, generate custom diagrams, or polish a deep-dive post directly in my editor.
 
-Because both paths follow the same guidelines and land as a Pull Request touching `drafts/**`, they flow through the exact same CI checks, automatic Contentful draft sync, and 1-click live preview comment—giving me consistent results no matter how I start a post.
+Because both paths follow the same guidelines and land as a Pull Request touching `drafts/**`, they flow through the exact same CI checks, automatic Contentful draft sync, and PR preview comment—giving me consistent results no matter how I start a post.
 
 ## 🛡️ 5 Guardrails That Keep an Automated Blog Honest
 
 Building automation on a **public** repository with AI in the loop forces you to think defensively from day one. Here are the five guardrails I wired in:
 
-![Five guardrails for an honest automated blog covering owner lock, mandatory fact-check, 7-day signed previews, zero-miss hero posters, and human publish gate](./images/safety-and-integrity-guardrails.jpg)
+![Five guardrails for an honest automated blog covering owner lock, mandatory fact-check, secret-safe Contentful Studio previews, zero-miss hero posters, and human publish gate](./images/safety-and-integrity-guardrails.jpg)
 
 - **1. Owner-Only Actor Lock:** Every comment and issue trigger in [`blog-autopilot-respond.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/blog-autopilot-respond.yml) checks `github.actor == github.repository_owner`. Random visitors or bots commenting on a public issue cannot burn my API quota or open PRs.
 - **2. Strict Fact-Checking & Omission Rule:** If a factual claim cannot be backed by a valid, reachable reference, the pipeline omits it rather than guessing. Every cited URL is live-checked before the PR opens.
-- **3. Single-Slug, Expiring HMAC Preview Links:** Public PRs never contain `CONTENTFUL_PREVIEW_SECRET`. Each signed link unlocks only one specific slug and expires automatically after 7 days.
+- **3. Secret-Safe Draft Previews:** Public PRs never expose `CONTENTFUL_PREVIEW_SECRET`. Every PR links straight to the unpublished entry in Contentful Studio, where previewing stays safely behind my Contentful login.
 - **4. Zero-Miss Hero Posters (No External Image Links):** Contentful only embeds local `./images/...` assets, so the script strips any external `https://...` image links automatically and guarantees a local `1600×900` `images/hero.png` via the Chrome fallback.
 - **5. Human Merge & Publish Gate:** Nothing ever auto-merges to `main` and nothing ever auto-publishes in Contentful. Every post still passes my own eyes before going live.
 
