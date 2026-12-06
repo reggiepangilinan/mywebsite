@@ -38,7 +38,14 @@ The workflow runs natively on **GitHub Actions + GitHub Issues + Google Gemini A
 - `1`, `2`, or `3` — Pick a pitched topic to start the grilling round.
 - Include `write it` — Skip extra grilling and go straight to drafting + PR.
 - `skip` — Skip this cycle and close the issue.
-- `revise: <your notes>` _(on any open `blog/*` PR)_ — Automatically applies your edits to `drafts/<slug>/index.md`, re-runs all CI checks, pushes a new commit to the same PR, and replies with a summary of what changed.
+- `revise: <your notes>` _(on any open `blog/*` PR)_ — Automatically applies your edits to `drafts/<slug>/index.md`, re-runs all CI checks, pushes a new commit to the same PR, re-syncs the unpublished Contentful draft, and replies with updated preview links.
+
+### Draft & Live Preview Right From the PR
+
+Every automated `blog/*` PR (and every `revise:` update) automatically syncs the post as an **unpublished draft** in Contentful and adds clickable, secret-safe preview links to the PR:
+
+- **Rendered Markdown on GitHub** (`drafts/<slug>/index.md`) & **Hero Poster** (`drafts/<slug>/images/hero.png`).
+- **Contentful Studio Draft Entry** (`https://app.contentful.com/spaces/<space>/entries/<id>`) — click **Open preview** inside Contentful to inspect the live Next.js rendered draft without exposing `CONTENTFUL_PREVIEW_SECRET` in a public PR.
 
 ## Security Guardrails
 
