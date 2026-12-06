@@ -8,7 +8,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
+import { lockBodyScroll } from '@/lib/scroll-lock'
 import styles from './PostShareBar.module.css'
 
 export interface PostShareBarProps {
@@ -223,14 +225,15 @@ export default function PostShareBar({
 
   const handleCloseQr = useCallback(() => {
     setIsQrOpen(false)
-    triggerButtonRef.current?.focus()
+    triggerButtonRef.current?.focus({ preventScroll: true })
   }, [])
 
-  // Handle Escape key and focus inside QR modal
+  // Handle Escape key, background scroll lock, and focus inside QR modal
   useEffect(() => {
     if (!isQrOpen) return
 
-    closeButtonRef.current?.focus()
+    const unlock = lockBodyScroll()
+    closeButtonRef.current?.focus({ preventScroll: true })
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -239,7 +242,10 @@ export default function PostShareBar({
     }
 
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      unlock()
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [isQrOpen, handleCloseQr])
 
   const downloadFilename =
@@ -298,79 +304,82 @@ export default function PostShareBar({
         </span>
       </div>
 
-      {isQrOpen && (
-        <div
-          className={styles.modalBackdrop}
-          onClick={handleCloseQr}
-          role="presentation"
-        >
+      {isQrOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={dialogTitleId}
-            onClick={(event) => event.stopPropagation()}
+            className={styles.modalBackdrop}
+            onClick={handleCloseQr}
+            role="presentation"
           >
-            <div className={styles.modalHeader}>
-              <div>
-                <p className={styles.modalEyebrow}>Scan to read</p>
-                <h2 id={dialogTitleId} className={styles.modalTitle}>
-                  {title}
-                </h2>
-              </div>
-              <button
-                ref={closeButtonRef}
-                type="button"
-                onClick={handleCloseQr}
-                className={styles.closeButton}
-                aria-label="Close QR code dialog"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-
-            <div className={styles.qrFrame}>
-              {qrSvg ? (
-                <div
-                  className={styles.qrSvg}
-                  dangerouslySetInnerHTML={{ __html: qrSvg }}
-                  aria-label={`QR code for ${title}`}
-                />
-              ) : (
-                <div className={styles.qrPlaceholder}>Generating QR…</div>
-              )}
-            </div>
-
-            <p className={styles.modalUrl} title={url}>
-              {url}
-            </p>
-
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className={`${styles.modalPrimaryButton} ${
-                  copied ? styles.copied : ''
-                }`}
-              >
-                {copied ? <CheckIcon /> : <LinkIcon />}
-                <span>{copied ? 'Link copied' : 'Copy link'}</span>
-              </button>
-
-              {qrPngUrl && (
-                <a
-                  href={qrPngUrl}
-                  download={`${downloadFilename}-qr.png`}
-                  className={styles.modalSecondaryButton}
+            <div
+              className={styles.modal}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={dialogTitleId}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className={styles.modalHeader}>
+                <div>
+                  <p className={styles.modalEyebrow}>Scan to read</p>
+                  <h2 id={dialogTitleId} className={styles.modalTitle}>
+                    {title}
+                  </h2>
+                </div>
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={handleCloseQr}
+                  className={styles.closeButton}
+                  aria-label="Close QR code dialog"
                 >
-                  <DownloadIcon />
-                  <span>Download PNG</span>
-                </a>
-              )}
+                  <CloseIcon />
+                </button>
+              </div>
+
+              <div className={styles.qrFrame}>
+                {qrSvg ? (
+                  <div
+                    className={styles.qrSvg}
+                    dangerouslySetInnerHTML={{ __html: qrSvg }}
+                    aria-label={`QR code for ${title}`}
+                  />
+                ) : (
+                  <div className={styles.qrPlaceholder}>Generating QR…</div>
+                )}
+              </div>
+
+              <p className={styles.modalUrl} title={url}>
+                {url}
+              </p>
+
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className={`${styles.modalPrimaryButton} ${
+                    copied ? styles.copied : ''
+                  }`}
+                >
+                  {copied ? <CheckIcon /> : <LinkIcon />}
+                  <span>{copied ? 'Link copied' : 'Copy link'}</span>
+                </button>
+
+                {qrPngUrl && (
+                  <a
+                    href={qrPngUrl}
+                    download={`${downloadFilename}-qr.png`}
+                    className={styles.modalSecondaryButton}
+                  >
+                    <DownloadIcon />
+                    <span>Download PNG</span>
+                  </a>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   )
 }

@@ -16,14 +16,8 @@
   z-index: var(--z-sticky);
   width: 100%;
   height: var(--header-height);
-  contain: layout style;
   display: flex;
   align-items: center;
-  /* Prevent layout shift and flicker */
-  will-change: auto;
-  transform: translateZ(0);
-  /* Safari-specific fixes */
-  -webkit-transform: translateZ(0);
   box-sizing: border-box;
 }
 
@@ -297,47 +291,41 @@
 
   .navRight {
     position: fixed;
-    top: 68px; /* Start below the header */
+    top: var(--header-height);
     left: 0;
     right: 0;
     bottom: 0;
-    width: 100vw;
-    height: calc(100vh - 68px);
-    height: calc(100dvh - 68px); /* Dynamic viewport height for mobile */
+    width: 100%;
+    height: calc(100vh - var(--header-height));
+    height: calc(100dvh - var(--header-height));
     background: var(--color-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    padding-top: 32px; /* Just padding, not header height + padding */
-    padding-left: 20px;
-    padding-right: 20px;
-    padding-bottom: 32px;
+    padding: 32px 20px;
     flex-direction: column;
-    align-items: flex-start; /* Force left alignment for all children */
+    align-items: flex-start;
     gap: 0;
     transform: translateX(100%);
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
     transition:
-      transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-      opacity 0.3s ease,
-      visibility 0s linear 0.4s;
-    z-index: 1001;
+      transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+      opacity 0.25s ease,
+      visibility 0s linear 0.35s;
+    z-index: var(--z-sticky);
     overflow-y: auto;
     box-sizing: border-box;
-    /* Ensure it covers scrollable content */
     overscroll-behavior: contain;
-    /* Prevent any content from showing through */
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
+    -webkit-overflow-scrolling: touch;
   }
 
   .navRight.navRightOpen {
     transform: translateX(0);
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transition:
-      transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-      opacity 0.3s ease,
+      transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+      opacity 0.25s ease,
       visibility 0s linear;
   }
 

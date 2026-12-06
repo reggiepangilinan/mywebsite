@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { blogConfig, pickRandomPrompts } from '@/config/blog'
 import {
@@ -19,6 +20,7 @@ import { BlogPost, BlogPostFields } from '@/lib/contentful'
 import { buildSearchableCatalog } from '@/lib/blog-search'
 import { runLocalSiteSearch, SiteSearchResponse } from '@/lib/site-search'
 import { joinUrl } from '@/lib/url-utils'
+import { lockBodyScroll } from '@/lib/scroll-lock'
 import styles from './SiteSearchModal.module.css'
 
 export const OPEN_SITE_SEARCH_EVENT = 'open-site-search'
@@ -199,11 +201,7 @@ export default function SiteSearchModal() {
   // Lock background scrolling when modal is open
   useEffect(() => {
     if (!isOpen) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
+    return lockBodyScroll()
   }, [isOpen])
 
   useEffect(() => {
@@ -280,11 +278,11 @@ export default function SiteSearchModal() {
       )
   }, [aiResponse, localResults.matchedPosts, postsBySlug, query])
 
-  if (!isOpen) return null
+  if (!isOpen || typeof document === 'undefined') return null
 
   const hasQuery = query.trim().length > 0
 
-  return (
+  return createPortal(
     <div
       className={styles.backdrop}
       onClick={(e) => {
@@ -597,6 +595,7 @@ export default function SiteSearchModal() {
           <span>ESC to close</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

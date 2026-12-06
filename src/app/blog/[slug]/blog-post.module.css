@@ -470,7 +470,6 @@
 .blogPostSection .content {
   opacity: 1;
   min-height: 200px;
-  contain: layout style;
 }
 
 /* Image error handling and fallbacks */

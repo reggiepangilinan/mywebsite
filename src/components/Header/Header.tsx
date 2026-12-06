@@ -7,19 +7,25 @@ import styles from './Header.module.css'
 import ThemeToggle from '@/components/ThemeToggle'
 import SiteSearchModal, { openSiteSearch } from '@/components/SiteSearchModal'
 import { normalizePathname } from '@/lib/url-utils'
+import { lockBodyScroll } from '@/lib/scroll-lock'
 
 const emptySubscribe = () => () => {}
 
 export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null)
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   )
   const pathname = usePathname()
+  const isMenuOpen = menuOpenPath === pathname
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const firstMenuItemRef = useRef<HTMLAnchorElement>(null)
+
+  const closeMenu = () => {
+    setMenuOpenPath(null)
+  }
 
   // Normalize paths to handle trailing slashes consistently
   const normalizePath = (path: string): string => {
@@ -45,68 +51,58 @@ export default function Header() {
   }
 
   const handleNavClick = () => {
-    setIsMenuOpen(false)
+    closeMenu()
   }
 
   const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen)
-    // Focus management for accessibility
-    if (!isMenuOpen) {
-      // When opening menu, focus first item after a brief delay
+    const nextOpen = !isMenuOpen
+    setMenuOpenPath(nextOpen ? pathname : null)
+    // Focus management for accessibility (preventScroll avoids mobile jump)
+    if (nextOpen) {
       setTimeout(() => {
-        firstMenuItemRef.current?.focus()
+        firstMenuItemRef.current?.focus({ preventScroll: true })
       }, 100)
     } else {
-      // When closing menu, return focus to menu button
-      menuButtonRef.current?.focus()
+      menuButtonRef.current?.focus({ preventScroll: true })
     }
   }
 
   // Handle keyboard navigation
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape' && isMenuOpen) {
-      setIsMenuOpen(false)
-      menuButtonRef.current?.focus()
+      closeMenu()
+      menuButtonRef.current?.focus({ preventScroll: true })
     }
   }
 
-  // Prevent body scroll when mobile menu is open
+  // Lock background scroll safely without shifting sticky header off-screen,
+  // close on Escape anywhere, and auto-close when resizing to desktop
   useEffect(() => {
-    if (isMenuOpen) {
-      // Store current scroll position
-      const scrollTop = window.pageYOffset || document.documentElement.scrollTop
+    if (!isMenuOpen) return
 
-      // Prevent scrolling on the body
-      document.body.style.overflow = 'hidden'
-      document.body.style.position = 'fixed'
-      document.body.style.top = `-${scrollTop}px`
-      document.body.style.width = '100%'
-      // Also prevent scrolling on html element
-      document.documentElement.style.overflow = 'hidden'
-    } else {
-      // Get the stored scroll position
-      const scrollTop = document.body.style.top
+    const unlock = lockBodyScroll()
 
-      // Restore scrolling
-      document.body.style.overflow = ''
-      document.body.style.position = ''
-      document.body.style.top = ''
-      document.body.style.width = ''
-      document.documentElement.style.overflow = ''
-
-      // Restore scroll position
-      if (scrollTop) {
-        window.scrollTo(0, parseInt(scrollTop || '0') * -1)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpenPath(null)
+        menuButtonRef.current?.focus({ preventScroll: true })
       }
     }
 
-    // Cleanup function to restore scroll when component unmounts
+    const mediaQuery = window.matchMedia('(min-width: 769px)')
+    const onViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setMenuOpenPath(null)
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    mediaQuery.addEventListener('change', onViewportChange)
+
     return () => {
-      document.body.style.overflow = ''
-      document.body.style.position = ''
-      document.body.style.top = ''
-      document.body.style.width = ''
-      document.documentElement.style.overflow = ''
+      unlock()
+      document.removeEventListener('keydown', onKeyDown)
+      mediaQuery.removeEventListener('change', onViewportChange)
     }
   }, [isMenuOpen])
 
@@ -124,7 +120,7 @@ export default function Header() {
                 type="button"
                 className={styles.mobileSearchButton}
                 onClick={() => {
-                  setIsMenuOpen(false)
+                  closeMenu()
                   openSiteSearch()
                 }}
                 aria-label="Ask AI or search site"
