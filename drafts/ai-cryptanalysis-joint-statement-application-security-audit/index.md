@@ -4,6 +4,7 @@ subtitle: "Anthropic and OpenAI's joint statement on AI-assisted cryptanalysis i
 slug: 'ai-cryptanalysis-joint-statement-application-security-audit'
 excerpt: 'When the top frontier AI labs drop a joint warning about algorithmic cryptanalysis breakthroughs, treating post-quantum migration as purely an ops problem is a critical mistake. Here is why fullstack developers need to audit application-layer crypto primitives today instead of relying entirely on cloud hosts.'
 author: 'Reggie Pangilinan'
+featuredImage: './images/hero.png'
 publishDate: '2026-12-06'
 tags:
   - 'Security'
