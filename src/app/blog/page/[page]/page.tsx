@@ -175,6 +175,6 @@ export async function generateMetadata({
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: pageNumber > 3 ? 'noindex, follow' : 'index, follow', // Don't index deep pages
+    robots: 'noindex, follow', // Keep /blog and individual posts indexed; let crawlers follow pagination links
   }
 }

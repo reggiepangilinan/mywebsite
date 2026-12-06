@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { getBlogPosts } from '@/lib/contentful'
 import { serializePostForList } from '@/lib/blog-post-serializer'
@@ -7,11 +8,34 @@ import BlogSearch from '@/components/BlogSearch'
 import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
+import { SITE_CONFIG } from '@/config/site'
+import { joinUrl } from '@/lib/url-utils'
 import styles from './blog.module.css'
 
 // Make blog list dynamic to show new posts immediately
 // Individual blog posts still use ISR for performance
 export const dynamic = 'force-dynamic'
+
+interface BlogPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export async function generateMetadata({
+  searchParams,
+}: BlogPageProps): Promise<Metadata> {
+  const params = await searchParams
+  const hasFilterParam = Boolean(params.tag || params.q)
+  const canonicalUrl = joinUrl(SITE_CONFIG.url, '/blog')
+
+  return {
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: hasFilterParam
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
+  }
+}
 
 export default async function BlogPage() {
   const { isEnabled: isDraftMode } = await draftMode()
