@@ -44,8 +44,9 @@ The workflow runs natively on **GitHub Actions + GitHub Issues + Google Gemini A
 
 Every automated `blog/*` PR (and every `revise:` update) automatically syncs the post as an **unpublished draft** in Contentful and adds clickable, secret-safe preview links to the PR:
 
+- **1-Click Live Blog Post Preview** (`https://reggiepangilinan.com/api/draft?slug=<slug>&exp=<unix>&sig=<hmac>`) — requires adding `CONTENTFUL_PREVIEW_SECRET` (same value as Netlify) under **Settings → Secrets and variables → Actions**. Signed with a single-slug, 7-day expiring HMAC so `CONTENTFUL_PREVIEW_SECRET` is never exposed in public PRs.
 - **Rendered Markdown on GitHub** (`drafts/<slug>/index.md`) & **Hero Poster** (`drafts/<slug>/images/hero.png`).
-- **Contentful Studio Draft Entry** (`https://app.contentful.com/spaces/<space>/entries/<id>`) — click **Open preview** inside Contentful to inspect the live Next.js rendered draft without exposing `CONTENTFUL_PREVIEW_SECRET` in a public PR.
+- **Contentful Studio Draft Entry** (`https://app.contentful.com/spaces/<space>/entries/<id>`).
 
 ## Security Guardrails
 
