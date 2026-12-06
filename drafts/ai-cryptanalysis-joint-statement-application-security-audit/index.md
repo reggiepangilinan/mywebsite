@@ -19,7 +19,7 @@ Most web developers I talk to think modern encryption lives strictly at the edge
 
 ## 🚨 The Illusion of Infrastructure Immunity
 
-It is tempting to believe our stacks are immune because we sit downstream from trillion-dollar hyper-scalers. Cloud infrastructure providers will inevitably roll out post-quantum TLS handshakes (like hybrid Kyber/X25519 key exchanges) directly to their CDNs. That will protect data in transit between your user's browser and the edge edge cache.
+It is tempting to believe our stacks are immune because we sit downstream from trillion-dollar hyper-scalers. Cloud infrastructure providers will inevitably roll out post-quantum TLS handshakes (like hybrid Kyber/X25519 key exchanges) directly to their CDNs. That will protect data in transit between a user's browser and the edge cache.
 
 What it won't touch is everything sitting deeper in your runtime:
 
@@ -30,17 +30,21 @@ What it won't touch is everything sitting deeper in your runtime:
 
 Cloud hosts handle the highway. They don't check what you put inside the armored car.
 
-## 🔍 Being Proactive Instead of Reactive
+## 🔍 Don't Wait Until After a Compromise to Act
 
-Engineering teams have an unfortunate habit of treating security audits as panic responses. We patch libraries when a high-severity CVE hits Hacker News, or when an enterprise sales prospect demands a clean SOC 2 Type II compliance sheet. But algorithmic cryptanalysis isn't a zero-day bug with an overnight patch; it's a gradual erosion of mathematical assumptions.
+Engineering teams have an unfortunate habit of treating security audits as panic responses—patching libraries only when a high-severity CVE hits Hacker News, or when an enterprise prospect demands a clean SOC 2 Type II report. But algorithmic cryptanalysis isn't a zero-day bug with an overnight patch; it's a steady erosion of the math holding legacy systems together.
 
-Adopting a proactive mindset means building crypto maintenance directly into your engineering sprint cadence. If your team schedules quarterly dependency bumps and dead-code cleanups, cryptographic inventory deserves that exact same seat at the table. You don't need a PhD in applied mathematics to ask three basic questions during a standard tech-debt cycle:
+Now that real headlines are warning that RSA can be broken far sooner than everyone assumed, the worst position to be in is finding out _after the fact_ that you have already been compromised—and only then scrambling to act. By the time a forged token, decrypted payload, or breach alert forces your hand, the damage is already done and you are rotating keys in the middle of an incident instead of on your own terms.
+
+> **The takeaway:** You never want a breach to be the thing that finally puts cryptographic hygiene on your roadmap.
+
+For me, adopting a proactive mindset means building crypto maintenance directly into my normal engineering cadence. If I schedule quarterly dependency bumps and dead-code cleanups, cryptographic inventory deserves that exact same seat at the table. You don't need a PhD in applied mathematics to ask three basic questions during a standard tech-debt cycle:
 
 1. What cryptographic primitives are my backend services importing directly via `node:crypto` or `jsonwebtoken`?
-2. Are we still generating legacy RSA keys anywhere, or have we standardized on modern curve-based algorithms like Ed25519?
-3. Where are our long-lived encrypted secrets resting, and how hard would it be to rotate them if an algorithm was formally deemed unsafe tomorrow?
+2. Am I still generating legacy RSA keys anywhere, or have I standardized on modern curve-based algorithms like Ed25519?
+3. Where are my long-lived encrypted secrets resting, and how hard would it be to rotate them tomorrow if an algorithm is formally deemed unsafe?
 
-Being proactive is simply refusing to let security become an afterthought when you are planning product roadmaps.
+Being proactive is simply refusing to let security stay an afterthought until an attacker proves it's already too late.
 
 ## 🛠️ What a Practical Node and Fullstack Audit Looks Like
 
