@@ -43,7 +43,7 @@ jobs:
       - name: Generate 3-topic pitch
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-pro' }}
           SITE_DOMAIN: 'reggiepangilinan.com'
           SITE_AUTHOR: 'Reggie Pangilinan'
           SITE_OWNER: ${{ github.repository_owner }}

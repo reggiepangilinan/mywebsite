@@ -22,8 +22,8 @@ const REPO_ROOT = path.resolve(__dirname, '..')
 const DRAFTS_DIR = path.join(REPO_ROOT, 'drafts')
 const PUBLISHED_DIR = path.join(REPO_ROOT, 'published')
 
-const DEFAULT_TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-const FALLBACK_TEXT_MODEL = 'gemini-2.5-flash-lite'
+const DEFAULT_TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-pro'
+const FALLBACK_TEXT_MODEL = 'gemini-2.5-flash'
 const DEFAULT_IMAGE_MODEL =
   process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image'
 

@@ -15,8 +15,8 @@ The workflow runs natively on **GitHub Actions + GitHub Issues + Google Gemini A
 
 1. **Add Gemini API Key**:
    - Go to **Settings → Secrets and variables → Actions → New repository secret**.
-   - Name: `GEMINI_API_KEY` (can reuse the same Gemini API key used on Netlify for site-wide AI search).
-   - _(Optional)_ Add Actions variables `GEMINI_MODEL` (default: `gemini-2.5-flash`) or `GEMINI_IMAGE_MODEL` (default: `gemini-2.5-flash-image`).
+   - Name: `GEMINI_API_KEY` (create a dedicated free-tier key at Google AI Studio so your Netlify website key stays isolated).
+   - _(Optional)_ Add Actions variables `GEMINI_MODEL` (default: `gemini-2.5-pro`, with automatic fallback to `gemini-2.5-flash`) or `GEMINI_IMAGE_MODEL` (default: `gemini-2.5-flash-image`).
 2. **Allow GitHub Actions to Open PRs**:
    - Go to **Settings → Actions → General → Workflow permissions**.
    - Check **"Allow GitHub Actions to create and approve pull requests"** and click **Save**.
