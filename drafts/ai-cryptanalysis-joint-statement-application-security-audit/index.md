@@ -14,9 +14,9 @@ tags:
   - 'Architecture'
 ---
 
-When OpenAI and Anthropic publish a joint statement on a Saturday, most developers expect another model launch or safety debate. Instead, on December 5, 2026, they shared something far more unusual: while testing unreleased AI models, researchers at both labs separately uncovered weaknesses in some of the classical encryption the internet relies on.
+When OpenAI and Anthropic publish a [joint statement on recent advances in cryptography](https://www.anthropic.com/news/joint-statement-cryptography) on a Saturday, most developers expect another model launch or safety debate. Instead, on December 5, 2026, they shared something far more unusual: while testing unreleased AI models, researchers at both labs separately uncovered weaknesses in some of the classical encryption the internet relies on.
 
-They were careful not to cause a panic—explicitly noting the findings are **not an immediate threat to the public** and that newer **post-quantum encryption standards are unaffected**. Still, both labs aggressively moved up their own internal migration timelines from several years out to the **first half of 2027**, right alongside a joint call from Amazon, Apple, Cloudflare, Google, Meta, Microsoft, and Oracle to speed up the transition across the web.
+They were careful not to cause a panic—explicitly noting the findings are **not an immediate threat to the public** and that newer **post-quantum encryption standards are unaffected**. Still, both labs aggressively moved up their own internal migration timelines from several years out to the **first half of 2027**, right alongside a [December 3 joint statement](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography) from Amazon, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Anthropic, and Oracle urging organizations to speed up the transition across the web.
 
 Before diving into what this means for everyday builders, I want to strip away the security jargon and start with the basics in plain English:
 
@@ -53,7 +53,7 @@ Being proactive does not require a PhD in mathematics. It simply means giving se
 
 This is where a lot of quick blog posts get tripped up, so I want to be crystal clear about what actually protects you and what does not:
 
-- **Moving from RSA to Ed25519 is NOT a post-quantum fix:** Ed25519 is faster, uses much smaller keys, and avoids several classic RSA footguns—so it is a great modern default for everyday signing. **However**, Ed25519 is still Elliptic Curve cryptography, which sits in the same classical public-key boat as RSA. Better for speed and key size today, **not** immune to future quantum or AI-assisted public-key breakthroughs.
+- **Moving from RSA to Ed25519 is NOT a post-quantum fix:** Ed25519 is faster, uses much smaller keys, and avoids several classic RSA footguns—so it is a great modern default for everyday signing. **However**, Ed25519 is still Elliptic Curve cryptography, which sits in the same classical public-key boat as RSA (as [OpenSSH's post-quantum documentation](https://www.openssh.org/pq.html) explicitly notes, both classical RSA and elliptic-curve signatures are vulnerable to quantum attacks). Better for speed and key size today, **not** immune to future quantum or AI-assisted public-key breakthroughs.
 - **Symmetric encryption (like AES-256) is still strong:** When your backend locks sensitive database fields or secrets with a strong 256-bit symmetric key, it uses completely different math than RSA or Elliptic Curve. As long as your keys are randomly generated, stored safely (for example, in Azure Key Vault or environment secrets), and rotatable, AES-256 remains solid.
 - **Post-quantum cryptography + crypto-agility is the real upgrade:** The new post-quantum standards (explicitly confirmed unaffected by the OpenAI and Anthropic findings) are built on different math altogether. You do not need to hand-roll them yourself—your job is **crypto-agility**: designing your app so that as .NET, Node.js, browsers, and cloud providers ship post-quantum algorithms, you can flip a config value and rotate keys cleanly without rewriting your codebase.
 
@@ -80,3 +80,10 @@ Check the quiet corners of your system: old partner API integrations, webhook ve
 I do not need to invent next-generation encryption to protect the apps I build. Browser makers, cloud platforms, and security standards groups will carry the heavy lifting of upgrading the internet's core protocols.
 
 My job as a developer is simpler—and just as important: know what keys my apps issue, understand which locks are actually strong versus just convenient, keep my runtimes and libraries current, and build apps that can swap keys cleanly. When the world's top AI labs publish a joint warning and move their own deadlines up to 2027, the smartest response isn't panic—it's cleaning my own house before anyone tests the locks.
+
+## 📚 References
+
+- [Joint statement from Anthropic and OpenAI on recent advances in cryptography (Anthropic, Dec 5, 2026)](https://www.anthropic.com/news/joint-statement-cryptography)
+- [Joint statement from OpenAI and Anthropic on recent advances in cryptography (OpenAI, Dec 5, 2026)](https://openai.com/index/joint-statement-recent-advances-cryptography/)
+- [Joint statement on transition to post-quantum cryptography — Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, and Oracle (Dec 3, 2026)](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography)
+- [OpenSSH Post-Quantum Cryptography FAQ (Classical RSA/ECC vs. Post-Quantum Algorithms)](https://www.openssh.org/pq.html)
