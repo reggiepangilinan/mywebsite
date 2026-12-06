@@ -38,24 +38,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .tocItem {
   margin: 0;
   padding: 0;
-}
-
-.level2 {
-  padding-left: 0;
-}
-
-.level3 {
-  padding-left: var(--space-md);
-}
-
-.level4 {
-  padding-left: var(--space-xl);
 }
 
 .tocLink {

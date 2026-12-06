@@ -4,7 +4,22 @@ import { BLOCKS, Document } from '@contentful/rich-text-types'
 export interface TocHeading {
   id: string
   text: string
-  level: 2 | 3 | 4
+  level: 2
+}
+
+/**
+ * Strips emojis and presentation/joiner characters from TOC labels
+ * while preserving plain numbers, letters, and punctuation.
+ */
+export function stripEmojis(text: string): string {
+  return text
+    .replace(/[0-9#*]\uFE0F?\u20E3/g, '')
+    .replace(
+      /[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0E\uFE0F\u200D\u20E3]/gu,
+      ''
+    )
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /**
@@ -49,8 +64,10 @@ const HEADING_LEVEL_MAP: Record<string, 2 | 3 | 4> = {
 }
 
 /**
- * Extracts all H2, H3, and H4 headings with deterministic anchor IDs
- * from a Contentful Rich Text Document or legacy HTML string.
+ * Extracts top-level H2 headings with deterministic anchor IDs and clean
+ * emoji-free labels from a Contentful Rich Text Document or legacy HTML string.
+ * H3/H4 headings still advance the shared slug counter so IDs stay in sync
+ * with RichTextRenderer.
  */
 export function extractHeadingsFromRichText(
   content: Document | string | null | undefined
@@ -63,10 +80,13 @@ export function extractHeadingsFromRichText(
     const matches = content.matchAll(/<h([2-4])[^>]*>([\s\S]*?)<\/h\1>/gi)
     for (const match of matches) {
       const level = Number(match[1]) as 2 | 3 | 4
-      const text = match[2].replace(/<[^>]+>/g, '').trim()
-      if (!text) continue
-      const id = createHeadingSlug(text, usedCounts)
-      headings.push({ id, text, level })
+      const rawText = match[2].replace(/<[^>]+>/g, '').trim()
+      if (!rawText) continue
+      const id = createHeadingSlug(rawText, usedCounts)
+      if (level !== 2) continue
+      const label = stripEmojis(rawText)
+      if (!label) continue
+      headings.push({ id, text: label, level: 2 })
     }
     return headings
   }
@@ -75,10 +95,13 @@ export function extractHeadingsFromRichText(
   for (const node of nodes) {
     const level = HEADING_LEVEL_MAP[node?.nodeType]
     if (!level) continue
-    const text = extractNodePlainText(node).trim()
-    if (!text) continue
-    const id = createHeadingSlug(text, usedCounts)
-    headings.push({ id, text, level })
+    const rawText = extractNodePlainText(node).trim()
+    if (!rawText) continue
+    const id = createHeadingSlug(rawText, usedCounts)
+    if (level !== 2) continue
+    const label = stripEmojis(rawText)
+    if (!label) continue
+    headings.push({ id, text: label, level: 2 })
   }
 
   return headings

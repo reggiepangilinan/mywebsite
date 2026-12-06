@@ -114,18 +114,9 @@ export default function TableOfContents({
         <ol className={styles.tocList}>
           {headings.map((heading) => {
             const isActive = heading.id === activeId
-            const levelClass =
-              heading.level === 3
-                ? styles.level3
-                : heading.level === 4
-                  ? styles.level4
-                  : styles.level2
 
             return (
-              <li
-                key={heading.id}
-                className={`${styles.tocItem} ${levelClass}`}
-              >
+              <li key={heading.id} className={styles.tocItem}>
                 <a
                   href={`#${heading.id}`}
                   onClick={(e) => handleClick(e, heading.id)}
