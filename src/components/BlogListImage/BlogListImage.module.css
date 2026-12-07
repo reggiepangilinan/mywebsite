@@ -1,0 +1,52 @@
+.linkWrapper {
+  position: relative;
+}
+
+@keyframes imageShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-secondary);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(128, 128, 128, 0.12) 50%,
+    transparent 100%
+  );
+  animation: imageShimmer 1.4s ease-in-out infinite;
+}
+
+.image {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.imageLoaded {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+
+  .image {
+    transition: none;
+  }
+}
