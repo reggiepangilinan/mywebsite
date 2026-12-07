@@ -291,7 +291,6 @@ function buildY2kSwissRemix(
             <g transform="translate(360, 200) scale(1.0)" opacity="0.54">
               ${innerContent}
             </g>
-            <path d="M 860 150 Q 870 198 918 208 Q 870 218 860 266 Q 850 218 802 208 Q 850 198 860 150 Z" fill="${p.sparkle}" opacity="0.9"/>
           </svg>`
       }
 
@@ -309,8 +308,6 @@ function buildY2kSwissRemix(
           <g transform="translate(30, 30) scale(0.9)">
             ${innerContent}
           </g>
-          <path d="M 88 86 Q 96 122 132 130 Q 96 138 88 174 Q 80 138 44 130 Q 80 122 88 86 Z" fill="${p.sparkle}"/>
-          <path d="M 520 442 Q 525 466 549 471 Q 525 476 520 500 Q 515 476 491 471 Q 515 466 520 442 Z" fill="url(#y2kChromeLight)"/>
         </svg>`
     },
   }

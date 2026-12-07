@@ -23,7 +23,7 @@ const Y2K_STYLES = [
       rule: 'rgba(255, 255, 255, 0.34)',
     },
     aiPromptStyle:
-      'Clean modern Y2K graphic design poster on vibrant International Orange (#FF4D00) with crisp white typography, a sleek glossy 3D liquid chrome metallic orbital ring intersecting a wireframe sphere, and sharp Y2K four-point chrome sparkles on the right.',
+      'Clean modern Y2K graphic design poster on vibrant International Orange (#FF4D00) with crisp white typography, a sleek glossy 3D liquid chrome metallic orbital ring intersecting a wireframe sphere on the right.',
     buildSvg: () => `
       <svg viewBox="0 0 600 600" width="600" height="600" aria-hidden="true">
         <defs>
@@ -57,8 +57,6 @@ const Y2K_STYLES = [
         </g>
         <circle cx="315" cy="300" r="106" fill="url(#cOrb1)"/>
         <ellipse cx="282" cy="260" rx="34" ry="18" fill="#FFFFFF" opacity="0.72" transform="rotate(-28 282 260)"/>
-        <path d="M 108 110 Q 116 144 150 152 Q 116 160 108 194 Q 100 160 66 152 Q 100 144 108 110 Z" fill="#FFFFFF"/>
-        <path d="M 518 418 Q 523 442 547 447 Q 523 452 518 476 Q 513 452 489 447 Q 513 442 518 418 Z" fill="url(#cRing1)"/>
       </svg>`,
   },
   {
@@ -109,8 +107,6 @@ const Y2K_STYLES = [
         <g transform="rotate(42 300 300)">
           <ellipse cx="300" cy="300" rx="235" ry="64" fill="none" stroke="url(#liq2)" stroke-width="16"/>
         </g>
-        <path d="M 110 105 Q 120 148 163 158 Q 120 168 110 211 Q 100 168 57 158 Q 100 148 110 105 Z" fill="url(#liq2)"/>
-        <path d="M 482 395 Q 488 424 517 430 Q 488 436 482 465 Q 476 436 447 430 Q 476 424 482 395 Z" fill="#A3E635"/>
       </svg>`,
   },
   {
@@ -146,7 +142,6 @@ const Y2K_STYLES = [
         </g>
         <polygon points="440,860 720,160 850,160 570,860" fill="url(#cBlade3)" opacity="0.42"/>
         <polygon points="620,860 900,160 980,160 700,860" fill="url(#cBlade3)" opacity="0.58"/>
-        <path d="M 820 180 Q 832 232 884 244 Q 832 256 820 308 Q 808 256 756 244 Q 808 232 820 180 Z" fill="#FFFFFF" opacity="0.9"/>
       </svg>`,
   },
   {
@@ -185,7 +180,6 @@ const Y2K_STYLES = [
         <circle cx="195" cy="160" r="14" fill="#A3E635"/>
         <circle cx="805" cy="160" r="34" fill="#0E1015"/>
         <circle cx="805" cy="160" r="14" fill="#A3E635"/>
-        <path d="M 500 84 Q 512 148 576 160 Q 512 172 500 236 Q 488 172 424 160 Q 488 148 500 84 Z" fill="#0E1015"/>
       </svg>`,
   },
   {
@@ -223,7 +217,6 @@ const Y2K_STYLES = [
         <polygon points="310,65 510,300 310,535 110,300" fill="none" stroke="url(#cPrism5)" stroke-width="34"/>
         <polygon points="310,165 425,300 310,435 195,300" fill="url(#cPrism5)"/>
         <polygon points="310,235 365,300 310,365 255,300" fill="#0E0E10"/>
-        <path d="M 110 105 Q 116 135 146 141 Q 116 147 110 177 Q 104 147 74 141 Q 104 135 110 105 Z" fill="#FFFFFF"/>
       </svg>`,
   },
   {
@@ -261,7 +254,6 @@ const Y2K_STYLES = [
         <circle cx="300" cy="300" r="195" fill="none" stroke="url(#cMint6)" stroke-width="26"/>
         <circle cx="300" cy="300" r="120" fill="none" stroke="url(#cMint6)" stroke-width="20" stroke-dasharray="180 45"/>
         <circle cx="300" cy="300" r="56" fill="url(#cMint6)"/>
-        <path d="M 485 100 Q 492 132 524 139 Q 492 146 485 178 Q 478 146 446 139 Q 478 132 485 100 Z" fill="#34D399"/>
       </svg>`,
   },
   {
@@ -298,7 +290,6 @@ const Y2K_STYLES = [
         </g>
         <circle cx="310" cy="300" r="145" fill="url(#holoOrb7)"/>
         <ellipse cx="268" cy="248" rx="44" ry="20" fill="#FFFFFF" opacity="0.78" transform="rotate(-28 268 248)"/>
-        <path d="M 112 118 Q 120 152 154 160 Q 120 168 112 202 Q 104 168 70 160 Q 104 152 112 118 Z" fill="#0F172A"/>
       </svg>`,
   },
   {
@@ -335,7 +326,6 @@ const Y2K_STYLES = [
         <rect x="80" y="70" width="540" height="180" rx="90" fill="url(#cCap8)"/>
         <rect x="125" y="110" width="450" height="100" rx="50" fill="#0F1012"/>
         <circle cx="770" cy="160" r="88" fill="url(#cCap8)"/>
-        <path d="M 915 95 Q 924 148 977 160 Q 924 172 915 225 Q 906 172 853 160 Q 906 148 915 95 Z" fill="#0F1012"/>
       </svg>`,
   },
   {
@@ -369,7 +359,6 @@ const Y2K_STYLES = [
           <circle cx="680" cy="500" r="310" fill="none" stroke="url(#cOrg9)" stroke-width="44"/>
           <ellipse cx="680" cy="500" rx="410" ry="125" fill="none" stroke="url(#cOrg9)" stroke-width="24"/>
         </g>
-        <path d="M 850 180 Q 860 225 905 235 Q 860 245 850 290 Q 840 245 795 235 Q 840 225 850 180 Z" fill="#FF4D00"/>
       </svg>`,
   },
   {
@@ -387,7 +376,7 @@ const Y2K_STYLES = [
       rule: 'rgba(255, 255, 255, 0.3)',
     },
     aiPromptStyle:
-      'Clean modern Y2K pop-futurism poster on vibrant cyber magenta (#A21CAF) with crisp stark white headline above a glossy sculpted liquid chrome wave ribbon and sharp yellow-white four-point starbursts.',
+      'Clean modern Y2K pop-futurism poster on vibrant cyber magenta (#A21CAF) with crisp stark white headline above a glossy sculpted liquid chrome wave ribbon.',
     buildSvg: () => `
       <svg viewBox="0 0 1000 320" width="1000" height="320" aria-hidden="true">
         <defs>
@@ -399,10 +388,6 @@ const Y2K_STYLES = [
             <stop offset="100%" stop-color="#E879F9"/>
           </linearGradient>
         </defs>
-        <path d="M 20 175 Q 170 40 320 175 T 620 175 T 980 175" fill="none" stroke="url(#cWave10)" stroke-width="56" stroke-linecap="round"/>
-        <path d="M 20 175 Q 170 40 320 175 T 620 175 T 980 175" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.85"/>
-        <path d="M 120 50 Q 128 84 162 92 Q 128 100 120 134 Q 112 100 78 92 Q 112 84 120 50 Z" fill="#FDE047"/>
-        <path d="M 885 200 Q 892 230 922 237 Q 892 244 885 274 Q 878 244 848 237 Q 878 230 885 200 Z" fill="#FFFFFF"/>
       </svg>`,
   },
   {
@@ -441,7 +426,6 @@ const Y2K_STYLES = [
         </g>
         <path d="M 300 85 A 215 215 0 0 1 515 300 L 300 300 Z" fill="url(#cIce11)" opacity="0.88"/>
         <circle cx="300" cy="300" r="64" fill="url(#cIce11)"/>
-        <path d="M 115 435 Q 124 470 159 478 Q 124 486 115 521 Q 106 486 71 478 Q 106 470 115 435 Z" fill="#FFFFFF"/>
       </svg>`,
   },
   {
