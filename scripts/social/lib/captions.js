@@ -130,9 +130,12 @@ function buildThreadsCaption(post) {
   const title = String(post.title || '').trim()
   const summary = buildOgSummary(post)
   const url = String(post.url || '').trim()
+  const hashtags = formatHashtags(post.tags, 3)
 
-  const urlSuffix = url ? `\n\n${url}` : ''
-  const suffixBytes = Buffer.byteLength(urlSuffix, 'utf8')
+  const footerParts = [url, hashtags.join(' ')].filter(Boolean)
+  const footerSuffix =
+    footerParts.length > 0 ? `\n\n${footerParts.join('\n\n')}` : ''
+  const suffixBytes = Buffer.byteLength(footerSuffix, 'utf8')
   const bodyBudget = Math.max(80, THREADS_MAX_UTF8_BYTES - suffixBytes)
 
   let body = title
@@ -140,17 +143,24 @@ function buildThreadsCaption(post) {
     body = `${title}\n\n${summary}`
   }
 
-  return `${truncateUtf8(body, bodyBudget)}${urlSuffix}`
+  return `${truncateUtf8(body, bodyBudget)}${footerSuffix}`
 }
 
 function buildTwitterCaption(post) {
   const title = String(post.title || '').trim()
   const summary = buildOgSummary(post)
   const url = String(post.url || '').trim()
+  const hashtags = formatHashtags(post.tags, 3)
+  const tagLine = hashtags.join(' ')
 
-  const urlSuffix = url ? `\n\n${url}` : ''
+  const footerParts = [url, tagLine].filter(Boolean)
+  const footerSuffix =
+    footerParts.length > 0 ? `\n\n${footerParts.join('\n')}` : ''
+
   // X counts any URL as 23 characters via t.co shortening
-  const suffixWeight = url ? 2 + TWITTER_URL_WEIGHT : 0
+  const urlWeight = url ? TWITTER_URL_WEIGHT : 0
+  const tagWeight = tagLine ? (url ? 1 : 0) + tagLine.length : 0
+  const suffixWeight = footerParts.length > 0 ? 2 + urlWeight + tagWeight : 0
   const bodyBudget = Math.max(60, TWITTER_MAX_WEIGHTED_CHARS - suffixWeight)
 
   let body = title
@@ -158,22 +168,30 @@ function buildTwitterCaption(post) {
     body = `${title}\n\n${summary}`
   }
 
-  return `${truncateChars(body, bodyBudget)}${urlSuffix}`
+  return `${truncateChars(body, bodyBudget)}${footerSuffix}`
 }
 
-function buildGenericCaption(post, maxChars = DEFAULT_MAX_CHARS) {
+function buildGenericCaption(
+  post,
+  maxChars = DEFAULT_MAX_CHARS,
+  maxHashtags = 5
+) {
   const title = String(post.title || '').trim()
   const summary = buildOgSummary(post)
   const url = String(post.url || '').trim()
-  const urlSuffix = url ? `\n\n${url}` : ''
-  const bodyBudget = Math.max(80, maxChars - urlSuffix.length)
+  const hashtags = formatHashtags(post.tags, maxHashtags)
+
+  const footerParts = [url, hashtags.join(' ')].filter(Boolean)
+  const footerSuffix =
+    footerParts.length > 0 ? `\n\n${footerParts.join('\n\n')}` : ''
+  const bodyBudget = Math.max(80, maxChars - footerSuffix.length)
 
   let body = title
   if (summary && summary.toLowerCase() !== title.toLowerCase()) {
     body = `${title}\n\n${summary}`
   }
 
-  return `${truncateChars(body, bodyBudget)}${urlSuffix}`
+  return `${truncateChars(body, bodyBudget)}${footerSuffix}`
 }
 
 /**
@@ -190,11 +208,11 @@ function buildCaptionForService(service, post) {
     case 'x':
       return buildTwitterCaption(post)
     case 'bluesky':
-      return buildGenericCaption(post, BLUESKY_MAX_CHARS)
+      return buildGenericCaption(post, BLUESKY_MAX_CHARS, 3)
     case 'mastodon':
-      return buildGenericCaption(post, MASTODON_MAX_CHARS)
+      return buildGenericCaption(post, MASTODON_MAX_CHARS, 5)
     default:
-      return buildGenericCaption(post, DEFAULT_MAX_CHARS)
+      return buildGenericCaption(post, DEFAULT_MAX_CHARS, 5)
   }
 }
 
