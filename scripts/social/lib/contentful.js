@@ -1,14 +1,13 @@
 /**
- * Fetches published blog posts from Contentful Delivery API and normalizes
- * canonical URLs + Contentful CDN JPEG URLs (?fm=jpg&q=90&w=1440) for
- * Instagram (which strictly requires JPEG) and Threads.
+ * Fetches live published blog posts directly from the website's public
+ * `/api/search/index` endpoint — zero Contentful secrets required, and
+ * guarantees only posts actually live on the blog are syndicated.
  *
- * Also supports a local fallback from published/<slug>/index.md during
- * zero-secret --dry-run tests.
+ * Also supports a local fallback from published/<slug>/index.md when offline
+ * during `--dry-run` tests.
  */
 const fs = require('fs')
 const path = require('path')
-const { createClient } = require('contentful')
 const { getSiteUrl } = require('./site-config')
 
 /**
@@ -31,8 +30,8 @@ function toContentfulJpegUrl(rawUrl) {
   }
 }
 
-function normalizeContentfulEntry(entry, siteUrl) {
-  const fields = entry.fields || {}
+function normalizeBlogPost(entry, siteUrl) {
+  const fields = entry?.fields || {}
   const slug = String(fields.slug || '').trim()
   if (!slug) return null
 
@@ -41,7 +40,7 @@ function normalizeContentfulEntry(entry, siteUrl) {
   const excerpt = String(fields.excerpt || '').trim()
   const tags = Array.isArray(fields.tags) ? fields.tags.filter(Boolean) : []
   const publishDate =
-    fields.publishDate || entry.sys?.createdAt || new Date().toISOString()
+    fields.publishDate || entry?.sys?.createdAt || new Date().toISOString()
 
   const rawImageUrl = fields.featuredImage?.fields?.file?.url || null
   const imageUrlJpeg = toContentfulJpegUrl(rawImageUrl)
@@ -66,47 +65,41 @@ function normalizeContentfulEntry(entry, siteUrl) {
   }
 }
 
-/**
- * Fetches all published blogPost entries from Contentful Delivery API.
- */
-async function fetchPublishedPosts({ order = 'oldest' } = {}) {
-  const siteUrl = getSiteUrl()
-  const space = process.env.CONTENTFUL_SPACE_ID
-  const accessToken = process.env.CONTENTFUL_ACCESS_TOKEN
-
-  if (!space || !accessToken) {
-    return null
-  }
-
-  const client = createClient({ space, accessToken })
-  const allEntries = []
-  const pageSize = 100
-  let skip = 0
-
-  while (true) {
-    const res = await client.getEntries({
-      content_type: 'blogPost',
-      order: order === 'newest' ? '-fields.publishDate' : 'fields.publishDate',
-      limit: pageSize,
-      skip,
-      include: 2,
-    })
-
-    allEntries.push(...res.items)
-    if (allEntries.length >= res.total || res.items.length === 0) {
-      break
-    }
-    skip += pageSize
-  }
-
-  return allEntries
-    .map((entry) => normalizeContentfulEntry(entry, siteUrl))
-    .filter(Boolean)
+function sortPosts(posts, order) {
+  return [...posts].sort((a, b) => {
+    const cmp = String(a.publishDate).localeCompare(String(b.publishDate))
+    return order === 'newest' ? -cmp : cmp
+  })
 }
 
 /**
- * Parses YAML frontmatter from published/<slug>/index.md for zero-secret local
- * dry-run previews when Contentful credentials are not configured.
+ * Fetches all live published blog posts from `${siteUrl}/api/search/index`.
+ */
+async function fetchPublishedPosts({ order = 'oldest' } = {}) {
+  const siteUrl = getSiteUrl()
+  const indexUrl = `${siteUrl}/api/search/index`
+
+  const res = await fetch(indexUrl, {
+    headers: { Accept: 'application/json' },
+  })
+  if (!res.ok) {
+    throw new Error(
+      `Failed to fetch live blog posts from ${indexUrl} (HTTP ${res.status})`
+    )
+  }
+
+  const data = await res.json()
+  const rawPosts = Array.isArray(data?.posts) ? data.posts : []
+  const normalized = rawPosts
+    .map((entry) => normalizeBlogPost(entry, siteUrl))
+    .filter(Boolean)
+
+  return sortPosts(normalized, order)
+}
+
+/**
+ * Parses YAML frontmatter from published/<slug>/index.md for offline local
+ * dry-run previews when the live blog cannot be reached.
  */
 function loadLocalPublishedPostsFallback({ order = 'oldest' } = {}) {
   const siteUrl = getSiteUrl()
@@ -129,13 +122,27 @@ function loadLocalPublishedPostsFallback({ order = 'oldest' } = {}) {
       return m ? m[1].trim().replace(/^["']|["']$/g, '') : ''
     }
 
-    const tagsMatch = fm.match(/^tags:\s*\[([^\]]*)\]/m)
-    const tags = tagsMatch
-      ? tagsMatch[1]
-          .split(',')
-          .map((t) => t.trim().replace(/^["']|["']$/g, ''))
+    let tags = []
+    const inlineTagsMatch = fm.match(/^tags:\s*\[([^\]]*)\]/m)
+    if (inlineTagsMatch) {
+      tags = inlineTagsMatch[1]
+        .split(',')
+        .map((t) => t.trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean)
+    } else {
+      const blockTagsMatch = fm.match(/^tags:\s*\r?\n((?:\s*-\s*.+\r?\n?)+)/m)
+      if (blockTagsMatch) {
+        tags = blockTagsMatch[1]
+          .split(/\r?\n/)
+          .map((line) =>
+            line
+              .replace(/^\s*-\s*/, '')
+              .trim()
+              .replace(/^["']|["']$/g, '')
+          )
           .filter(Boolean)
-      : []
+      }
+    }
 
     const slug = getField('slug') || entry.name
     const title = getField('title') || slug
@@ -161,12 +168,7 @@ function loadLocalPublishedPostsFallback({ order = 'oldest' } = {}) {
     })
   }
 
-  posts.sort((a, b) => {
-    const cmp = String(a.publishDate).localeCompare(String(b.publishDate))
-    return order === 'newest' ? -cmp : cmp
-  })
-
-  return posts
+  return sortPosts(posts, order)
 }
 
 module.exports = {

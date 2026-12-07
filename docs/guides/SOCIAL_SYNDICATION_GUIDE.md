@@ -4,7 +4,7 @@ This guide explains how published blog posts are automatically cross-posted to *
 
 ## 🏗️ Architecture Overview
 
-- **Source of Truth**: Published `blogPost` entries in Contentful Delivery API (`scripts/social/lib/contentful.js`).
+- **Source of Truth**: Live published posts fetched directly from your website's public `/api/search/index` endpoint (`scripts/social/lib/contentful.js`) — **zero Contentful secrets required**, guaranteeing only posts actually live on your blog are syndicated.
 - **Auto-Discovered Channels**: `scripts/social/lib/buffer.js` queries Buffer's GraphQL API (`https://api.buffer.com`) to discover every connected channel in your Buffer organization automatically.
 - **Reusable Media Upload**: Each post's existing `16:9` Swiss hero poster (`?fm=jpg&q=90&w=1440` from Contentful CDN) is uploaded **once** to Buffer (`https://uploads.buffer.com/uploads/url`) and reused across every connected channel for that post.
 - **Zero-AI Deterministic Copy**: `scripts/social/lib/captions.js` reuses each post's existing Open Graph summary (`title` + `subtitle` / `excerpt` + canonical blog URL + tags), automatically tailored to each network's limits:

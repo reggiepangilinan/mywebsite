@@ -174,18 +174,17 @@ async function main() {
     `📣 Buffer Social Syndication (${args.dryRun ? 'DRY RUN' : 'LIVE'}) — channels: ${channels.map((c) => `${c.service}:${c.name}`).join(', ')} | mode: ${args.mode} | order: ${args.order} | limit: ${args.limit}`
   )
 
-  let posts = await fetchPublishedPosts({ order: args.order })
-  if (!posts) {
+  let posts = []
+  try {
+    posts = await fetchPublishedPosts({ order: args.order })
+  } catch (err) {
     if (args.dryRun) {
       console.log(
-        'ℹ️  Contentful credentials not set — using local published/*/index.md fallback for dry run.'
+        `ℹ️  Could not reach live blog index (${err.message}) — using local published/*/index.md fallback for dry run.`
       )
       posts = loadLocalPublishedPostsFallback({ order: args.order })
     } else {
-      console.log(
-        'ℹ️  CONTENTFUL_SPACE_ID / CONTENTFUL_ACCESS_TOKEN not configured — skipping live syndication.'
-      )
-      return
+      throw err
     }
   }
 
