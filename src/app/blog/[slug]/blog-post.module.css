@@ -68,10 +68,6 @@
   overflow: hidden;
   box-shadow: 0 10px 30px var(--color-card-shadow);
   background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 @keyframes imageShimmer {
@@ -106,10 +102,9 @@
 
 .featuredImage {
   width: 100%;
-  height: auto;
-  max-height: 560px;
+  height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
   opacity: 0;
   transition: opacity 0.25s ease;
 }
