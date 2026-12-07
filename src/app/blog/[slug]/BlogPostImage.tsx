@@ -13,10 +13,6 @@ interface BlogPostImageProps {
   caption?: string
 }
 
-// Static blur placeholder to avoid hydration issues
-const STATIC_BLUR_DATA_URL =
-  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkrHB0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=='
-
 export default function BlogPostImage({
   src,
   alt,
@@ -73,6 +69,9 @@ export default function BlogPostImage({
         className={styles.featuredImageContainer}
         style={{ aspectRatio: `${width} / ${height}` }}
       >
+        {!isLoaded && (
+          <div className={styles.imageSkeleton} aria-hidden="true" />
+        )}
         <Image
           ref={imgRef}
           src={finalSrc}
@@ -81,8 +80,6 @@ export default function BlogPostImage({
           height={height}
           className={`${styles.featuredImage} ${isLoaded ? styles.loaded : ''}`}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1000px"
-          placeholder={!disableOptimization ? 'blur' : 'empty'}
-          blurDataURL={disableOptimization ? undefined : STATIC_BLUR_DATA_URL}
           unoptimized={!src.includes('ctfassets.net') || disableOptimization}
           priority
           onLoad={() => setIsLoaded(true)}
