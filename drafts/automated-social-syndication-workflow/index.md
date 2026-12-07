@@ -29,10 +29,12 @@ The entire flow comes down to five simple steps:
 ![The $0/mo social syndication loop](./images/syndication-flow.png)
 
 - **1. Publish once in Contentful**: I review my draft in Contentful and click **Publish**. Next.js makes the post live and immediately exposes it through my site's public `/api/search/index` JSON endpoint.
-- **2. Scheduled GitHub Actions cron (every 2 hours)**: [`.github/workflows/social-syndicate.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/social-syndicate.yml) wakes up every two hours (`0 */2 * * *`) — or immediately when I trigger it manually via `workflow_dispatch` — and runs [`scripts/social/syndicate.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/social/syndicate.js).
+- **2. Scheduled GitHub Actions cron (every 2 hours at `:23`)**: [`.github/workflows/social-syndicate.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/social-syndicate.yml) wakes up every two hours on an off-peak minute (`23 */2 * * *`) — or immediately when I trigger it manually via `workflow_dispatch` — and runs [`scripts/social/syndicate.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/social/syndicate.js).
 - **3. Diff against a Git ledger**: The script fetches my live posts and compares each slug against [`data/social-syndication.json`](https://github.com/reggiepangilinan/mywebsite/blob/main/data/social-syndication.json). Anything already recorded for a channel is skipped, making the job completely idempotent — it can run 12 times a day and never double-post.
 - **4. Format the poster and publish via Buffer**: For each unsyndicated post, the script auto-discovers every channel connected to my Buffer account, builds a platform-tailored caption with hashtags, formats the hero artwork cleanly for each network, uploads the image to Buffer's Upload Service, and publishes immediately (`shareNow`).
 - **5. Commit the ledger back to Git**: Once a post goes out, GitHub Actions writes the post ID and timestamp into `data/social-syndication.json` and commits it back to `main` with `[skip ci]` so it does not trigger a redundant website build.
+
+> 💡 **Real-world GitHub Actions cron gotcha:** I originally scheduled this job for the top of the hour (`0 */2 * * *`), and GitHub Actions quietly dropped scheduled runs during peak global load — something [GitHub's `schedule` event docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule) explicitly warn can happen. Picking an off-peak minute like `23 */2 * * *` (while keeping `workflow_dispatch` for instant manual runs) avoids the top-of-the-hour traffic jam.
 
 > 💡 **Why poll `/api/search/index` instead of Contentful directly?** Because it guarantees I only ever syndicate posts that are _actually live_ on my site, and it means my syndication workflow needs **zero Contentful credentials** in GitHub Secrets.
 
@@ -94,6 +96,7 @@ If you want to inspect or borrow any piece of it, the entire syndication pipelin
 - [Buffer GraphQL API Developer Documentation](https://developers.buffer.com/)
 - [Buffer API Quick Start Guide](https://developers.buffer.com/guides/getting-started.html)
 - [GitHub Actions Billing & Usage Documentation](https://docs.github.com/en/actions/concepts/billing-and-usage)
+- [GitHub Actions `schedule` Event Documentation](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)
 - [Netlify Pricing](https://www.netlify.com/pricing/)
 - [Source Code: `scripts/social/syndicate.js`](https://github.com/reggiepangilinan/mywebsite/blob/main/scripts/social/syndicate.js)
 - [Source Code: `.github/workflows/social-syndicate.yml`](https://github.com/reggiepangilinan/mywebsite/blob/main/.github/workflows/social-syndicate.yml)
