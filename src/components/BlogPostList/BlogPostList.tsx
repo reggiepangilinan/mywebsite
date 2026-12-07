@@ -49,11 +49,21 @@ function formatListDate(dateString: string): string {
 function getImageDetails(
   featuredImage: unknown,
   fallbackAlt: string
-): { url: string | null; alt: string } {
+): { url: string | null; alt: string; isSquare: boolean } {
   const image = featuredImage as {
-    fields?: { file?: { url?: string }; title?: string }
+    fields?: {
+      file?: {
+        url?: string
+        details?: { image?: { width?: number; height?: number } }
+      }
+      title?: string
+    }
   }
   const rawUrl = image?.fields?.file?.url
+  const dims = image?.fields?.file?.details?.image
+  const isSquare = Boolean(
+    dims?.width && dims?.height && dims.width / dims.height <= 1.25
+  )
   return {
     url: rawUrl
       ? rawUrl.startsWith('http')
@@ -61,6 +71,7 @@ function getImageDetails(
         : `https:${rawUrl}`
       : null,
     alt: image?.fields?.title || fallbackAlt,
+    isSquare,
   }
 }
 
@@ -173,10 +184,11 @@ export default function BlogPostList({
       author,
     } = fields
     const postHref = joinUrl('/blog', slug)
-    const { url: imageUrl, alt: imageAlt } = getImageDetails(
-      featuredImage,
-      title
-    )
+    const {
+      url: imageUrl,
+      alt: imageAlt,
+      isSquare,
+    } = getImageDetails(featuredImage, title)
 
     return (
       <article
@@ -186,15 +198,19 @@ export default function BlogPostList({
         }`}
       >
         {imageUrl && (
-          <div className={styles.featuredMedia}>
+          <div
+            className={`${styles.featuredMedia} ${
+              isSquare ? styles.featuredMediaSquare : ''
+            }`}
+          >
             <BlogListImage
               src={imageUrl}
               alt={imageAlt}
               href={postHref}
               linkClassName={styles.mediaLink}
               className={styles.mediaImage}
-              width={960}
-              height={540}
+              width={isSquare ? 800 : 960}
+              height={isSquare ? 800 : 540}
               sizes="(max-width: 860px) 100vw, 560px"
               priority
             />
@@ -270,10 +286,11 @@ export default function BlogPostList({
               author,
             } = fields
             const postHref = joinUrl('/blog', slug)
-            const { url: imageUrl, alt: imageAlt } = getImageDetails(
-              featuredImage,
-              title
-            )
+            const {
+              url: imageUrl,
+              alt: imageAlt,
+              isSquare,
+            } = getImageDetails(featuredImage, title)
 
             return (
               <article
@@ -283,7 +300,11 @@ export default function BlogPostList({
                 }`}
               >
                 {imageUrl && (
-                  <div className={styles.rowMedia}>
+                  <div
+                    className={`${styles.rowMedia} ${
+                      isSquare ? styles.rowMediaSquare : ''
+                    }`}
+                  >
                     <BlogListImage
                       src={imageUrl}
                       alt={imageAlt}
@@ -291,7 +312,7 @@ export default function BlogPostList({
                       linkClassName={styles.mediaLink}
                       className={styles.mediaImage}
                       width={640}
-                      height={360}
+                      height={isSquare ? 480 : 360}
                       sizes="(max-width: 768px) 100vw, 320px"
                     />
                   </div>

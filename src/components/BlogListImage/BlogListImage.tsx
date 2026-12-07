@@ -103,7 +103,8 @@ export default function BlogListImage({
           }
         }}
         style={{
-          objectFit: 'contain',
+          objectFit: 'cover',
+          objectPosition: 'center',
         }}
       />
     </Link>

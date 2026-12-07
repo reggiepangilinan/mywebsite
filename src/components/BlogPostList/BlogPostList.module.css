@@ -37,7 +37,10 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
+}
+
+.featuredMediaSquare {
+  aspect-ratio: 1 / 1;
 }
 
 .featuredBody {
@@ -121,13 +124,11 @@
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid var(--color-border);
   background: var(--color-bg-secondary);
-  transition: border-color var(--transition-base);
 }
 
-.postRow:hover .rowMedia {
-  border-color: var(--color-border-hover);
+.rowMediaSquare {
+  aspect-ratio: 4 / 3;
 }
 
 .postTitle {
@@ -257,7 +258,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   transition: opacity 0.3s ease;
 }
 

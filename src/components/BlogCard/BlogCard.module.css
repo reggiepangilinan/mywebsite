@@ -32,7 +32,8 @@
 }
 
 .image {
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 
 .content {
