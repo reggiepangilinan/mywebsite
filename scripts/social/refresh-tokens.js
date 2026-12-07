@@ -45,14 +45,12 @@ async function main() {
   let refreshedAny = false
   let failedAny = false
 
-  if (process.env.INSTAGRAM_ACCESS_TOKEN?.trim()) {
+  const igToken = process.env.INSTAGRAM_ACCESS_TOKEN?.trim()
+  if (igToken && igToken.startsWith('IGA')) {
     try {
       const url = new URL('https://graph.instagram.com/refresh_access_token')
       url.searchParams.set('grant_type', 'ig_refresh_token')
-      url.searchParams.set(
-        'access_token',
-        process.env.INSTAGRAM_ACCESS_TOKEN.trim()
-      )
+      url.searchParams.set('access_token', igToken)
       const { accessToken, expiresInDays } = await refreshToken(
         'Instagram',
         url.toString()
@@ -66,6 +64,10 @@ async function main() {
       failedAny = true
       console.error(`❌ ${err.message}`)
     }
+  } else if (igToken) {
+    console.log(
+      'ℹ️  INSTAGRAM_ACCESS_TOKEN is a Unified Login / System-User token (never expires) — skipping refresh.'
+    )
   } else {
     console.log(
       '⏭️  INSTAGRAM_ACCESS_TOKEN not set — skipping Instagram refresh.'

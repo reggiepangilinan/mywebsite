@@ -20,7 +20,19 @@ function sleep(ms) {
 
 function getBaseUrl(env) {
   const version = (env.INSTAGRAM_GRAPH_VERSION || DEFAULT_GRAPH_VERSION).trim()
-  return `https://graph.instagram.com/${version}`
+  if (env.INSTAGRAM_API_HOST?.trim()) {
+    const host = env.INSTAGRAM_API_HOST.trim()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/+$/, '')
+    return `https://${host}/${version}`
+  }
+  const token = (env.INSTAGRAM_ACCESS_TOKEN || '').trim()
+  // Unified Login / Business System-User tokens start with "EAA" (graph.facebook.com);
+  // legacy Instagram Login tokens start with "IGA" (graph.instagram.com).
+  const host = token.startsWith('IGA')
+    ? 'graph.instagram.com'
+    : 'graph.facebook.com'
+  return `https://${host}/${version}`
 }
 
 async function metaFetchJson(url, options = {}) {
