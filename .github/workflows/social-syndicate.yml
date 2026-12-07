@@ -2,8 +2,8 @@ name: Social Syndication
 
 on:
   schedule:
-    # Check every 2 hours for newly published Contentful posts
-    - cron: '0 */2 * * *'
+    # Check every 2 hours at an off-peak minute (:23) to avoid GitHub Actions top-of-the-hour schedule drops
+    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
