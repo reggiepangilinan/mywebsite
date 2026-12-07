@@ -61,13 +61,14 @@ When you are on desktop in Antigravity, you can invoke the **`blog-autopilot`** 
 - Live interactive grilling on an ad-hoc topic or URL.
 - Generating or upgrading a bespoke `1200×1200` (`1:1` square) Swiss International Style hero poster (`drafts/<slug>/images/hero.png`) or mobile-friendly portrait (`3:4`) infographic.
 
-## Hero Poster Generation (Alternating + Zero-Miss Fallback)
+## Hero Poster Generation (24-Designer Randomized Roster + Zero-Miss Fallback)
 
-Every automated blog draft guarantees a `1200×1200` (`1:1` square) Swiss International Style `drafts/<slug>/images/hero.png` (keeping the headline inside the center vertical safe zone for `16:9`/`1.91:1` blog & OG previews, with zero letterbox bars on Instagram, X, Threads, and LinkedIn) by alternating across posts:
+Every automated blog draft guarantees a `1200×1200` (`1:1` square) Swiss International Style `drafts/<slug>/images/hero.png` (keeping the headline inside the center vertical safe zone for `16:9`/`1.91:1` blog & OG previews, with zero letterbox bars on Instagram, X, Threads, and LinkedIn). Each post randomly selects one of **24 iconic Swiss & modernist designers** from `scripts/posters/swiss-designers.js` (logged in the PR checklist, never printed on the poster) and alternates between two rendering engines:
 
-1. **AI Image API** (even post count): Calls Gemini image generation first (`1:1` square).
-2. **HTML/SVG + `qrcode` + Headless Chrome** (odd post count): Renders a bespoke `1200×1200` Swiss International Style HTML/SVG poster with a real scannable QR code and snaps `hero.png` via preinstalled headless Chrome.
+1. **AI Image API** (even post count): Calls Gemini image generation first (`1:1` square) enriched with the selected designer's art-direction brief.
+2. **HTML/SVG + `qrcode` + Headless Chrome** (odd post count): Renders a bespoke `1200×1200` poster using the selected designer's palette and procedural SVG motif + a real scannable QR code via preinstalled headless Chrome.
 3. **Immediate Fallback**: If the AI image API fails (e.g., free-tier HTTP `429` or `404`), `scripts/blog-autopilot.js` **immediately falls back** to the HTML/SVG + headless Chrome generator so no blog post ever ships without a hero image.
+4. **Local Sample Preview**: Run `node scripts/posters/render-samples.js --list` or `node scripts/posters/render-samples.js --designer=josef-muller-brockmann` anytime to preview individual designer styles locally.
 
 ## Social Distribution (Phased)
 
