@@ -11,19 +11,15 @@
   background: var(--color-bg);
   box-shadow: none;
   border-bottom: 1px solid var(--color-border);
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: var(--z-sticky);
   width: 100%;
   height: var(--header-height);
-  contain: layout style;
   display: flex;
   align-items: center;
-  /* Prevent layout shift and flicker */
-  will-change: auto;
-  transform: translateZ(0);
-  /* Safari-specific fixes */
-  -webkit-transform: translateZ(0);
   box-sizing: border-box;
 }
 
@@ -270,17 +266,12 @@
   }
 }
 
-/* Hide mobile social links on desktop */
-.mobileSocialLinks {
-  display: none;
-}
-
 @media (max-width: 768px) {
   .mobileControls {
     display: flex;
   }
 
-  .desktopSearchButton {
+  .navRight {
     display: none;
   }
 
@@ -292,78 +283,65 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    position: relative;
   }
+}
 
-  .navRight {
+/* ==========================================================================
+   Mobile Navigation Drawer (Portaled to document.body — Full Viewport)
+   ========================================================================== */
+
+.mobileMenu {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobileMenu {
     position: fixed;
-    top: 68px; /* Start below the header */
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    height: calc(100vh - 68px);
-    height: calc(100dvh - 68px); /* Dynamic viewport height for mobile */
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
     background: var(--color-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    padding-top: 32px; /* Just padding, not header height + padding */
-    padding-left: 20px;
-    padding-right: 20px;
-    padding-bottom: 32px;
+    padding: calc(var(--header-height) + 32px) 20px 32px 20px;
+    display: flex;
     flex-direction: column;
-    align-items: flex-start; /* Force left alignment for all children */
+    align-items: flex-start;
     gap: 0;
     transform: translateX(100%);
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
     transition:
       transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
       opacity 0.3s ease,
       visibility 0s linear 0.4s;
-    z-index: 1001;
+    z-index: calc(var(--z-sticky) - 1);
     overflow-y: auto;
     box-sizing: border-box;
-    /* Ensure it covers scrollable content */
     overscroll-behavior: contain;
-    /* Prevent any content from showing through */
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
+    -webkit-overflow-scrolling: touch;
   }
 
-  .navRight.navRightOpen {
+  .mobileMenuOpen {
     transform: translateX(0);
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transition:
       transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
       opacity 0.3s ease,
       visibility 0s linear;
   }
 
-  .navLinks {
+  .mobileNavLinks {
+    display: flex;
     flex-direction: column;
     gap: 0;
     align-items: stretch;
     width: 100%;
   }
 
-  .navRight .navLinks {
-    animation: slideInItems 0.4s ease 0.1s both;
-  }
-
-  @keyframes slideInItems {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .navLink {
+  .mobileNavLink {
     font-family: var(--font-family);
     padding: 16px 0;
     border-radius: 0;
@@ -375,35 +353,30 @@
     border-bottom: none;
     display: block;
     color: var(--color-text);
-    /* Remove tap highlight for mobile */
+    text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }
 
-  .navLink:hover {
+  .mobileNavLink:hover {
     background-color: var(--color-bg-secondary);
     color: var(--color-text);
+    text-decoration: none;
   }
 
-  .navLink.active {
+  .mobileNavLinkActive {
     color: var(--color-text);
     font-weight: var(--font-weight-bold);
   }
 
-  .navLink.active::after {
-    display: none; /* Remove underline on mobile */
-  }
-
-  /* Mobile social links */
   .mobileSocialLinks {
     display: flex;
     flex-direction: column;
     gap: 0;
     align-items: stretch;
     width: 100%;
-    animation: slideInItems 0.4s ease 0.15s both;
   }
 
   .mobileSocialLink {
@@ -419,9 +392,7 @@
     justify-content: space-between;
     align-items: center;
     text-decoration: none;
-    /* Match inactive nav link color */
     color: var(--color-text-secondary);
-    /* Remove tap highlight for mobile */
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -431,9 +402,9 @@
   .mobileSocialLink:hover {
     background-color: var(--color-bg-secondary);
     color: var(--color-text);
+    text-decoration: none;
   }
 
-  /* External link icon */
   .externalIcon {
     width: 16px;
     height: 16px;
@@ -442,7 +413,6 @@
     vertical-align: middle;
     opacity: 0.7;
     transition: opacity 0.2s ease;
-    /* Inherit color from parent's gradient or text color */
     stroke: currentColor;
     flex-shrink: 0;
   }
@@ -451,19 +421,15 @@
     opacity: 1;
   }
 
-  /* Mobile theme toggle spacing */
-  .navRight > .navLinks,
-  .navRight > .mobileSocialLinks {
-    width: 100%;
-  }
-
-  .navRight .themeToggle {
-    margin-top: auto;
+  .mobileThemeToggle {
+    margin-top: var(--space-lg);
     align-self: flex-start;
-    width: auto !important;
-    max-width: fit-content;
-    margin-left: 0;
-    margin-right: auto;
-    animation: slideInItems 0.4s ease 0.2s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobileMenu,
+  .mobileMenuOpen {
+    transition: none;
   }
 }
