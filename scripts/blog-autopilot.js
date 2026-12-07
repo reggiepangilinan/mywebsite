@@ -638,8 +638,8 @@ async function renderSwissHtmlHeroImage({
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    width: 1600px;
-    height: 900px;
+    width: 1200px;
+    height: 1200px;
     overflow: hidden;
     background: ${palette.bg};
     color: ${palette.ink};
@@ -648,9 +648,9 @@ async function renderSwissHtmlHeroImage({
   }
   .poster {
     position: relative;
-    width: 1600px;
-    height: 900px;
-    padding: 58px 68px 46px 68px;
+    width: 1200px;
+    height: 1200px;
+    padding: 58px 64px 48px 64px;
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     grid-template-rows: auto 1fr auto;
@@ -681,11 +681,11 @@ async function renderSwissHtmlHeroImage({
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 28px 18px 28px 0;
+    padding: 36px 16px 36px 0;
     z-index: 2;
   }
   .headline {
-    font-size: ${titleFontSize}px;
+    font-size: ${Math.min(titleFontSize, 82)}px;
     font-weight: 900;
     line-height: 0.98;
     letter-spacing: -0.035em;
@@ -696,8 +696,8 @@ async function renderSwissHtmlHeroImage({
   .subtitle {
     font-size: 26px;
     font-weight: 500;
-    line-height: 1.35;
-    max-width: 780px;
+    line-height: 1.38;
+    max-width: 620px;
     opacity: 0.92;
     border-left: 5px solid ${palette.accent};
     padding-left: 20px;
@@ -711,7 +711,7 @@ async function renderSwissHtmlHeroImage({
   }
   .right svg {
     width: 100%;
-    max-width: 580px;
+    max-width: 440px;
     height: auto;
   }
   .footer {
@@ -719,7 +719,7 @@ async function renderSwissHtmlHeroImage({
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    padding-top: 18px;
+    padding-top: 20px;
     border-top: 2px solid ${palette.rule};
     z-index: 2;
   }
@@ -729,23 +729,23 @@ async function renderSwissHtmlHeroImage({
     letter-spacing: -0.01em;
   }
   .qr {
-    width: 78px;
-    height: 78px;
+    width: 82px;
+    height: 82px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
   .qr svg {
-    width: 78px;
-    height: 78px;
+    width: 82px;
+    height: 82px;
   }
 </style>
 </head>
 <body>
   <div class="poster">
-    <svg class="grain" width="1600" height="900" aria-hidden="true">
+    <svg class="grain" width="1200" height="1200" aria-hidden="true">
       <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/></filter>
-      <rect width="1600" height="900" filter="url(#n)"/>
+      <rect width="1200" height="1200" filter="url(#n)"/>
     </svg>
     <div class="eyebrow">
       <span>${escapeHtml(displayTags)}</span>
@@ -778,7 +778,7 @@ async function renderSwissHtmlHeroImage({
         '--disable-gpu',
         '--no-sandbox',
         '--hide-scrollbars',
-        '--window-size=1600,900',
+        '--window-size=1200,1200',
         `--screenshot=${outputPath}`,
         `file://${tmpHtml}`,
       ],
@@ -787,7 +787,7 @@ async function renderSwissHtmlHeroImage({
     const exists = fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0
     if (exists) {
       console.error(
-        `Hero image rendered via HTML/SVG + Chrome (${palette.name}, ${kinetic ? 'kinetic' : 'minimal'}).`
+        `Hero image rendered via HTML/SVG + Chrome (1200x1200, ${palette.name}, ${kinetic ? 'kinetic' : 'minimal'}).`
       )
     }
     return exists
@@ -1314,7 +1314,7 @@ Return JSON with this exact shape:
   "references": [
     { "title": "Primary source title", "url": "https://..." }
   ],
-  "heroImagePrompt": "Detailed 16:9 Swiss International Style poster prompt inspired by Saul Bass and Chris Do, saturated non-white ground color, asymmetric flush-left Helvetica Black typography featuring a concise 3-5 word headline for this post, crisp vector geometry, tactile print grain, and '${SITE_DOMAIN}' flush-left at the bottom baseline.",
+  "heroImagePrompt": "Detailed 1:1 square Swiss International Style poster prompt inspired by Saul Bass and Chris Do, saturated non-white ground color, asymmetric flush-left Helvetica Black typography featuring a concise 3-5 word headline kept inside the center vertical safe zone (so 16:9/1.91:1 blog and OG previews never clip the title), crisp vector geometry, tactile print grain, and '${SITE_DOMAIN}' flush-left at the bottom baseline balanced by a compact QR code in the bottom-right.",
   "socialKit": {
     "xSingle": "Punchy single X post under 260 chars + link placeholder ${SITE_URL}/blog/<slug>",
     "xThread": ["Tweet 1 hook", "Tweet 2 key insight", "Tweet 3 takeaway + link"],
