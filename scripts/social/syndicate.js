@@ -1,21 +1,23 @@
 #!/usr/bin/env node
 /**
- * Social Syndication Orchestrator
+ * Buffer Social Syndication Orchestrator
  *
- * Fetches published blog posts from Contentful, checks data/social-syndication.json,
- * and publishes any unsyndicated posts to configured social providers (Instagram,
- * Threads, and future platforms).
+ * Fetches published blog posts from Contentful, auto-discovers your connected
+ * Buffer channels (Instagram, Threads, X/Twitter, LinkedIn, Bluesky, etc.),
+ * uploads each post's hero poster once to Buffer, and publishes any unsyndicated
+ * posts with idempotent tracking in data/social-syndication.json.
  *
  * Usage:
  *   node scripts/social/syndicate.js [options]
  *
  * Options:
- *   --dry-run                Preview posts & captions without publishing or writing ledger
- *   --platforms=ig,threads   Comma-separated provider IDs (default: all registered)
- *   --limit=<N>              Max blog posts to process in this run (default: 20)
- *   --delay-seconds=<N>      Pause between posts during batch runs (default: 45)
- *   --slug=<slug>            Syndicate only a specific blog post slug
- *   --order=oldest|newest    Backfill order (default: oldest, so newest lands on top)
+ *   --dry-run                       Preview posts & captions without calling Buffer or writing ledger
+ *   --services=instagram,threads,x  Comma-separated Buffer services to target (default: all connected)
+ *   --mode=shareNow|addToQueue      Buffer ShareMode (default: shareNow)
+ *   --limit=<N>                     Max blog posts to process in this run (default: 20)
+ *   --delay-seconds=<N>             Pause between posts during batch runs (default: 45)
+ *   --slug=<slug>                   Syndicate only a specific blog post slug
+ *   --order=oldest|newest           Backfill order (default: oldest, so newest lands on top)
  */
 const { loadDotEnvLocal } = require('./lib/site-config')
 const {
@@ -28,12 +30,31 @@ const {
   recordPost,
   saveLedger,
 } = require('./lib/ledger')
-const { getProviders } = require('./providers')
+const { buildCaptionForService } = require('./lib/captions')
+const {
+  getOrganizations,
+  getChannels,
+  uploadImageFromUrl,
+  createPost,
+} = require('./lib/buffer')
+
+const SERVICE_ALIASES = {
+  x: 'twitter',
+  ig: 'instagram',
+}
+
+function normalizeServiceName(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .toLowerCase()
+  return SERVICE_ALIASES[cleaned] || cleaned
+}
 
 function parseArgs(argv) {
   const args = {
     dryRun: false,
-    platforms: [],
+    services: [],
+    mode: 'shareNow',
     limit: 20,
     delaySeconds: 45,
     slug: '',
@@ -43,13 +64,15 @@ function parseArgs(argv) {
   for (const raw of argv.slice(2)) {
     if (raw === '--dry-run') {
       args.dryRun = true
-    } else if (raw.startsWith('--platforms=')) {
-      const val = raw.slice('--platforms='.length).trim()
+    } else if (raw.startsWith('--services=')) {
+      const val = raw.slice('--services='.length).trim()
       if (val) {
-        args.platforms = val
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
+        args.services = val.split(',').map(normalizeServiceName).filter(Boolean)
+      }
+    } else if (raw.startsWith('--mode=')) {
+      const val = raw.slice('--mode='.length).trim()
+      if (val === 'shareNow' || val === 'addToQueue' || val === 'shareNext') {
+        args.mode = val
       }
     } else if (raw.startsWith('--limit=')) {
       const n = Number(raw.slice('--limit='.length))
@@ -65,9 +88,9 @@ function parseArgs(argv) {
     }
   }
 
-  if (args.platforms.length === 0 && process.env.SOCIAL_PLATFORMS) {
-    args.platforms = process.env.SOCIAL_PLATFORMS.split(',')
-      .map((s) => s.trim())
+  if (args.services.length === 0 && process.env.BUFFER_SERVICES) {
+    args.services = process.env.BUFFER_SERVICES.split(',')
+      .map(normalizeServiceName)
       .filter(Boolean)
   }
 
@@ -78,32 +101,78 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+async function resolveTargetChannels(apiKey, requestedServices, dryRun) {
+  if (!apiKey) {
+    if (!dryRun) return { organizationId: null, channels: [] }
+    // Preview default channels during zero-secret local dry runs
+    const previewServices =
+      requestedServices.length > 0
+        ? requestedServices
+        : ['instagram', 'threads', 'twitter']
+    return {
+      organizationId: 'dry-run-org',
+      channels: previewServices.map((service) => ({
+        id: `dry-run-${service}`,
+        name: `${service} (preview)`,
+        service,
+        type: 'business',
+      })),
+    }
+  }
+
+  const orgs = await getOrganizations(apiKey)
+  if (orgs.length === 0) {
+    throw new Error('No Buffer organizations found for this BUFFER_API_KEY.')
+  }
+
+  const orgId = process.env.BUFFER_ORGANIZATION_ID?.trim() || orgs[0].id
+  const allChannels = await getChannels(apiKey, orgId)
+
+  if (allChannels.length === 0) {
+    throw new Error(
+      'No social channels are connected in Buffer yet. Connect Instagram, Threads, or X in Buffer first.'
+    )
+  }
+
+  const filtered =
+    requestedServices.length > 0
+      ? allChannels.filter((ch) =>
+          requestedServices.includes(normalizeServiceName(ch.service))
+        )
+      : allChannels
+
+  return { organizationId: orgId, channels: filtered }
+}
+
 async function main() {
   loadDotEnvLocal()
   const args = parseArgs(process.argv)
-  const providers = getProviders(args.platforms)
+  const apiKey = process.env.BUFFER_API_KEY?.trim() || ''
   const ledger = loadLedger()
 
-  console.log(
-    `📣 Social Syndication (${args.dryRun ? 'DRY RUN' : 'LIVE'}) — platforms: ${providers.map((p) => p.id).join(', ')} | order: ${args.order} | limit: ${args.limit}`
-  )
-
-  const configuredProviders = args.dryRun
-    ? providers
-    : providers.filter((p) => {
-        if (p.isConfigured(process.env)) return true
-        console.log(
-          `⏭️  Skipping ${p.label}: credentials not configured in environment.`
-        )
-        return false
-      })
-
-  if (configuredProviders.length === 0) {
+  if (!apiKey && !args.dryRun) {
     console.log(
-      'ℹ️  No social providers are configured yet. Add platform secrets to enable live publishing.'
+      'ℹ️  BUFFER_API_KEY is not configured yet — skipping live syndication.'
     )
     return
   }
+
+  const { organizationId, channels } = await resolveTargetChannels(
+    apiKey,
+    args.services,
+    args.dryRun
+  )
+
+  if (channels.length === 0) {
+    console.log(
+      'ℹ️  No matching Buffer channels found for the requested services.'
+    )
+    return
+  }
+
+  console.log(
+    `📣 Buffer Social Syndication (${args.dryRun ? 'DRY RUN' : 'LIVE'}) — channels: ${channels.map((c) => `${c.service}:${c.name}`).join(', ')} | mode: ${args.mode} | order: ${args.order} | limit: ${args.limit}`
+  )
 
   let posts = await fetchPublishedPosts({ order: args.order })
   if (!posts) {
@@ -127,14 +196,15 @@ async function main() {
     }
   }
 
-  // Filter to posts that still need at least one target platform
   const pendingPosts = posts.filter((post) =>
-    configuredProviders.some((p) => !hasPosted(ledger, post.slug, p.id))
+    channels.some(
+      (ch) => !hasPosted(ledger, post.slug, normalizeServiceName(ch.service))
+    )
   )
 
   if (pendingPosts.length === 0) {
     console.log(
-      '✅ All published posts are already syndicated to target platforms.'
+      '✅ All published posts are already syndicated to every connected Buffer channel.'
     )
     return
   }
@@ -153,51 +223,85 @@ async function main() {
       `\n─── [${i + 1}/${batch.length}] ${post.slug} (${post.publishDate}) ───`
     )
 
-    let publishedAnyForPost = false
+    const targetChannelsForPost = channels.filter(
+      (ch) => !hasPosted(ledger, post.slug, normalizeServiceName(ch.service))
+    )
 
-    for (const provider of configuredProviders) {
-      if (hasPosted(ledger, post.slug, provider.id)) {
-        console.log(`  ✓ ${provider.label}: already posted (skipping)`)
+    if (targetChannelsForPost.length === 0) {
+      console.log('  ✓ Already syndicated to all target channels.')
+      continue
+    }
+
+    let sharedAssetId = null
+    if (!args.dryRun && post.imageUrlJpeg) {
+      try {
+        console.log(`  🖼️  Uploading hero image to Buffer...`)
+        sharedAssetId = await uploadImageFromUrl(
+          apiKey,
+          organizationId,
+          post.imageUrlJpeg,
+          `${post.slug}-hero.jpg`
+        )
+        console.log(`  ✅ Uploaded reusable Buffer asset: ${sharedAssetId}`)
+      } catch (err) {
+        failureCount++
+        console.error(`  ❌ Image upload failed: ${err.message || err}`)
         continue
       }
+    }
 
-      const validation = provider.validatePost(post)
-      if (!validation.ok) {
-        console.warn(`  ⚠️  ${provider.label}: skipped (${validation.reason})`)
+    let publishedAnyForPost = false
+
+    for (const channel of targetChannelsForPost) {
+      const serviceKey = normalizeServiceName(channel.service)
+      const caption = buildCaptionForService(serviceKey, post)
+
+      if (serviceKey === 'instagram' && !post.imageUrlJpeg) {
+        console.warn(
+          `  ⚠️  ${channel.service} (${channel.name}): skipped (Instagram requires a hero image)`
+        )
         continue
       }
 
       if (args.dryRun) {
-        const preview = provider.preview(post)
-        console.log(`  🔍 [dry-run] ${provider.label}:`)
-        console.log(`     image: ${preview.imageUrl}`)
-        if (preview.topicTag) {
-          console.log(`     topic_tag: ${preview.topicTag}`)
-        }
-        if (typeof preview.utf8Bytes === 'number') {
-          console.log(`     utf8Bytes: ${preview.utf8Bytes}/500`)
-        }
-        const textPreview = (preview.caption || preview.text || '').replace(
-          /\n/g,
-          ' ↵ '
+        console.log(`  🔍 [dry-run] ${channel.service} (${channel.name}):`)
+        console.log(`     image: ${post.imageUrlJpeg || '(none)'}`)
+        console.log(
+          `     length: ${caption.length} chars / ${Buffer.byteLength(caption, 'utf8')} UTF-8 bytes`
         )
-        console.log(`     copy: ${textPreview}`)
+        console.log(`     copy: ${caption.replace(/\n/g, ' ↵ ')}`)
         continue
       }
 
       try {
-        console.log(`  🚀 Publishing to ${provider.label}...`)
-        const result = await provider.publish(post, process.env)
-        recordPost(ledger, post.slug, provider.id, result)
+        console.log(
+          `  🚀 Publishing to ${channel.service} (${channel.name})...`
+        )
+        const result = await createPost(apiKey, {
+          channelId: channel.id,
+          service: serviceKey,
+          channelType: channel.type,
+          text: caption,
+          mode: args.mode,
+          assetId: sharedAssetId,
+          altText: post.imageAlt,
+        })
+
+        recordPost(ledger, post.slug, serviceKey, {
+          postId: result.postId,
+          permalink: null,
+        })
         saveLedger(ledger)
         successCount++
         publishedAnyForPost = true
         console.log(
-          `  ✅ ${provider.label}: published (id=${result.postId}${result.permalink ? `, url=${result.permalink}` : ''})`
+          `  ✅ ${channel.service}: created in Buffer (id=${result.postId}, status=${result.status || 'ok'}, scheduling=${result.schedulingType})`
         )
       } catch (err) {
         failureCount++
-        console.error(`  ❌ ${provider.label}: ${err.message || err}`)
+        console.error(
+          `  ❌ ${channel.service} (${channel.name}): ${err.message || err}`
+        )
       }
     }
 

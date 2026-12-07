@@ -1,13 +1,20 @@
 /**
  * Deterministic, zero-AI caption builders using each blog post's existing
- * Open Graph summary (title + subtitle/excerpt + tags + canonical URL).
+ * Open Graph summary (title + subtitle/excerpt + tags + canonical URL),
+ * formatted cleanly for each Buffer channel service (Instagram, Threads, X,
+ * LinkedIn, Bluesky, Mastodon, etc.).
  */
 
 const INSTAGRAM_MAX_CHARS = 2200
 const THREADS_MAX_UTF8_BYTES = 490 // Safety margin under Meta's 500-byte cap
+const TWITTER_MAX_WEIGHTED_CHARS = 275 // Safety margin under X's 280-char cap (URLs = 23 chars via t.co)
+const TWITTER_URL_WEIGHT = 23
+const BLUESKY_MAX_CHARS = 295
+const MASTODON_MAX_CHARS = 490
+const DEFAULT_MAX_CHARS = 1500
 
 /**
- * Formats a tag array into clean Instagram hashtags (max 8).
+ * Formats a tag array into clean hashtags.
  */
 function formatHashtags(tags = [], maxCount = 8) {
   const seen = new Set()
@@ -29,24 +36,6 @@ function formatHashtags(tags = [], maxCount = 8) {
 }
 
 /**
- * Sanitizes a primary tag into a valid Threads topic_tag
- * (1-50 chars, no periods or ampersands).
- */
-function buildThreadsTopicTag(tags = []) {
-  for (const raw of tags) {
-    const cleaned = String(raw || '')
-      .replace(/[.&]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 50)
-    if (cleaned.length >= 1) {
-      return cleaned
-    }
-  }
-  return null
-}
-
-/**
  * Truncates text at a word boundary so its UTF-8 byte length fits within maxBytes.
  */
 function truncateUtf8(text, maxBytes) {
@@ -65,13 +54,26 @@ function truncateUtf8(text, maxBytes) {
     result = next
   }
 
-  // Trim back to the last space if possible to avoid cutting mid-word
   const lastSpace = result.lastIndexOf(' ')
   if (lastSpace > Math.floor(result.length * 0.6)) {
     result = result.slice(0, lastSpace)
   }
 
   return `${result.trimEnd()}${ellipsis}`
+}
+
+/**
+ * Truncates text at a word boundary so its character length fits within maxChars.
+ */
+function truncateChars(text, maxChars) {
+  if (text.length <= maxChars) return text
+  const budget = Math.max(0, maxChars - 1)
+  let result = text.slice(0, budget)
+  const lastSpace = result.lastIndexOf(' ')
+  if (lastSpace > Math.floor(result.length * 0.6)) {
+    result = result.slice(0, lastSpace)
+  }
+  return `${result.trimEnd()}…`
 }
 
 /**
@@ -95,10 +97,6 @@ function buildOgSummary(post) {
   return subtitle || excerpt || ''
 }
 
-/**
- * Instagram Feed caption (max 2,200 chars).
- * Includes title, OG summary, canonical blog URL, and clean hashtags.
- */
 function buildInstagramCaption(post) {
   const title = String(post.title || '').trim()
   const summary = buildOgSummary(post)
@@ -121,25 +119,17 @@ function buildInstagramCaption(post) {
       100,
       INSTAGRAM_MAX_CHARS - footer.length - title.length - 10
     )
-    const trimmedSummary =
-      summary.length > maxBody
-        ? `${summary.slice(0, maxBody - 1).trimEnd()}…`
-        : summary
+    const trimmedSummary = truncateChars(summary, maxBody)
     caption = [title, trimmedSummary, footer].filter(Boolean).join('\n\n')
   }
 
   return caption.slice(0, INSTAGRAM_MAX_CHARS)
 }
 
-/**
- * Threads post text (strictly <= 490 UTF-8 bytes) + optional topic_tag.
- * Preserves the full clickable blog URL at the end.
- */
-function buildThreadsPayload(post) {
+function buildThreadsCaption(post) {
   const title = String(post.title || '').trim()
   const summary = buildOgSummary(post)
   const url = String(post.url || '').trim()
-  const topicTag = buildThreadsTopicTag(post.tags)
 
   const urlSuffix = url ? `\n\n${url}` : ''
   const suffixBytes = Buffer.byteLength(urlSuffix, 'utf8')
@@ -150,20 +140,71 @@ function buildThreadsPayload(post) {
     body = `${title}\n\n${summary}`
   }
 
-  const trimmedBody = truncateUtf8(body, bodyBudget)
-  const text = `${trimmedBody}${urlSuffix}`
+  return `${truncateUtf8(body, bodyBudget)}${urlSuffix}`
+}
 
-  return {
-    text,
-    topicTag,
+function buildTwitterCaption(post) {
+  const title = String(post.title || '').trim()
+  const summary = buildOgSummary(post)
+  const url = String(post.url || '').trim()
+
+  const urlSuffix = url ? `\n\n${url}` : ''
+  // X counts any URL as 23 characters via t.co shortening
+  const suffixWeight = url ? 2 + TWITTER_URL_WEIGHT : 0
+  const bodyBudget = Math.max(60, TWITTER_MAX_WEIGHTED_CHARS - suffixWeight)
+
+  let body = title
+  if (summary && summary.toLowerCase() !== title.toLowerCase()) {
+    body = `${title}\n\n${summary}`
+  }
+
+  return `${truncateChars(body, bodyBudget)}${urlSuffix}`
+}
+
+function buildGenericCaption(post, maxChars = DEFAULT_MAX_CHARS) {
+  const title = String(post.title || '').trim()
+  const summary = buildOgSummary(post)
+  const url = String(post.url || '').trim()
+  const urlSuffix = url ? `\n\n${url}` : ''
+  const bodyBudget = Math.max(80, maxChars - urlSuffix.length)
+
+  let body = title
+  if (summary && summary.toLowerCase() !== title.toLowerCase()) {
+    body = `${title}\n\n${summary}`
+  }
+
+  return `${truncateChars(body, bodyBudget)}${urlSuffix}`
+}
+
+/**
+ * Formats a blog post's OG summary for a given Buffer channel service.
+ */
+function buildCaptionForService(service, post) {
+  const key = String(service || '').toLowerCase()
+  switch (key) {
+    case 'instagram':
+      return buildInstagramCaption(post)
+    case 'threads':
+      return buildThreadsCaption(post)
+    case 'twitter':
+    case 'x':
+      return buildTwitterCaption(post)
+    case 'bluesky':
+      return buildGenericCaption(post, BLUESKY_MAX_CHARS)
+    case 'mastodon':
+      return buildGenericCaption(post, MASTODON_MAX_CHARS)
+    default:
+      return buildGenericCaption(post, DEFAULT_MAX_CHARS)
   }
 }
 
 module.exports = {
   buildOgSummary,
   buildInstagramCaption,
-  buildThreadsPayload,
-  buildThreadsTopicTag,
+  buildThreadsCaption,
+  buildTwitterCaption,
+  buildCaptionForService,
   formatHashtags,
   truncateUtf8,
+  truncateChars,
 }

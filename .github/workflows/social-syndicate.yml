@@ -7,15 +7,23 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Preview target posts and captions without publishing or updating the ledger'
+        description: 'Preview target posts and captions without calling Buffer or updating the ledger'
         required: false
         default: true
         type: boolean
-      platforms:
-        description: 'Comma-separated platforms (e.g. instagram,threads) — blank = all configured'
+      services:
+        description: 'Optional comma-separated Buffer services (e.g. instagram,threads,twitter) — blank = all connected'
         required: false
         default: ''
         type: string
+      mode:
+        description: 'Buffer publish mode (shareNow publishes immediately; addToQueue uses your Buffer queue)'
+        required: false
+        default: 'shareNow'
+        type: choice
+        options:
+          - shareNow
+          - addToQueue
       limit:
         description: 'Maximum posts to publish in this run (20 covers all existing posts)'
         required: false
@@ -49,7 +57,7 @@ concurrency:
 
 jobs:
   syndicate:
-    name: Syndicate Published Posts to Socials
+    name: Syndicate Published Posts via Buffer
     runs-on: ubuntu-latest
 
     steps:
@@ -65,17 +73,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run social syndication
+      - name: Run Buffer social syndication
         env:
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_ACCESS_TOKEN: ${{ secrets.CONTENTFUL_ACCESS_TOKEN }}
-          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
-          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
-          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           EVENT_NAME: ${{ github.event_name }}
           DRY_RUN: ${{ inputs.dry_run }}
-          PLATFORMS: ${{ inputs.platforms }}
+          SERVICES: ${{ inputs.services }}
+          MODE: ${{ inputs.mode }}
           LIMIT: ${{ inputs.limit }}
           DELAY_SECONDS: ${{ inputs.delay_seconds }}
           SLUG: ${{ inputs.slug }}
@@ -84,14 +90,14 @@ jobs:
           FLAGS=()
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             if [ "$DRY_RUN" = "true" ]; then FLAGS+=(--dry-run); fi
-            if [ -n "$PLATFORMS" ]; then FLAGS+=("--platforms=$PLATFORMS"); fi
+            if [ -n "$SERVICES" ]; then FLAGS+=("--services=$SERVICES"); fi
+            if [ -n "$MODE" ]; then FLAGS+=("--mode=$MODE"); fi
             if [ -n "$LIMIT" ]; then FLAGS+=("--limit=$LIMIT"); fi
             if [ -n "$DELAY_SECONDS" ]; then FLAGS+=("--delay-seconds=$DELAY_SECONDS"); fi
             if [ -n "$SLUG" ]; then FLAGS+=("--slug=$SLUG"); fi
             if [ -n "$ORDER" ]; then FLAGS+=("--order=$ORDER"); fi
           else
-            # Scheduled runs syndicate newly published posts (or any remaining backlog)
-            FLAGS+=(--limit=20 --delay-seconds=45 --order=oldest)
+            FLAGS+=(--mode=shareNow --limit=20 --delay-seconds=45 --order=oldest)
           fi
 
           node scripts/social/syndicate.js "${FLAGS[@]}"

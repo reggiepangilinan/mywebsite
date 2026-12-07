@@ -1,83 +1,64 @@
-# 📣 Automated Social Syndication Guide
+# 📣 Automated Social Syndication Guide (Buffer)
 
-This guide explains how published blog posts are automatically cross-posted to **Instagram** and **Threads** (and how to add future social platforms like LinkedIn, X/Twitter, or Bluesky).
+This guide explains how published blog posts are automatically cross-posted to **Instagram**, **Threads**, **X (Twitter)**, and any other social channel connected to your **Buffer** account — using **1 single API key** (`BUFFER_API_KEY`) and **zero Meta/X Developer Portal setup**.
 
 ## 🏗️ Architecture Overview
 
 - **Source of Truth**: Published `blogPost` entries in Contentful Delivery API (`scripts/social/lib/contentful.js`).
-- **Idempotent Ledger**: `data/social-syndication.json` records `{ postId, permalink, postedAt }` per `slug` and per `platform` so posts are never double-posted (even if you edit or republish a typo in Contentful).
-- **Zero-AI Deterministic Copy**: `scripts/social/lib/captions.js` reuses each post's existing Open Graph summary (`title` + `subtitle` / `excerpt`), canonical URL, and tags:
-  - **Instagram**: Full `16:9` Swiss hero poster converted on-the-fly to JPEG via Contentful CDN (`?fm=jpg&q=90&w=1440`, required by Instagram's JPEG-only API) + OG summary + canonical URL + clean hashtags (max 2,200 chars).
-  - **Threads**: Full `16:9` Swiss hero poster (`IMAGE` post) + OG summary + clickable canonical blog URL (strictly `<= 490` UTF-8 bytes to stay under Meta's 500-byte cap) + primary `topic_tag`.
-- **Pluggable Providers**: Each network lives in `scripts/social/providers/<platform>.js` and is registered in `scripts/social/providers/index.js`.
-- **Automation**:
-  - `.github/workflows/social-syndicate.yml` checks Contentful every **2 hours** and supports manual `workflow_dispatch` (including dry-run, 1-post smoke test, and full batch backfill with 45s spacing).
-  - `.github/workflows/social-refresh-tokens.yml` refreshes 60-day Meta long-lived tokens every **21 days**.
+- **Auto-Discovered Channels**: `scripts/social/lib/buffer.js` queries Buffer's GraphQL API (`https://api.buffer.com`) to discover every connected channel in your Buffer organization automatically.
+- **Reusable Media Upload**: Each post's existing `16:9` Swiss hero poster (`?fm=jpg&q=90&w=1440` from Contentful CDN) is uploaded **once** to Buffer (`https://uploads.buffer.com/uploads/url`) and reused across every connected channel for that post.
+- **Zero-AI Deterministic Copy**: `scripts/social/lib/captions.js` reuses each post's existing Open Graph summary (`title` + `subtitle` / `excerpt` + canonical blog URL + tags), automatically tailored to each network's limits:
+  - **Instagram**: Up to 2,200 chars + hashtags + feed post metadata (`type: post`, `shouldShareToFeed: true`).
+  - **Threads**: Strictly `<= 490` UTF-8 bytes + clickable blog URL.
+  - **X (Twitter)**: Strictly `<= 275` weighted chars (accounting for X's 23-char `t.co` URL length) + clickable blog URL.
+  - **LinkedIn / Bluesky / Mastodon / Future Channels**: Clean default formatting respecting each network's character cap.
+- **Idempotent Ledger**: `data/social-syndication.json` records `{ postId, postedAt }` per `slug` and per `service` so posts are never duplicated (even if edited/republished in Contentful), and connecting a new channel in Buffer later automatically backfills your archive to just the new channel.
+- **Automation**: `.github/workflows/social-syndicate.yml` checks Contentful every **2 hours** and supports manual `workflow_dispatch` for dry-runs, 1-post smoke tests, and batch backfills.
 
 ---
 
-## 🛠️ One-Time Meta Setup (Free, Zero App Review Required)
+## 🛠️ 2-Minute Buffer Setup
 
-Because you are posting **only to your own accounts**, your Meta app can stay in **Development Mode** — you do **not** need Meta App Review or Business Verification.
+### 1. Connect Your Channels in Buffer (Free Plan = 3 Channels)
 
-### 1. Switch Instagram to a Creator or Business Account
+1. Sign up or log in at [buffer.com](https://buffer.com/) (Free plan supports up to **3 channels** — e.g. **Instagram**, **Threads**, and **X**).
+2. Connect your accounts via normal 1-click login:
+   - **Instagram**: Make sure your IG account is switched to **Creator** or **Business** in the Instagram mobile app (_Settings → Account type and tools_) so Buffer publishes automatically instead of sending manual reminder notifications.
+   - **Threads**: Connect your Threads profile.
+   - **X (Twitter)**: Connect your X account (or LinkedIn / Bluesky).
 
-1. Open the Instagram mobile app → **Settings and privacy** → **Account type and tools** → **Switch to professional account**.
-2. Choose **Creator** (or **Business**).
-3. No Facebook Page is needed because this integration uses **Instagram API with Instagram Login** (`graph.instagram.com`).
+### 2. Generate Your Personal Buffer API Key
 
-### 2. Create One Meta App (Instagram + Threads)
+1. Go to [publish.buffer.com/settings/api](https://publish.buffer.com/settings/api).
+2. Click **Create API Key** (name it e.g. `mywebsite-syndication`).
+3. Ensure the key includes **`posts:write`**, **`assets:write`**, and **`assets:read`** permissions (all enabled by default on personal keys).
+4. Copy the key immediately (Buffer only shows it once).
 
-1. Go to [developers.facebook.com](https://developers.facebook.com/) → **My Apps** → **Create App**.
-2. Choose **Business** (or select both the **Instagram** and **Threads** use cases).
-3. **Instagram setup**:
-   - Under **Instagram → API setup with Instagram business login**, add your Instagram account as an **Instagram Tester** (accept the invite in Instagram Settings → Website permissions → Apps and websites → Tester invites).
-   - Click **Generate token** next to your account (this produces a 60-day long-lived token with `instagram_business_basic` and `instagram_business_content_publish`).
-   - Copy your **Instagram User ID** (numeric ID shown next to the account, or query `GET https://graph.instagram.com/v25.0/me?fields=id,username&access_token=<TOKEN>`).
-4. **Threads setup**:
-   - Add the **Threads** use case to your app and add your Threads account under **App roles → Roles → Threads Testers** (accept the invite in Threads Settings → Account → Website permissions → Invites).
-   - Authorize with scopes `threads_basic,threads_content_publish` and exchange for a 60-day long-lived token via `GET https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=<THREADS_APP_SECRET>&access_token=<SHORT_TOKEN>`.
-   - Copy your **Threads User ID** (`GET https://graph.threads.net/v1.0/me?fields=id,username&access_token=<TOKEN>`).
+### 3. Add `BUFFER_API_KEY` to GitHub Secrets
 
-### 3. Add GitHub Actions Secrets
-
-In your GitHub repository → **Settings → Secrets and variables → Actions**, add:
-
-- `INSTAGRAM_USER_ID` — Your Instagram professional user ID
-- `INSTAGRAM_ACCESS_TOKEN` — Your 60-day Instagram Login access token
-- `THREADS_USER_ID` — Your Threads user ID
-- `THREADS_ACCESS_TOKEN` — Your 60-day Threads access token
-- `SOCIAL_SECRETS_ADMIN_TOKEN` _(recommended)_ — Fine-grained GitHub PAT scoped **only** to this repository with **Secrets: Read and write**, allowing `.github/workflows/social-refresh-tokens.yml` to automatically rotate your 60-day Meta tokens every 21 days.
+1. Open your GitHub repository → **Settings → Secrets and variables → Actions → New repository secret**.
+2. Name: **`BUFFER_API_KEY`**
+3. Value: paste your Buffer API key and save.
 
 ---
 
-## 🚀 Running a Smoke Test & Backfilling All Existing Posts
+## 🚀 Smoke Test & Backfill All Existing Posts
 
 1. **Dry Run (safe preview)**:
    - Open **Actions → Social Syndication → Run workflow**.
-   - Keep `dry_run: true`, `limit: 20`, `order: oldest` and inspect the generated captions and `?fm=jpg` URLs in the logs.
+   - Keep `dry_run: true`, `limit: 20`, `order: oldest` and inspect the logs to verify every connected Buffer channel and generated caption.
 2. **1-Post Live Smoke Test**:
-   - Run workflow with `dry_run: false`, `slug: automating-my-blog-workflow-github-actions-gemini`.
-   - Verify both Instagram and Threads posts look great and `data/social-syndication.json` was committed.
+   - Run workflow with `dry_run: false`, `slug: automating-my-blog-workflow-github-actions-gemini`, `mode: shareNow`.
+   - Confirm the post goes live on Instagram, Threads, and X with the hero poster attached, and that `data/social-syndication.json` was committed.
 3. **Backfill All Remaining Existing Posts**:
-   - Run workflow with `dry_run: false`, `limit: 20`, `delay_seconds: 45`, `order: oldest`.
-   - Because `order: oldest` publishes chronologically, your newest post lands cleanly at the top of your Instagram profile grid!
+   - Run workflow with `dry_run: false`, `mode: shareNow`, `limit: 20`, `delay_seconds: 45`, `order: oldest`.
+   - Using `shareNow` publishes immediately (avoiding Buffer Free's 10-post queue cap), and `order: oldest` publishes chronologically so your newest blog post lands cleanly at the top of your Instagram grid.
 
 ---
 
-## 🧩 Adding Future Social Platforms (LinkedIn, X, Bluesky, etc.)
+## 🧩 Adding More Channels Later
 
-1. Create `scripts/social/providers/<platform>.js` implementing:
-   - `id`: unique lowercase key stored in `data/social-syndication.json`
-   - `label`: human-readable name for logs
-   - `isConfigured(env)`: returns `true` when required secrets are present
-   - `validatePost(post)`: returns `{ ok: true }` or `{ ok: false, reason }`
-   - `preview(post)`: returns dry-run preview object
-   - `publish(post, env)`: publishes and returns `{ postId, permalink }`
-2. Register the provider in `scripts/social/providers/index.js`.
-3. Pass the new secrets into `.github/workflows/social-syndicate.yml`.
-
-Because `data/social-syndication.json` tracks each platform independently per slug, adding LinkedIn or Bluesky later automatically backfills your archive to the new platform without re-posting to Instagram or Threads.
+Simply connect the new channel (e.g. LinkedIn, Bluesky, Mastodon) in Buffer's dashboard. No code changes or new API keys are needed — on the next scheduled run, `scripts/social/syndicate.js` automatically discovers the new channel and syndicates any posts missing that service in `data/social-syndication.json`.
 
 ---
 
