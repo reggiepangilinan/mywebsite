@@ -17,9 +17,8 @@
 
 const crypto = require('node:crypto')
 const fs = require('node:fs')
-const os = require('node:os')
 const path = require('node:path')
-const { execFileSync } = require('node:child_process')
+const { pickPosterStyle, renderPosterPng } = require('./posters/engine')
 
 const REPO_ROOT = path.resolve(__dirname, '..')
 const DRAFTS_DIR = path.join(REPO_ROOT, 'drafts')
@@ -433,376 +432,6 @@ async function callGeminiJson(prompt, systemInstruction) {
   throw lastError || new Error('Gemini API request failed.')
 }
 
-const SWISS_PALETTES = [
-  {
-    name: 'deep-emerald',
-    bg: '#0E4D3A',
-    ink: '#F5EFE0',
-    accent: '#E8B931',
-    rule: 'rgba(245,239,224,0.28)',
-    darkBox: '#082E22',
-  },
-  {
-    name: 'burnt-terracotta',
-    bg: '#B84324',
-    ink: '#F7F1E3',
-    accent: '#161412',
-    rule: 'rgba(247,241,227,0.32)',
-    darkBox: '#1A1614',
-  },
-  {
-    name: 'prussian-indigo',
-    bg: '#13294B',
-    ink: '#F4F1EA',
-    accent: '#E54B2E',
-    rule: 'rgba(244,241,234,0.25)',
-    darkBox: '#0A1629',
-  },
-  {
-    name: 'signal-crimson',
-    bg: '#BA1F24',
-    ink: '#F8F4EC',
-    accent: '#121212',
-    rule: 'rgba(248,244,236,0.3)',
-    darkBox: '#141212',
-  },
-  {
-    name: 'warm-ochre',
-    bg: '#D69A24',
-    ink: '#141311',
-    accent: '#9E2A1C',
-    rule: 'rgba(20,19,17,0.28)',
-    darkBox: '#141311',
-  },
-  {
-    name: 'pine-teal',
-    bg: '#10494E',
-    ink: '#F3EFE6',
-    accent: '#E66A38',
-    rule: 'rgba(243,239,230,0.26)',
-    darkBox: '#092B2E',
-  },
-  {
-    name: 'espresso-umber',
-    bg: '#2B211B',
-    ink: '#F4ECE1',
-    accent: '#D97B29',
-    rule: 'rgba(244,236,225,0.24)',
-    darkBox: '#18120E',
-  },
-  {
-    name: 'electric-cobalt',
-    bg: '#1444A6',
-    ink: '#F7F6F2',
-    accent: '#F2C12E',
-    rule: 'rgba(247,246,242,0.28)',
-    darkBox: '#0B245C',
-  },
-  {
-    name: 'olive-moss',
-    bg: '#455427',
-    ink: '#F5F0E4',
-    accent: '#E35B32',
-    rule: 'rgba(245,240,228,0.28)',
-    darkBox: '#242D14',
-  },
-  {
-    name: 'deep-rust',
-    bg: '#7E2E1D',
-    ink: '#F6EFE4',
-    accent: '#E9C46A',
-    rule: 'rgba(246,239,228,0.28)',
-    darkBox: '#3B140C',
-  },
-]
-
-function hashString(str) {
-  let h = 0
-  for (let i = 0; i < str.length; i += 1) {
-    h = (h * 31 + str.charCodeAt(i)) >>> 0
-  }
-  return h
-}
-
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function findChromeBinary() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    'google-chrome',
-    'google-chrome-stable',
-    'chromium',
-    'chromium-browser',
-  ].filter(Boolean)
-
-  for (const bin of candidates) {
-    try {
-      execFileSync(bin, ['--version'], { stdio: 'ignore' })
-      return bin
-    } catch {
-      // try next candidate
-    }
-  }
-  return ''
-}
-
-function buildPosterArtworkSvg(palette, kinetic) {
-  if (kinetic) {
-    return `
-      <svg viewBox="0 0 680 680" width="680" height="680" aria-hidden="true">
-        <g transform="translate(340,340) skewY(-12) rotate(-14)">
-          <rect x="-250" y="-250" width="500" height="500" fill="none" stroke="${palette.ink}" stroke-width="14"/>
-          <rect x="-200" y="-200" width="400" height="400" fill="none" stroke="${palette.accent}" stroke-width="12" transform="rotate(8)"/>
-          <rect x="-150" y="-150" width="300" height="300" fill="none" stroke="${palette.ink}" stroke-width="10" transform="rotate(16)"/>
-          <rect x="-102" y="-102" width="204" height="204" fill="none" stroke="${palette.accent}" stroke-width="9" transform="rotate(24)"/>
-          <rect x="-58" y="-58" width="116" height="116" fill="${palette.accent}" transform="rotate(32)"/>
-          <polygon points="-280,190 290,-220 290,-175 -280,235" fill="${palette.ink}" opacity="0.92"/>
-          <circle cx="0" cy="0" r="22" fill="${palette.bg}"/>
-        </g>
-      </svg>`
-  }
-
-  return `
-    <svg viewBox="0 0 680 680" width="680" height="680" aria-hidden="true">
-      <line x1="40" y1="120" x2="640" y2="120" stroke="${palette.rule}" stroke-width="2"/>
-      <line x1="40" y1="340" x2="640" y2="340" stroke="${palette.rule}" stroke-width="2"/>
-      <line x1="40" y1="560" x2="640" y2="560" stroke="${palette.rule}" stroke-width="2"/>
-      <line x1="160" y1="40" x2="160" y2="640" stroke="${palette.rule}" stroke-width="2"/>
-      <line x1="400" y1="40" x2="400" y2="640" stroke="${palette.rule}" stroke-width="2"/>
-      <circle cx="400" cy="340" r="210" fill="${palette.accent}"/>
-      <rect x="160" y="120" width="240" height="220" fill="${palette.ink}"/>
-      <circle cx="280" cy="450" r="110" fill="none" stroke="${palette.ink}" stroke-width="16"/>
-      <rect x="400" y="340" width="170" height="220" fill="${palette.bg}" stroke="${palette.ink}" stroke-width="8"/>
-      <rect x="440" y="380" width="90" height="140" fill="${palette.ink}"/>
-    </svg>`
-}
-
-async function generateQrSvg(url, darkColor, lightColor) {
-  try {
-    const QRCode = require('qrcode')
-    return await QRCode.toString(url, {
-      type: 'svg',
-      margin: 1,
-      width: 78,
-      color: { dark: darkColor, light: lightColor },
-    })
-  } catch (err) {
-    console.warn('QR SVG fallback:', err.message)
-    return ''
-  }
-}
-
-async function renderSwissHtmlHeroImage({
-  slug,
-  title,
-  subtitle,
-  tags,
-  existingCount,
-  outputPath,
-}) {
-  const chromeBin = findChromeBinary()
-  if (!chromeBin) {
-    console.warn('Headless Chrome binary not found; cannot render HTML hero.')
-    return false
-  }
-
-  const seed = hashString(`${slug}:${existingCount || 0}`)
-  const palette = SWISS_PALETTES[seed % SWISS_PALETTES.length]
-  const kinetic = (existingCount || 0) % 2 === 0
-  const displayTags = (Array.isArray(tags) ? tags : ['ENGINEERING', 'AI'])
-    .slice(0, 3)
-    .map((t) => String(t).toUpperCase())
-    .join('  /  ')
-
-  const cleanTitle = String(title || 'Engineering Notes').trim()
-  const titleFontSize =
-    cleanTitle.length > 72 ? 64 : cleanTitle.length > 48 ? 76 : 88
-  const cleanSubtitle = String(subtitle || '')
-    .trim()
-    .slice(0, 190)
-
-  const qrSvg = await generateQrSvg(SITE_URL, palette.ink, '#00000000')
-  const artworkSvg = buildPosterArtworkSvg(palette, kinetic)
-
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 1600px;
-    height: 900px;
-    overflow: hidden;
-    background: ${palette.bg};
-    color: ${palette.ink};
-    font-family: 'Helvetica Neue', 'Arial Black', 'Liberation Sans', Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  .poster {
-    position: relative;
-    width: 1600px;
-    height: 900px;
-    padding: 58px 68px 46px 68px;
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    grid-template-rows: auto 1fr auto;
-    column-gap: 24px;
-    background: ${palette.bg};
-  }
-  .grain {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.14;
-    mix-blend-mode: overlay;
-  }
-  .eyebrow {
-    grid-column: 1 / 13;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 20px;
-    border-bottom: 2px solid ${palette.rule};
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-  .left {
-    grid-column: 1 / 8;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 28px 18px 28px 0;
-    z-index: 2;
-  }
-  .headline {
-    font-size: ${titleFontSize}px;
-    font-weight: 900;
-    line-height: 0.98;
-    letter-spacing: -0.035em;
-    text-align: left;
-    margin-bottom: 28px;
-    word-break: break-word;
-  }
-  .subtitle {
-    font-size: 26px;
-    font-weight: 500;
-    line-height: 1.35;
-    max-width: 780px;
-    opacity: 0.92;
-    border-left: 5px solid ${palette.accent};
-    padding-left: 20px;
-  }
-  .right {
-    grid-column: 8 / 13;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1;
-  }
-  .right svg {
-    width: 100%;
-    max-width: 580px;
-    height: auto;
-  }
-  .footer {
-    grid-column: 1 / 13;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    padding-top: 18px;
-    border-top: 2px solid ${palette.rule};
-    z-index: 2;
-  }
-  .domain {
-    font-size: 26px;
-    font-weight: 900;
-    letter-spacing: -0.01em;
-  }
-  .qr {
-    width: 78px;
-    height: 78px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .qr svg {
-    width: 78px;
-    height: 78px;
-  }
-</style>
-</head>
-<body>
-  <div class="poster">
-    <svg class="grain" width="1600" height="900" aria-hidden="true">
-      <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/></filter>
-      <rect width="1600" height="900" filter="url(#n)"/>
-    </svg>
-    <div class="eyebrow">
-      <span>${escapeHtml(displayTags)}</span>
-    </div>
-    <div class="left">
-      <h1 class="headline">${escapeHtml(cleanTitle)}</h1>
-      ${cleanSubtitle ? `<p class="subtitle">${escapeHtml(cleanSubtitle)}</p>` : ''}
-    </div>
-    <div class="right">${artworkSvg}</div>
-    <div class="footer">
-      <div class="domain">${escapeHtml(SITE_DOMAIN)}</div>
-      <div class="qr">${qrSvg}</div>
-    </div>
-  </div>
-</body>
-</html>`
-
-  const tmpHtml = path.join(
-    os.tmpdir(),
-    `hero-${sanitizeSlug(slug)}-${Date.now()}.html`
-  )
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true })
-  fs.writeFileSync(tmpHtml, html, 'utf8')
-
-  try {
-    execFileSync(
-      chromeBin,
-      [
-        '--headless=new',
-        '--disable-gpu',
-        '--no-sandbox',
-        '--hide-scrollbars',
-        '--window-size=1600,900',
-        `--screenshot=${outputPath}`,
-        `file://${tmpHtml}`,
-      ],
-      { stdio: 'pipe', timeout: 30000 }
-    )
-    const exists = fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0
-    if (exists) {
-      console.error(
-        `Hero image rendered via HTML/SVG + Chrome (${palette.name}, ${kinetic ? 'kinetic' : 'minimal'}).`
-      )
-    }
-    return exists
-  } catch (err) {
-    console.warn('HTML/SVG hero rendering failed:', err.message)
-    return false
-  } finally {
-    try {
-      fs.unlinkSync(tmpHtml)
-    } catch {
-      // ignore temp cleanup failure
-    }
-  }
-}
-
 async function generateAiHeroImage(imagePrompt, outputPath) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim()
   if (!apiKey || !imagePrompt) return false
@@ -863,40 +492,70 @@ async function generateAiHeroImage(imagePrompt, outputPath) {
   return false
 }
 
-async function generateHeroPoster({ draft, slug, existingCount, outputPath }) {
+async function generateHeroPoster({
+  draft,
+  slug,
+  existingCount,
+  outputPath,
+  engine = '',
+  styleId = '',
+  fontId = '',
+}) {
+  const selection = pickPosterStyle({ engine, styleId, fontId })
   const preferAiApi = (existingCount || 0) % 2 === 0
+  console.error(
+    `Selected hero poster style: [${selection.engine.toUpperCase()}] ${selection.label}`
+  )
 
   if (preferAiApi) {
-    const aiOk = await generateAiHeroImage(draft.heroImagePrompt, outputPath)
+    const enrichedPrompt =
+      `${selection.aiDirection} ${draft.heroImagePrompt || ''}`.trim()
+    const aiOk = await generateAiHeroImage(enrichedPrompt, outputPath)
     if (aiOk) {
-      return { generated: true, method: 'ai-api' }
+      return {
+        generated: true,
+        method: 'ai-api',
+        styleLabel: selection.label,
+        engine: selection.engine,
+      }
     }
     console.warn(
       'AI hero image API unavailable; immediately falling back to HTML/SVG + Chrome poster generator.'
     )
-    const fallbackOk = await renderSwissHtmlHeroImage({
+    const fallbackOk = await renderPosterPng({
       slug,
       title: draft.title,
       subtitle: draft.subtitle,
       tags: draft.tags,
-      existingCount,
+      siteUrl: SITE_URL,
+      siteDomain: SITE_DOMAIN,
+      selection,
       outputPath,
     })
     return {
       generated: fallbackOk,
       method: fallbackOk ? 'html-svg-fallback' : 'none',
+      styleLabel: selection.label,
+      engine: selection.engine,
     }
   }
 
-  const htmlOk = await renderSwissHtmlHeroImage({
+  const htmlOk = await renderPosterPng({
     slug,
     title: draft.title,
     subtitle: draft.subtitle,
     tags: draft.tags,
-    existingCount,
+    siteUrl: SITE_URL,
+    siteDomain: SITE_DOMAIN,
+    selection,
     outputPath,
   })
-  return { generated: htmlOk, method: htmlOk ? 'html-svg' : 'none' }
+  return {
+    generated: htmlOk,
+    method: htmlOk ? 'html-svg' : 'none',
+    styleLabel: selection.label,
+    engine: selection.engine,
+  }
 }
 
 function sanitizeSlug(raw) {
@@ -1314,7 +973,7 @@ Return JSON with this exact shape:
   "references": [
     { "title": "Primary source title", "url": "https://..." }
   ],
-  "heroImagePrompt": "Detailed 16:9 Swiss International Style poster prompt inspired by Saul Bass and Chris Do, saturated non-white ground color, asymmetric flush-left Helvetica Black typography featuring a concise 3-5 word headline for this post, crisp vector geometry, tactile print grain, and '${SITE_DOMAIN}' flush-left at the bottom baseline.",
+  "heroImagePrompt": "Detailed 1:1 square Swiss International Style poster prompt inspired by Saul Bass and Chris Do, saturated non-white ground color, asymmetric flush-left Helvetica Black typography featuring a concise 3-5 word headline kept inside the center vertical safe zone (so 16:9/1.91:1 blog and OG previews never clip the title), crisp vector geometry, tactile print grain, and '${SITE_DOMAIN}' flush-left at the bottom baseline balanced by a compact QR code in the bottom-right.",
   "socialKit": {
     "xSingle": "Punchy single X post under 260 chars + link placeholder ${SITE_URL}/blog/<slug>",
     "xThread": ["Tweet 1 hook", "Tweet 2 key insight", "Tweet 3 takeaway + link"],
@@ -1405,7 +1064,7 @@ Return JSON with this exact shape:
   ].join('\n')
 
   const heroNote = heroGenerated
-    ? `- Hero poster generated at \`drafts/${slug}/images/hero.png\` (method: \`${heroResult.method}\`).`
+    ? `- Hero poster generated at \`drafts/${slug}/images/hero.png\` (method: \`${heroResult.method}\`, engine: \`${heroResult.engine}\`, style: **${heroResult.styleLabel}**).`
     : [
         `- ⚠️ **Hero image not auto-generated** (AI image API and headless Chrome both unavailable).`,
         `- You can generate \`drafts/${slug}/images/hero.png\` in Antigravity using the \`blog-autopilot\` skill with this prompt:`,
@@ -1580,13 +1239,15 @@ async function runPoster(slug) {
   const tags = tagMatches.map((m) => m[1].trim()).filter(Boolean)
 
   const heroPath = path.join(DRAFTS_DIR, cleanSlug, 'images', 'hero.png')
-  const existingCount = listExistingSlugs().length
-  const ok = await renderSwissHtmlHeroImage({
+  const selection = pickPosterStyle()
+  const ok = await renderPosterPng({
     slug: cleanSlug,
     title,
     subtitle,
     tags,
-    existingCount,
+    siteUrl: SITE_URL,
+    siteDomain: SITE_DOMAIN,
+    selection,
     outputPath: heroPath,
   })
 
