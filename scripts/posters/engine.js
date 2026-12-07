@@ -22,6 +22,7 @@ const { execFileSync } = require('child_process')
 const { SWISS_DESIGNERS, pickRandomDesigner } = require('./swiss-designers')
 const { Y2K_STYLES, pickRandomY2kStyle } = require('./y2k-styles')
 const { TYPOGRAPHY_PRESETS, pickRandomTypography } = require('./typography')
+const { detectBrandsFromPost, buildBrandCompositionSvg } = require('./brands')
 
 const ENGINE_WEIGHTS = {
   y2kSwiss: 45, // 45% Y2K interpretation of the 24 Swiss designers
@@ -410,6 +411,8 @@ async function renderPosterPng({
   title,
   subtitle,
   tags,
+  body = '',
+  useBrands = true,
   siteUrl,
   siteDomain,
   selection,
@@ -446,9 +449,25 @@ async function renderPosterPng({
     .slice(0, 190)
 
   const qrSvg = await generateQrSvg(siteUrl, palette.ink)
-  const artworkSvg = style.buildSvg(palette)
   const isY2k = engine === 'y2k' || engine === 'y2k-swiss'
   const layoutMode = style.layoutMode || 'split-right'
+  const detectedBrands = useBrands
+    ? detectBrandsFromPost({
+        title: cleanTitle,
+        subtitle: cleanSubtitle,
+        tags,
+        body,
+      })
+    : []
+  const artworkSvg =
+    detectedBrands.length > 0
+      ? buildBrandCompositionSvg({
+          brands: detectedBrands,
+          palette,
+          isY2k,
+          layoutMode,
+        })
+      : style.buildSvg(palette)
 
   const fontLinkTag = typography.googleFontQuery
     ? `<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -749,6 +768,7 @@ module.exports = {
   Y2K_STYLES,
   SWISS_DESIGNERS,
   TYPOGRAPHY_PRESETS,
+  detectBrandsFromPost,
   buildY2kSwissRemix,
   pickPosterStyle,
   renderPosterPng,

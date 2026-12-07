@@ -18,7 +18,11 @@
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
-const { pickPosterStyle, renderPosterPng } = require('./posters/engine')
+const {
+  detectBrandsFromPost,
+  pickPosterStyle,
+  renderPosterPng,
+} = require('./posters/engine')
 
 const REPO_ROOT = path.resolve(__dirname, '..')
 const DRAFTS_DIR = path.join(REPO_ROOT, 'drafts')
@@ -502,14 +506,24 @@ async function generateHeroPoster({
   fontId = '',
 }) {
   const selection = pickPosterStyle({ engine, styleId, fontId })
+  const detectedBrands = detectBrandsFromPost({
+    title: draft.title,
+    subtitle: draft.subtitle,
+    tags: draft.tags,
+    body: draft.bodyMarkdown || '',
+  })
+  const brandPromptNote =
+    detectedBrands.length > 0
+      ? ` Feature clean, crisp, recognizable monochrome/chrome brand logo marks for ${detectedBrands.map((b) => b.label).join(', ')} integrated cleanly into the geometric composition.`
+      : ''
   const preferAiApi = (existingCount || 0) % 2 === 0
   console.error(
-    `Selected hero poster style: [${selection.engine.toUpperCase()}] ${selection.label}`
+    `Selected hero poster style: [${selection.engine.toUpperCase()}] ${selection.label}${detectedBrands.length > 0 ? ` (brands: ${detectedBrands.map((b) => b.label).join(', ')})` : ''}`
   )
 
   if (preferAiApi) {
     const enrichedPrompt =
-      `${selection.aiDirection} ${draft.heroImagePrompt || ''}`.trim()
+      `${selection.aiDirection}${brandPromptNote} ${draft.heroImagePrompt || ''}`.trim()
     const aiOk = await generateAiHeroImage(enrichedPrompt, outputPath)
     if (aiOk) {
       return {
@@ -527,6 +541,7 @@ async function generateHeroPoster({
       title: draft.title,
       subtitle: draft.subtitle,
       tags: draft.tags,
+      body: draft.bodyMarkdown || '',
       siteUrl: SITE_URL,
       siteDomain: SITE_DOMAIN,
       selection,
@@ -545,6 +560,7 @@ async function generateHeroPoster({
     title: draft.title,
     subtitle: draft.subtitle,
     tags: draft.tags,
+    body: draft.bodyMarkdown || '',
     siteUrl: SITE_URL,
     siteDomain: SITE_DOMAIN,
     selection,
@@ -1245,6 +1261,7 @@ async function runPoster(slug) {
     title,
     subtitle,
     tags,
+    body,
     siteUrl: SITE_URL,
     siteDomain: SITE_DOMAIN,
     selection,
