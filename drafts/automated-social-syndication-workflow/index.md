@@ -1,8 +1,8 @@
 ---
-title: 'Auto-Syndicating My Blog to X and Instagram for $0/mo'
-subtitle: 'How I wired GitHub Actions, Buffer’s GraphQL API, and my public blog index into a zero-maintenance distribution loop — plus the exact free-tier runway math.'
+title: 'Auto-Syndicating My Blog to Social Media for $0/mo'
+subtitle: 'How I wired GitHub Actions, Buffer’s GraphQL API, and my public blog index into an extensible, zero-maintenance distribution loop — plus the exact free-tier runway math.'
 slug: 'automated-social-syndication-workflow'
-excerpt: 'Writing a post is only half the work; remembering to share it everywhere is the part most developers drop. Here is the exact $0/month stack I built to auto-syndicate every new post to X and Instagram using GitHub Actions, Buffer GraphQL, and a plain JSON ledger in Git.'
+excerpt: 'Writing a post is only half the work; remembering to share it everywhere is the part most developers drop. Here is the exact $0/month stack I built to auto-syndicate every new post across social platforms using GitHub Actions, Buffer GraphQL, and a plain JSON ledger in Git.'
 author: 'Reggie Pangilinan'
 featuredImage: './images/hero.png'
 publishDate: '2026-12-07'
