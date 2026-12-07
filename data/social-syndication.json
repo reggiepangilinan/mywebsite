@@ -49,6 +49,18 @@
         "postedAt": "2026-12-07T07:39:21.472Z"
       }
     },
+    "automated-social-syndication-workflow": {
+      "instagram": {
+        "postId": "6b16f5036e5e5c39661d1d17",
+        "permalink": null,
+        "postedAt": "2026-12-07T18:03:57.986Z"
+      },
+      "twitter": {
+        "postId": "6b16f4ffd9995ed1b1640a49",
+        "permalink": null,
+        "postedAt": "2026-12-07T18:03:46.174Z"
+      }
+    },
     "automating-my-blog-workflow-github-actions-gemini": {
       "instagram": {
         "postId": "6b165e4734ef1bbed70b5129",
