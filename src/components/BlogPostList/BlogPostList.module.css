@@ -32,15 +32,10 @@
 .featuredMedia {
   position: relative;
   width: calc(100% - var(--space-xl));
-  aspect-ratio: 16 / 9;
   margin: var(--space-xl) 0 var(--space-xl) var(--space-xl);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--color-bg-secondary);
-}
-
-.featuredMediaSquare {
-  aspect-ratio: 1 / 1;
 }
 
 .featuredBody {
@@ -121,14 +116,9 @@
 
 .rowMedia {
   width: 100%;
-  aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--color-bg-secondary);
-}
-
-.rowMediaSquare {
-  aspect-ratio: 4 / 3;
 }
 
 .postTitle {
@@ -245,7 +235,6 @@
 .mediaLink {
   display: block;
   width: 100%;
-  height: 100%;
   text-decoration: none;
 }
 
@@ -257,9 +246,7 @@
 .mediaImage {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  height: auto;
   transition: opacity 0.3s ease;
 }
 
@@ -510,7 +497,6 @@
 
   .rowMedia {
     order: -1;
-    aspect-ratio: 16 / 9;
   }
 
   .postTitle {
