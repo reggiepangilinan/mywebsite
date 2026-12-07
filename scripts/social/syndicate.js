@@ -231,31 +231,20 @@ async function main() {
       continue
     }
 
-    let sharedAssetId = null
-    if (!args.dryRun && post.imageUrlJpeg) {
-      try {
-        console.log(`  🖼️  Uploading hero image to Buffer...`)
-        sharedAssetId = await uploadImageFromUrl(
-          apiKey,
-          organizationId,
-          post.imageUrlJpeg,
-          `${post.slug}-hero.jpg`
-        )
-        console.log(`  ✅ Uploaded reusable Buffer asset: ${sharedAssetId}`)
-      } catch (err) {
-        failureCount++
-        console.error(`  ❌ Image upload failed: ${err.message || err}`)
-        continue
-      }
-    }
-
+    // Cache uploaded Buffer asset IDs per image URL for this post
+    // (Instagram uses 1080x1080 square matte; X/Threads/others share 16:9 landscape)
+    const uploadedAssetsByUrl = new Map()
     let publishedAnyForPost = false
 
     for (const channel of targetChannelsForPost) {
       const serviceKey = normalizeServiceName(channel.service)
       const caption = buildCaptionForService(serviceKey, post)
+      const targetImageUrl =
+        serviceKey === 'instagram'
+          ? post.imageUrlSquareJpeg || post.imageUrlJpeg
+          : post.imageUrlJpeg
 
-      if (serviceKey === 'instagram' && !post.imageUrlJpeg) {
+      if (serviceKey === 'instagram' && !targetImageUrl) {
         console.warn(
           `  ⚠️  ${channel.service} (${channel.name}): skipped (Instagram requires a hero image)`
         )
@@ -264,12 +253,38 @@ async function main() {
 
       if (args.dryRun) {
         console.log(`  🔍 [dry-run] ${channel.service} (${channel.name}):`)
-        console.log(`     image: ${post.imageUrlJpeg || '(none)'}`)
+        console.log(`     image: ${targetImageUrl || '(none)'}`)
         console.log(
           `     length: ${caption.length} chars / ${Buffer.byteLength(caption, 'utf8')} UTF-8 bytes`
         )
         console.log(`     copy: ${caption.replace(/\n/g, ' ↵ ')}`)
         continue
+      }
+
+      let assetId = null
+      if (targetImageUrl) {
+        if (uploadedAssetsByUrl.has(targetImageUrl)) {
+          assetId = uploadedAssetsByUrl.get(targetImageUrl)
+        } else {
+          try {
+            const variant = serviceKey === 'instagram' ? 'square' : 'landscape'
+            console.log(`  🖼️  Uploading ${variant} hero image to Buffer...`)
+            assetId = await uploadImageFromUrl(
+              apiKey,
+              organizationId,
+              targetImageUrl,
+              `${post.slug}-hero-${variant}.jpg`
+            )
+            uploadedAssetsByUrl.set(targetImageUrl, assetId)
+            console.log(`  ✅ Uploaded Buffer asset (${variant}): ${assetId}`)
+          } catch (err) {
+            failureCount++
+            console.error(
+              `  ❌ ${channel.service} image upload failed: ${err.message || err}`
+            )
+            continue
+          }
+        }
       }
 
       try {
@@ -282,7 +297,7 @@ async function main() {
           channelType: channel.type,
           text: caption,
           mode: args.mode,
-          assetId: sharedAssetId,
+          assetId,
           altText: post.imageAlt,
         })
 
