@@ -1,6 +1,54 @@
 {
   "version": 1,
   "posts": {
+    "adding-ai-powered-blog-search-with-google-gemini-nextjs": {
+      "instagram": {
+        "postId": "6b16647e171fd13e2f7974e8",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:47:18.467Z"
+      },
+      "twitter": {
+        "postId": "6b16647aa5bed0ae3e4d48b9",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:47:08.999Z"
+      }
+    },
+    "ai-cryptanalysis-joint-statement-application-security-audit": {
+      "instagram": {
+        "postId": "6b166567d51de05ba6654235",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:51:11.260Z"
+      },
+      "twitter": {
+        "postId": "6b16656485735df213a75d95",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:51:02.514Z"
+      }
+    },
+    "auditing-and-fixing-nextjs-sitemap-seo-bugs": {
+      "instagram": {
+        "postId": "6b16623785735df213a5ab0d",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:37:36.012Z"
+      },
+      "twitter": {
+        "postId": "6b16623566486dea50b16912",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:37:26.668Z"
+      }
+    },
+    "auto-embedding-github-gists-contentful-rich-text": {
+      "instagram": {
+        "postId": "6b1662aa85735df213a5e176",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:39:30.977Z"
+      },
+      "twitter": {
+        "postId": "6b1662a7d51de05ba663da5d",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:39:21.472Z"
+      }
+    },
     "automating-my-blog-workflow-github-actions-gemini": {
       "instagram": {
         "postId": "6b165e4734ef1bbed70b5129",
@@ -11,6 +59,164 @@
         "postId": "6b165e46171fd13e2f76a3f3",
         "permalink": null,
         "postedAt": "2026-12-07T07:20:39.384Z"
+      }
+    },
+    "building-a-tag-driven-related-posts-component-in-nextjs": {
+      "instagram": {
+        "postId": "6b16627085735df213a5c919",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:38:32.833Z"
+      },
+      "twitter": {
+        "postId": "6b16626e34ef1bbed70d26e1",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:38:23.555Z"
+      }
+    },
+    "client-side-qr-sharing-and-smart-seo-metadata-nextjs": {
+      "instagram": {
+        "postId": "6b1662e4a5bed0ae3e4c78b4",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:40:28.698Z"
+      },
+      "twitter": {
+        "postId": "6b1662e185735df213a6126d",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:40:18.625Z"
+      }
+    },
+    "custom-repo-guardrails-and-agents-md": {
+      "instagram": {
+        "postId": "6b16631d85735df213a62d22",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:41:26.856Z"
+      },
+      "twitter": {
+        "postId": "6b16631bd51de05ba66423bf",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:41:16.454Z"
+      }
+    },
+    "evolving-blog-search-into-site-wide-ai-assistant-nextjs-gemini": {
+      "instagram": {
+        "postId": "6b16644485735df213a6cf69",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:46:20.269Z"
+      },
+      "twitter": {
+        "postId": "6b166440171fd13e2f796049",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:46:10.524Z"
+      }
+    },
+    "fixing-duplicate-blog-listings-in-google-search": {
+      "instagram": {
+        "postId": "6b16652dd51de05ba6651fdb",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:50:13.726Z"
+      },
+      "twitter": {
+        "postId": "6b16652ad51de05ba6651f12",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:50:03.870Z"
+      }
+    },
+    "git-to-contentful-blog-pipeline-github-actions": {
+      "instagram": {
+        "postId": "6b16639366486dea50b21421",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:43:24.011Z"
+      },
+      "twitter": {
+        "postId": "6b16639166486dea50b21305",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:43:14.704Z"
+      }
+    },
+    "how-i-built-my-personal-website": {
+      "instagram": {
+        "postId": "6b16640966486dea50b268ba",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:45:21.904Z"
+      },
+      "twitter": {
+        "postId": "6b16640634ef1bbed70de390",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:45:12.536Z"
+      }
+    },
+    "how-to-create-custom-domain-email-address-e-g-me-yourdomain-com-with-netlify": {
+      "twitter": {
+        "postId": "6b16619c34ef1bbed70ccb54",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:34:53.192Z"
+      }
+    },
+    "nextjs-tips-choosing-the-right-rendering-strategy-ssg-vs-ssr-vs-isr-vs-csr": {
+      "twitter": {
+        "postId": "6b1661caa5bed0ae3e4be9a6",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:35:39.709Z"
+      }
+    },
+    "on-demand-isr-revalidation-contentful-webhooks-nextjs": {
+      "instagram": {
+        "postId": "6b16635885735df213a64713",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:42:26.994Z"
+      },
+      "twitter": {
+        "postId": "6b16635534ef1bbed70d8e40",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:42:15.726Z"
+      }
+    },
+    "optimizing-my-nextjs-site-for-ai-search-llms-txt-rss-json-ld": {
+      "instagram": {
+        "postId": "6b1661fd34ef1bbed70cfe07",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:36:38.837Z"
+      },
+      "twitter": {
+        "postId": "6b1661fad51de05ba663a297",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:36:28.439Z"
+      }
+    },
+    "running-a-nextjs-blog-on-free-tiers-contentful-netlify-case-study": {
+      "instagram": {
+        "postId": "6b1664b8d51de05ba664f7e7",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:48:16.736Z"
+      },
+      "twitter": {
+        "postId": "6b1664b4a5bed0ae3e4d5898",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:48:07.203Z"
+      }
+    },
+    "setting-up-contentful-draft-preview-in-nextjs": {
+      "instagram": {
+        "postId": "6b1663ce66486dea50b230de",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:44:22.876Z"
+      },
+      "twitter": {
+        "postId": "6b1663ca34ef1bbed70dbcd1",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:44:13.384Z"
+      }
+    },
+    "swiss-design-meets-punk-rock-blog-hero-posters": {
+      "instagram": {
+        "postId": "6b1664f2d51de05ba6650915",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:49:15.998Z"
+      },
+      "twitter": {
+        "postId": "6b1664ef66486dea50b2c461",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:49:05.720Z"
       }
     }
   }
