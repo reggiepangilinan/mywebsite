@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "posts": {}
+  "posts": {
+    "automating-my-blog-workflow-github-actions-gemini": {
+      "instagram": {
+        "postId": "6b165e4734ef1bbed70b5129",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:20:48.676Z"
+      },
+      "twitter": {
+        "postId": "6b165e46171fd13e2f76a3f3",
+        "permalink": null,
+        "postedAt": "2026-12-07T07:20:39.384Z"
+      }
+    }
+  }
 }
