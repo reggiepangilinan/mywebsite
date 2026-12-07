@@ -6,7 +6,7 @@ This guide explains how published blog posts are automatically cross-posted to *
 
 - **Source of Truth**: Live published posts fetched directly from your website's public `/api/search/index` endpoint (`scripts/social/lib/contentful.js`) — **zero Contentful secrets required**, guaranteeing only posts actually live on your blog are syndicated.
 - **Auto-Discovered Channels**: `scripts/social/lib/buffer.js` queries Buffer's GraphQL API (`https://api.buffer.com`) to discover every connected channel in your Buffer organization automatically.
-- **Reusable Media Upload**: Each post's existing `16:9` Swiss hero poster (`?fm=jpg&q=90&w=1440` from Contentful CDN) is uploaded **once** to Buffer (`https://uploads.buffer.com/uploads/url`) and reused across every connected channel for that post.
+- **Platform-Tailored Media Upload**: Your blog's `16:9` hero images stay untouched. During syndication, **Instagram** automatically gets a `1080×1080` (`1:1`) dark-matte framed JPEG (`?fm=jpg&q=90&w=1080&h=1080&fit=pad&bg=rgb:0a0a0a`) so poster typography is never cropped on the IG grid, while **X, Threads, and other channels** share the full `16:9` landscape JPEG (`?fm=jpg&q=90&w=1440`).
 - **Zero-AI Deterministic Copy**: `scripts/social/lib/captions.js` reuses each post's existing Open Graph summary (`title` + `subtitle` / `excerpt` + canonical blog URL + tags), automatically tailored to each network's limits:
   - **Instagram**: Up to 2,200 chars + hashtags + feed post metadata (`type: post`, `shouldShareToFeed: true`).
   - **Threads**: Strictly `<= 490` UTF-8 bytes + clickable blog URL.

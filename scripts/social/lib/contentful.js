@@ -12,7 +12,7 @@ const { getSiteUrl } = require('./site-config')
 
 /**
  * Normalizes a Contentful asset URL to https:// and requests JPEG conversion
- * at 1440px width via Contentful's Images API.
+ * at 1440px width (16:9 landscape) via Contentful's Images API.
  */
 function toContentfulJpegUrl(rawUrl) {
   if (!rawUrl) return null
@@ -23,6 +23,30 @@ function toContentfulJpegUrl(rawUrl) {
       parsed.searchParams.set('fm', 'jpg')
       parsed.searchParams.set('q', '90')
       parsed.searchParams.set('w', '1440')
+    }
+    return parsed.toString()
+  } catch {
+    return normalized
+  }
+}
+
+/**
+ * Transforms a Contentful asset URL into a 1080x1080 (1:1) JPEG with a
+ * gallery-black (#0a0a0a) matte frame via Contentful's fit=pad so 16:9 Swiss
+ * posters are never cropped on Instagram's grid.
+ */
+function toContentfulSquareJpegUrl(rawUrl) {
+  if (!rawUrl) return null
+  const normalized = rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl
+  try {
+    const parsed = new URL(normalized)
+    if (parsed.hostname.includes('ctfassets.net')) {
+      parsed.searchParams.set('fm', 'jpg')
+      parsed.searchParams.set('q', '90')
+      parsed.searchParams.set('w', '1080')
+      parsed.searchParams.set('h', '1080')
+      parsed.searchParams.set('fit', 'pad')
+      parsed.searchParams.set('bg', 'rgb:0a0a0a')
     }
     return parsed.toString()
   } catch {
@@ -44,6 +68,7 @@ function normalizeBlogPost(entry, siteUrl) {
 
   const rawImageUrl = fields.featuredImage?.fields?.file?.url || null
   const imageUrlJpeg = toContentfulJpegUrl(rawImageUrl)
+  const imageUrlSquareJpeg = toContentfulSquareJpegUrl(rawImageUrl)
   const imageAlt = String(
     fields.featuredImage?.fields?.description ||
       fields.featuredImage?.fields?.title ||
@@ -61,6 +86,7 @@ function normalizeBlogPost(entry, siteUrl) {
     publishDate,
     url: `${siteUrl}/blog/${slug}`,
     imageUrlJpeg,
+    imageUrlSquareJpeg,
     imageAlt,
   }
 }
@@ -164,6 +190,9 @@ function loadLocalPublishedPostsFallback({ order = 'oldest' } = {}) {
       imageUrlJpeg: hasLocalHero
         ? `https://images.ctfassets.net/<space>/<asset>/hero.png?fm=jpg&q=90&w=1440`
         : null,
+      imageUrlSquareJpeg: hasLocalHero
+        ? `https://images.ctfassets.net/<space>/<asset>/hero.png?fm=jpg&q=90&w=1080&h=1080&fit=pad&bg=rgb:0a0a0a`
+        : null,
       imageAlt: title,
     })
   }
@@ -173,6 +202,7 @@ function loadLocalPublishedPostsFallback({ order = 'oldest' } = {}) {
 
 module.exports = {
   toContentfulJpegUrl,
+  toContentfulSquareJpegUrl,
   fetchPublishedPosts,
   loadLocalPublishedPostsFallback,
 }
