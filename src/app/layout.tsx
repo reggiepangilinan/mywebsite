@@ -12,6 +12,7 @@ import {
   generateWebSiteJsonLd,
   getMetadataAssetBaseUrl,
 } from '@/lib/seo'
+import { serializeJsonLd } from '@/lib/security'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -138,11 +139,11 @@ export default function RootLayout({
         {/* Structured data for search engines and AI knowledge graphs */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(personJsonLd) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(webSiteJsonLd) }}
         />
 
         {/* Resource hints for better performance */}

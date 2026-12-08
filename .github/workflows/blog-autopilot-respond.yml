@@ -6,15 +6,16 @@ on:
   issue_comment:
     types: [created]
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   respond:
     name: Process Mobile Reply & Advance Blog Workflow
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     # Only allow the repository owner to drive the workflow (never bots or external users)
     if: >-
       github.actor == github.repository_owner &&
@@ -194,6 +195,10 @@ jobs:
   revise:
     name: Revise Open Blog Draft PR from Comment
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     if: >-
       github.actor == github.repository_owner &&
       github.event_name == 'issue_comment' &&

@@ -2,13 +2,7 @@ import crypto from 'crypto'
 import { cookies, draftMode } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBlogPost } from '@/lib/contentful'
-
-function secretsMatch(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided)
-  const b = Buffer.from(expected)
-  if (a.length !== b.length) return false
-  return crypto.timingSafeEqual(a, b)
-}
+import { DRAFT_SLUG_COOKIE, timingSafeSecretMatch } from '@/lib/security'
 
 function normalizeSlug(raw: string | null): string | null {
   if (!raw) return null
@@ -20,9 +14,10 @@ function normalizeSlug(raw: string | null): string | null {
 /**
  * Enable Draft Mode and mark the bypass cookie SameSite=None; Secure so it
  * works inside Contentful Studio's cross-site preview iframe as well as in a
- * standalone browser tab.
+ * standalone browser tab. When `scopedSlug` is provided (signed PR preview link),
+ * restricts Draft Mode visibility to that single slug.
  */
-async function enableDraftModeForIframe() {
+async function enableDraftModeForIframe(scopedSlug?: string) {
   const draft = await draftMode()
   draft.enable()
 
@@ -38,6 +33,20 @@ async function enableDraftModeForIframe() {
       sameSite: 'none',
       partitioned: true,
     })
+  }
+
+  if (scopedSlug) {
+    cookieStore.set({
+      name: DRAFT_SLUG_COOKIE,
+      value: scopedSlug,
+      httpOnly: true,
+      path: '/',
+      secure: true,
+      sameSite: 'none',
+      partitioned: true,
+    })
+  } else {
+    cookieStore.delete(DRAFT_SLUG_COOKIE)
   }
 }
 
@@ -60,7 +69,7 @@ function verifySignedPreview(
     .createHmac('sha256', expectedSecret)
     .update(`${slug}:${exp}`)
     .digest('hex')
-  return secretsMatch(sigParam.toLowerCase(), expectedSig)
+  return timingSafeSecretMatch(sigParam.toLowerCase(), expectedSig)
 }
 
 /**
@@ -91,7 +100,7 @@ export async function GET(request: NextRequest) {
 
   const trimmedSecret = secret?.trim()
   const hasValidSecret = Boolean(
-    trimmedSecret && secretsMatch(trimmedSecret, expectedSecret)
+    trimmedSecret && timingSafeSecretMatch(trimmedSecret, expectedSecret)
   )
 
   if (rawSlug) {
@@ -122,7 +131,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    await enableDraftModeForIframe()
+    await enableDraftModeForIframe(hasValidSecret ? undefined : slug)
     return NextResponse.redirect(new URL(`/blog/${slug}`, request.url))
   }
 

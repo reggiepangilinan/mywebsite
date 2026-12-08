@@ -6,6 +6,7 @@ import DebugImage from '@/components/DebugImage'
 import GitHubGist from '@/components/GitHubGist'
 import styles from './RichTextRenderer.module.css'
 import { logToLocalStorage } from '@/lib/production-logger'
+import { isSafeHref } from '@/lib/security'
 import { createHeadingSlug, extractNodePlainText } from '@/lib/toc'
 
 interface RichTextRendererProps {
@@ -347,7 +348,11 @@ const renderOptions = {
       }
     },
     [INLINES.HYPERLINK]: (node: any, children: ReactNode) => {
-      const url = node.data.uri
+      const url = node.data?.uri
+
+      if (!isSafeHref(url)) {
+        return <span>{children}</span>
+      }
 
       // All hyperlinks are now handled as regular links
       // Gist embedding is handled at the paragraph level to avoid invalid HTML structure

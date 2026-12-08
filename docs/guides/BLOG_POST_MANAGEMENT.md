@@ -1,8 +1,10 @@
 # Blog Post Management Guide
 
+> **Status: Retired** — The `/api/delete-all-posts` HTTP endpoint and its `/dev-info` UI have been removed to eliminate destructive admin attack surface and keep `contentful-management` out of the production runtime bundle. Manage or delete Contentful entries directly in Contentful Studio or via local CLI scripts under `scripts/`.
+
 ## Overview
 
-This guide covers the blog post management functionality available in the development info dashboard, specifically the ability to bulk delete all blog posts from Contentful via the Management API.
+This guide documents the historical bulk-delete flow that previously existed in the development info dashboard.
 
 ## ⚠️ DANGER ZONE: Bulk Delete All Blog Posts
 

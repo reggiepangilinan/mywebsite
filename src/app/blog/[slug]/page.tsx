@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
-import { draftMode } from 'next/headers'
+import { cookies, draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
@@ -13,6 +13,7 @@ import { optimizeContentfulImage } from '@/lib/contentful-image-optimizer'
 import { resolveRichTextAssets } from '@/lib/rich-text-asset-resolver'
 import { generateBlogPostJsonLd, generatePageMetadata } from '@/lib/seo'
 import { estimateReadingTime } from '@/lib/reading-time'
+import { DRAFT_SLUG_COOKIE, serializeJsonLd } from '@/lib/security'
 import { joinUrl } from '@/lib/url-utils'
 import { getTagTone } from '@/lib/tag-colors'
 import BuyMeACoffee from '@/components/BuyMeACoffee'
@@ -41,6 +42,19 @@ interface BlogPostPageProps {
   }>
 }
 
+/**
+ * Only reads cookies() when Draft Mode is already active so normal ISR
+ * rendering stays completely static/cacheable.
+ */
+async function isDraftAuthorizedForSlug(slug: string): Promise<boolean> {
+  const { isEnabled } = await draftMode()
+  if (!isEnabled) return false
+
+  const cookieStore = await cookies()
+  const scopedSlug = cookieStore.get(DRAFT_SLUG_COOKIE)?.value
+  return !scopedSlug || scopedSlug === slug
+}
+
 function getOgImageUrl(featuredImage: any): string {
   if (!featuredImage?.fields?.file?.url) return SITE_CONFIG.images.ogDefault
   const rawUrl = featuredImage.fields.file.url
@@ -62,7 +76,7 @@ export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params
-  const { isEnabled: isDraftMode } = await draftMode()
+  const isDraftMode = await isDraftAuthorizedForSlug(slug)
   const post = await getBlogPost(slug, { preview: isDraftMode })
 
   if (!post) {
@@ -106,7 +120,7 @@ export async function generateMetadata({
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params
-  const { isEnabled: isDraftMode } = await draftMode()
+  const isDraftMode = await isDraftAuthorizedForSlug(slug)
 
   // Validate revalidate matches config
   ISR_CONFIG.validatePageRevalidate('blog-post', revalidate)
@@ -203,7 +217,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {isDraftMode && <DraftPreviewBanner currentPath={`/blog/${slug}`} />}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <div className="container">
         <div className={styles.blogPostLayout}>

@@ -1,10 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { cache } from 'react'
 import { createClient, Entry, EntrySkeletonType, Asset } from 'contentful'
-import {
-  createClient as createManagementClient,
-  isPublished,
-} from 'contentful-management'
 import { Document } from '@contentful/rich-text-types'
 import { logAppEvent } from './app-logger'
 
@@ -137,7 +133,7 @@ const fetchBlogPostBySlug = cache(
 
       const response = await activeClient.getEntries<BlogPostSkeleton>({
         content_type: 'blogPost',
-        'fields.slug[match]': slug,
+        'fields.slug': slug,
         limit: 1,
         include: 2, // Include linked assets (featured images)
       } as any)
@@ -190,6 +186,7 @@ export async function getAllBlogSlugs(): Promise<string[]> {
     const response = await client.getEntries<BlogPostSkeleton>({
       content_type: 'blogPost',
       select: ['fields.slug'],
+      limit: 1000,
     })
 
     return response.items.map((item) => item.fields.slug)
@@ -231,88 +228,4 @@ export async function getRelatedBlogPosts(
 
   pool.sort((a, b) => b.sharedCount - a.sharedCount)
   return pool.slice(0, limit).map((entry) => entry.post)
-}
-
-// Management API for deletion operations
-export async function deleteAllBlogPosts(
-  spaceId: string,
-  managementToken: string
-): Promise<{ success: boolean; deletedCount: number; errors: string[] }> {
-  try {
-    await logAppEvent('Bulk', 'Starting bulk deletion of all blog posts')
-
-    const managementClient = createManagementClient(
-      {
-        accessToken: managementToken,
-      },
-      {
-        type: 'plain',
-        defaults: {
-          spaceId,
-          environmentId: 'master',
-        },
-      }
-    )
-
-    // Get all blog post entries
-    const entries = await managementClient.entry.getMany({
-      query: {
-        content_type: 'blogPost',
-        limit: 1000, // Contentful max limit
-      },
-    })
-
-    await logAppEvent(
-      'Bulk',
-      `Found ${entries.items.length} blog posts to delete`
-    )
-
-    const errors: string[] = []
-    let deletedCount = 0
-
-    // Delete each entry
-    for (const entry of entries.items) {
-      try {
-        // First unpublish if published
-        if (isPublished(entry)) {
-          await managementClient.entry.unpublish({ entryId: entry.sys.id })
-          await logAppEvent(
-            'Bulk',
-            `Unpublished entry: ${entry.fields.title?.['en-US'] || entry.sys.id}`
-          )
-        }
-
-        // Then delete
-        await managementClient.entry.delete({ entryId: entry.sys.id })
-        deletedCount++
-        await logAppEvent(
-          'Bulk',
-          `Deleted entry: ${entry.fields.title?.['en-US'] || entry.sys.id}`
-        )
-      } catch (error) {
-        const errorMsg = `Failed to delete entry ${entry.sys.id}: ${error instanceof Error ? error.message : error}`
-        errors.push(errorMsg)
-        await logAppEvent('Error', errorMsg)
-      }
-    }
-
-    await logAppEvent(
-      'Bulk',
-      `Bulk deletion completed - ${deletedCount} deleted, ${errors.length} errors`
-    )
-
-    return {
-      success: errors.length === 0,
-      deletedCount,
-      errors,
-    }
-  } catch (error) {
-    const errorMsg = `Bulk deletion failed: ${error instanceof Error ? error.message : error}`
-    await logAppEvent('Error', errorMsg)
-    return {
-      success: false,
-      deletedCount: 0,
-      errors: [errorMsg],
-    }
-  }
 }
