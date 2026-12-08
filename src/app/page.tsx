@@ -43,8 +43,8 @@ export default function Home() {
                 <Image
                   src={SITE_CONFIG.images.heroPhoto}
                   alt={SITE_CONFIG.name}
-                  width={960}
-                  height={1281}
+                  width={1600}
+                  height={2135}
                   sizes="(max-width: 768px) 100vw, 720px"
                   priority
                   className={styles.heroPhoto}

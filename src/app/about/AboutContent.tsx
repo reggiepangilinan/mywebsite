@@ -57,8 +57,8 @@ export default function AboutContent({ isOpenToWork }: AboutContentProps) {
                 <Image
                   src={SITE_CONFIG.images.aboutPhoto}
                   alt={SITE_CONFIG.name}
-                  width={880}
-                  height={1174}
+                  width={1600}
+                  height={2134}
                   sizes="(max-width: 768px) 100vw, 440px"
                   className={styles.aboutPhoto}
                   priority
