@@ -113,7 +113,7 @@ jobs:
               fi
               echo "- 📖 **[Read Rendered Markdown on GitHub](${MD_URL})**"
               if [ -f "drafts/${SLUG}/images/hero.png" ]; then
-                echo "- 🖼️ **[View 1600×900 Hero Poster](${HERO_URL})**"
+                echo "- 🖼️ **[View 1200×1200 Hero Poster](${HERO_URL})**"
               fi
               echo ""
             } >> /tmp/preview-comment.md

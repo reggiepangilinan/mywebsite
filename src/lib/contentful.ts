@@ -1,6 +1,11 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { cache } from 'react'
-import { createClient, Entry, EntrySkeletonType, Asset } from 'contentful'
+import {
+  createClient,
+  Entry,
+  EntrySkeletonType,
+  Asset,
+  EntriesQueries,
+} from 'contentful'
 import { Document } from '@contentful/rich-text-types'
 import { logAppEvent } from './app-logger'
 
@@ -76,6 +81,8 @@ const SUMMARY_SELECT_BASE = [
   'fields.author',
 ] as const
 
+type BlogPostEntriesQuery = EntriesQueries<BlogPostSkeleton, undefined>
+
 /**
  * Lightweight projection query that omits full RichText `fields.content` and
  * limits linked asset resolution. Ideal for `/blog`, sitemaps, RSS, `/llms.txt`,
@@ -110,14 +117,16 @@ export async function getBlogPostSummaries(
       ? [...SUMMARY_SELECT_BASE, 'fields.featuredImage']
       : [...SUMMARY_SELECT_BASE]
 
-    const response = await activeClient.getEntries<BlogPostSkeleton>({
+    const query = {
       content_type: 'blogPost',
       limit,
       skip,
       select,
       order: ['-fields.publishDate', '-sys.createdAt'],
       include: includeFeaturedImage ? 1 : 0,
-    } as any)
+    } as unknown as BlogPostEntriesQuery
+
+    const response = await activeClient.getEntries<BlogPostSkeleton>(query)
 
     await logAppEvent(
       'Contentful',
@@ -165,13 +174,15 @@ export async function getBlogPosts(
       `Fetching blog posts - limit: ${limit}, skip: ${skip}, preview: ${preview}`
     )
 
-    const response = await activeClient.getEntries<BlogPostSkeleton>({
+    const query = {
       content_type: 'blogPost',
       limit,
       skip,
-      order: ['-fields.publishDate', '-sys.createdAt'] as any,
+      order: ['-fields.publishDate', '-sys.createdAt'],
       include: 2, // Include linked assets (featured images)
-    })
+    } as unknown as BlogPostEntriesQuery
+
+    const response = await activeClient.getEntries<BlogPostSkeleton>(query)
 
     await logAppEvent(
       'Contentful',
@@ -213,12 +224,14 @@ const fetchBlogPostBySlug = cache(
         `Fetching blog post - slug: ${slug}, preview: ${preview}`
       )
 
-      const response = await activeClient.getEntries<BlogPostSkeleton>({
+      const query = {
         content_type: 'blogPost',
         'fields.slug': slug,
         limit: 1,
         include: 2, // Include linked assets (featured images)
-      } as any)
+      } as unknown as BlogPostEntriesQuery
+
+      const response = await activeClient.getEntries<BlogPostSkeleton>(query)
 
       if (response.items.length === 0) {
         await logAppEvent(

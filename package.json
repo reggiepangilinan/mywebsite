@@ -18,6 +18,8 @@
     "sync:guards": "node scripts/sync-guard-config.js",
     "validate:guards": "node scripts/validate-guard-patterns.js",
     "check:docs": "node scripts/check-doc-references.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:revalidation": "node scripts/test-revalidation.js",
     "guards": "npm run validate:guards && npm run sync:guards && npm run check:site-config && npm run check:docs",
     "prepare": "husky",
@@ -47,7 +49,8 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [

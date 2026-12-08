@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { CURRENT_ROLE } from '@/app/about/experience-data'
 import { SITE_CONFIG } from '@/config/site'
 import { joinUrl } from '@/lib/url-utils'
 
@@ -231,7 +232,7 @@ export function generatePersonJsonLd() {
     knowsAbout: [...SITE_CONFIG.keywords],
     worksFor: {
       '@type': 'Organization',
-      name: 'Woolworths Group',
+      name: CURRENT_ROLE.company,
     },
   }
 }

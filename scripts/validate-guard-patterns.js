@@ -26,7 +26,12 @@ async function validateGuardPatterns() {
       names: ['name', 'author'],
       socialHandles: ['social.twitter'],
       socialUrls: ['social.github', 'social.linkedin'],
-      imagePaths: ['images.profile', 'images.ogDefault'],
+      imagePaths: [
+        'images.profile',
+        'images.heroPhoto',
+        'images.aboutPhoto',
+        'images.ogDefault',
+      ],
     }
 
     // Validate each pattern category

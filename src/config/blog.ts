@@ -1,9 +1,5 @@
 // Blog configuration
 export const blogConfig = {
-  // ISR revalidation time in seconds
-  // 3600 = 1 hour, 1800 = 30 minutes, 300 = 5 minutes
-  revalidate: 300,
-
   // Pagination settings
   postsPerPage: 10,
 

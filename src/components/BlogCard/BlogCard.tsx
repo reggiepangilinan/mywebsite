@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import Image from 'next/image'
 import { optimizeContentfulImage } from '@/lib/contentful-image-optimizer'
-import { BlogPost } from '@/lib/contentful'
+import type { BlogPost, BlogPostFields } from '@/lib/contentful'
 import { blogConfig } from '@/config/blog'
 import styles from './BlogCard.module.css'
 
@@ -10,8 +9,15 @@ interface BlogCardProps {
   post: BlogPost
 }
 
+interface FeaturedAssetFields {
+  title?: string
+  file?: {
+    url?: string
+  }
+}
+
 export default function BlogCard({ post }: BlogCardProps) {
-  const fields = post.fields as any
+  const fields = post.fields as unknown as BlogPostFields
   const {
     title,
     subtitle,
@@ -36,21 +42,21 @@ export default function BlogCard({ post }: BlogCardProps) {
     return text.slice(0, maxLength).trim() + '...'
   }
 
+  const imageFields = featuredImage?.fields as FeaturedAssetFields | undefined
+
   const getOptimizedImageUrl = () => {
-    if (!featuredImage) return null
-    if (featuredImage.fields?.file?.url) {
-      const baseUrl = `https:${featuredImage.fields.file.url}`
-      return optimizeContentfulImage(baseUrl, {
-        width: 640,
-        quality: 85,
-        format: 'webp',
-      })
-    }
-    return null
+    const rawUrl = imageFields?.file?.url
+    if (!rawUrl) return null
+    const baseUrl = rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl
+    return optimizeContentfulImage(baseUrl, {
+      width: 640,
+      quality: 85,
+      format: 'webp',
+    })
   }
 
   const imageUrl = getOptimizedImageUrl()
-  const imageAlt = featuredImage?.fields?.title || title
+  const imageAlt = imageFields?.title || title
 
   return (
     <article className={styles.card}>
@@ -63,7 +69,7 @@ export default function BlogCard({ post }: BlogCardProps) {
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className={styles.image}
-              unoptimized={false} // Enable optimization for Contentful images
+              unoptimized
             />
           </div>
         )}
@@ -84,7 +90,7 @@ export default function BlogCard({ post }: BlogCardProps) {
             {truncateText(excerpt, blogConfig.excerptMaxLength)}
           </p>
 
-          {tags && tags.length > 0 && (
+          {Array.isArray(tags) && tags.length > 0 && (
             <div className={styles.tags}>
               {tags.map((tag: string) => (
                 <span key={tag} className={styles.tag}>

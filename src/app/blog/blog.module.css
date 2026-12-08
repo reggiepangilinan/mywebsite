@@ -7,138 +7,14 @@
   margin: 0;
 }
 
-/* ==========================================================================
-   Page Masthead
-   ========================================================================== */
-
-.pageHeader {
-  margin-bottom: var(--space-3xl);
-}
-
-.eyebrowRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  margin-bottom: var(--space-md);
-}
-
-.eyebrow {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.eyebrowDot {
-  color: var(--color-text-muted);
-  opacity: 0.55;
-  font-size: var(--font-size-xs);
-  user-select: none;
-}
-
-.postCount {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.rssLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  text-decoration: none;
-  border-radius: var(--radius-xs);
-  transition: color var(--transition-fast);
-}
-
-.rssLink:hover {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.rssLink:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.rssIcon {
-  width: 13px;
-  height: 13px;
-}
-
-.titleRow {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-}
-
-.title {
-  font-size: clamp(2.25rem, 4vw, 3rem);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  margin: 0;
-  text-align: left;
-  color: var(--color-text);
-}
-
-.pageIndicator {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.02em;
-  border-radius: var(--radius-full);
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-}
-
-.intro {
-  font-size: var(--font-size-lg);
-  line-height: 1.65;
-  margin: var(--space-lg) 0 0 0;
-  max-width: 60ch;
-  text-align: left;
-  color: var(--color-text-secondary);
-}
-
-/* ==========================================================================
-   Responsive Breakpoints
-   ========================================================================== */
-
 @media (max-width: 768px) {
   .page {
     padding: var(--space-3xl) 0;
-  }
-
-  .pageHeader {
-    padding-bottom: var(--space-2xl);
-    margin-bottom: var(--space-3xl);
-  }
-
-  .intro {
-    font-size: var(--font-size-base);
-    margin-top: var(--space-md);
   }
 }
 
 @media (max-width: 480px) {
   .page {
     padding: var(--space-2xl) 0;
-  }
-
-  .pageHeader {
-    padding-bottom: var(--space-xl);
-    margin-bottom: var(--space-2xl);
   }
 }

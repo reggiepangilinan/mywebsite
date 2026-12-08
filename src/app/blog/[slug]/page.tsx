@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link'
 import { cookies, draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
 import { SITE_CONFIG } from '@/config/site'
 import {
+  type BlogPostFields,
   getBlogPost,
   getBlogPostForISR,
   getRelatedBlogPosts,
@@ -42,6 +42,22 @@ interface BlogPostPageProps {
   }>
 }
 
+interface FeaturedImageAsset {
+  fields?: {
+    title?: string
+    description?: string
+    file?: {
+      url?: string
+      details?: {
+        image?: {
+          width?: number
+          height?: number
+        }
+      }
+    }
+  }
+}
+
 /**
  * Only reads cookies() when Draft Mode is already active so normal ISR
  * rendering stays completely static/cacheable.
@@ -55,7 +71,7 @@ async function isDraftAuthorizedForSlug(slug: string): Promise<boolean> {
   return !scopedSlug || scopedSlug === slug
 }
 
-function getOgImageUrl(featuredImage: any): string {
+function getOgImageUrl(featuredImage?: FeaturedImageAsset): string {
   if (!featuredImage?.fields?.file?.url) return SITE_CONFIG.images.ogDefault
   const rawUrl = featuredImage.fields.file.url
   const absoluteUrl = rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl
@@ -87,12 +103,13 @@ export async function generateMetadata({
     })
   }
 
-  const fields = post.fields as any
+  const fields = post.fields as unknown as BlogPostFields
   const { title, subtitle, excerpt, featuredImage, publishDate, tags, author } =
     fields
+  const typedImage = featuredImage as unknown as FeaturedImageAsset | undefined
 
   const description = excerpt || subtitle || SITE_CONFIG.blog.description
-  const imageUrl = getOgImageUrl(featuredImage)
+  const imageUrl = getOgImageUrl(typedImage)
 
   const metadata = generatePageMetadata({
     title,
@@ -146,7 +163,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     `Individual blog post render completed - slug: ${slug}, title: ${post.fields.title}, preview: ${isDraftMode}`
   )
 
-  const fields = post.fields as any
+  const fields = post.fields as unknown as BlogPostFields
 
   const {
     title,
@@ -158,6 +175,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     tags,
     author,
   } = fields
+  const typedImage = featuredImage as unknown as FeaturedImageAsset | undefined
 
   // Resolve rich text assets and fetch related posts in parallel
   const [resolvedContent, relatedPosts] = await Promise.all([
@@ -181,13 +199,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }
 
   const getImageUrl = () => {
-    if (!featuredImage?.fields?.file?.url) return null
-    const url = featuredImage.fields.file.url
+    if (!typedImage?.fields?.file?.url) return null
+    const url = typedImage.fields.file.url
     return url.startsWith('//') ? `https:${url}` : url
   }
 
   const getImageDimensions = () => {
-    const file = featuredImage?.fields?.file
+    const file = typedImage?.fields?.file
     return {
       width: file?.details?.image?.width || 1200,
       height: file?.details?.image?.height || 600,
@@ -197,8 +215,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const imageUrl = getImageUrl()
   const hasFeaturedImage = !!imageUrl
   const imageAlt =
-    featuredImage?.fields?.title || featuredImage?.fields?.description || title
-  const imageCaption = featuredImage?.fields?.description
+    typedImage?.fields?.title || typedImage?.fields?.description || title
+  const imageCaption = typedImage?.fields?.description
   const { width, height } = getImageDimensions()
 
   const jsonLd = generateBlogPostJsonLd({
@@ -208,7 +226,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     publishDate,
     modifiedDate: post.sys?.updatedAt || publishDate,
     url: `/blog/${slug}`,
-    image: getOgImageUrl(featuredImage),
+    image: getOgImageUrl(typedImage),
     tags: Array.isArray(tags) ? tags : [],
   })
 

@@ -1,6 +1,0 @@
-# Netlify redirects file
-# Handle trailing slashes
-/about/  /about  301
-
-# Fallback for SPA routing (if needed in future)
-/*  /index.html  200
