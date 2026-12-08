@@ -5,8 +5,7 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   
   images: {
-    unoptimized: true, // Keep static images unoptimized for now
-    formats: ['image/webp', 'image/avif'], // Enable modern formats for external images
+    unoptimized: true, // Static images are pre-optimized in public/; Contentful images use images.ctfassets.net transforms ($0 Netlify Image CDN spend)
     remotePatterns: [
       {
         protocol: 'https',

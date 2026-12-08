@@ -1,10 +1,9 @@
-'use client'
-import { useEffect } from 'react'
-import { SITE_CONFIG } from '@/config/site'
-import styles from './page.module.css'
 import Image from 'next/image'
 import Link from 'next/link'
+import { SITE_CONFIG } from '@/config/site'
 import AnimatedSection from '@/components/AnimatedSection'
+import ScrollToSectionLink from '@/components/ScrollToSectionLink'
+import styles from './page.module.css'
 
 const FOCUS_AREAS = [
   {
@@ -28,28 +27,6 @@ const FOCUS_AREAS = [
 ] as const
 
 export default function Home() {
-  useEffect(() => {
-    const observerCallback = (entries: IntersectionObserverEntry[]) => {
-      entries.forEach((entry, index) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => {
-            entry.target.classList.add(styles.featureVisible)
-          }, index * 120)
-        }
-      })
-    }
-
-    const observer = new IntersectionObserver(observerCallback, {
-      threshold: 0.1,
-      rootMargin: '0px 0px -40px 0px',
-    })
-
-    const featureItems = document.querySelectorAll(`.${styles.feature}`)
-    featureItems.forEach((item) => observer.observe(item))
-
-    return () => observer.disconnect()
-  }, [])
-
   return (
     <div className={styles.home}>
       <section className={styles.hero}>
@@ -99,19 +76,13 @@ export default function Home() {
 
             <AnimatedSection delay={320}>
               <div className={styles.buttonGroup}>
-                <a
-                  href="#what-i-do"
+                <ScrollToSectionLink
+                  targetId="what-i-do"
                   className={`${styles.button} ${styles.primary}`}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    document
-                      .getElementById('what-i-do')
-                      ?.scrollIntoView({ behavior: 'smooth' })
-                  }}
                 >
                   <span>What I Do</span>
                   <span aria-hidden="true">↓</span>
-                </a>
+                </ScrollToSectionLink>
                 <Link
                   href="/blog"
                   className={`${styles.button} ${styles.secondary}`}
@@ -136,16 +107,18 @@ export default function Home() {
             </div>
 
             <div className={styles.featuresList}>
-              {FOCUS_AREAS.map((item) => (
-                <article key={item.index} className={styles.feature}>
-                  <span className={styles.featureIndex} aria-hidden="true">
-                    {item.index}
-                  </span>
-                  <div>
-                    <h3 className={styles.featureTitle}>{item.title}</h3>
-                    <p className={styles.featureText}>{item.description}</p>
-                  </div>
-                </article>
+              {FOCUS_AREAS.map((item, idx) => (
+                <AnimatedSection key={item.index} delay={idx * 120}>
+                  <article className={styles.feature}>
+                    <span className={styles.featureIndex} aria-hidden="true">
+                      {item.index}
+                    </span>
+                    <div>
+                      <h3 className={styles.featureTitle}>{item.title}</h3>
+                      <p className={styles.featureText}>{item.description}</p>
+                    </div>
+                  </article>
+                </AnimatedSection>
               ))}
             </div>
 

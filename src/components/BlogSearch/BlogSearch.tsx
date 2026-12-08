@@ -14,12 +14,12 @@ import { useSearchParams } from 'next/navigation'
 import BlogPostList from '@/components/BlogPostList'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig, pickRandomPrompts } from '@/config/blog'
-import { BlogPost, BlogPostFields } from '@/lib/contentful'
+import type { BlogPost, BlogPostFields } from '@/lib/contentful'
 import {
   AiSearchResponse,
   buildSearchableCatalog,
   runLocalBlogSearch,
-} from '@/lib/blog-search'
+} from '@/lib/blog-search-local'
 import { getTagTone } from '@/lib/tag-colors'
 import styles from './BlogSearch.module.css'
 

@@ -16,9 +16,9 @@ import {
   SITE_SEARCH_STARTER_PROMPTS,
   SiteSearchPage,
 } from '@/config/profile-knowledge'
-import { BlogPost, BlogPostFields } from '@/lib/contentful'
-import { buildSearchableCatalog } from '@/lib/blog-search'
-import { runLocalSiteSearch, SiteSearchResponse } from '@/lib/site-search'
+import type { BlogPost, BlogPostFields } from '@/lib/contentful'
+import { buildSearchableCatalog } from '@/lib/blog-search-local'
+import { runLocalSiteSearch, SiteSearchResponse } from '@/lib/site-search-local'
 import { joinUrl } from '@/lib/url-utils'
 import { lockBodyScroll } from '@/lib/scroll-lock'
 import styles from './SiteSearchModal.module.css'

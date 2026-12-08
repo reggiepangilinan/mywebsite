@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { getBlogPosts } from '@/lib/contentful'
+import { getBlogPostSummaries } from '@/lib/contentful'
 import { serializePostForList } from '@/lib/blog-post-serializer'
 import BlogPostList from '@/components/BlogPostList'
 import BlogSearch from '@/components/BlogSearch'
@@ -29,9 +29,10 @@ export default async function BlogPagePaginated({
   }
 
   const skip = (pageNumber - 1) * POSTS_PER_PAGE
-  const { items: rawPosts, total } = await getBlogPosts(
+  const { items: rawPosts, total } = await getBlogPostSummaries(
     blogConfig.search.maxCatalogPosts,
-    0
+    0,
+    { includeFeaturedImage: true }
   )
 
   // If page number is too high, return 404
@@ -141,7 +142,9 @@ export default async function BlogPagePaginated({
 // Generate static params for known pages (helps with prerendering)
 export async function generateStaticParams() {
   try {
-    const { total } = await getBlogPosts(1, 0) // Just get total count
+    const { total } = await getBlogPostSummaries(1, 0, {
+      includeFeaturedImage: false,
+    }) // Just get total count
     const totalPages = Math.ceil(total / POSTS_PER_PAGE)
 
     // Generate params for first 5 pages (most commonly accessed)

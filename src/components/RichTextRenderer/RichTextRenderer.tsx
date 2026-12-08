@@ -2,10 +2,9 @@
 import { documentToReactComponents } from '@contentful/rich-text-react-renderer'
 import { Document, BLOCKS, MARKS, INLINES } from '@contentful/rich-text-types'
 import React, { ReactNode } from 'react'
-import DebugImage from '@/components/DebugImage'
+import EmbeddedImage from '@/components/EmbeddedImage'
 import GitHubGist from '@/components/GitHubGist'
 import styles from './RichTextRenderer.module.css'
-import { logToLocalStorage } from '@/lib/production-logger'
 import { isSafeHref } from '@/lib/security'
 import { createHeadingSlug, extractNodePlainText } from '@/lib/toc'
 
@@ -69,6 +68,22 @@ const parseGitHubGistUrl = (input: string) => {
   }
 }
 
+const renderAssetPlaceholder = (message: string) => (
+  <div className={styles.embeddedImageContainer}>
+    <div
+      style={{
+        padding: '20px',
+        background: '#f5f5f5',
+        borderRadius: '8px',
+        textAlign: 'center' as const,
+        color: '#666',
+      }}
+    >
+      {message}
+    </div>
+  </div>
+)
+
 // Custom rendering options for rich text content
 const renderOptions = {
   renderNode: {
@@ -87,7 +102,6 @@ const renderOptions = {
             (linkText === url || linkText.includes('gist.github.com'))
 
           if (isGistEmbed && gistInfo.gistId) {
-            // Render as block-level element instead of inside a paragraph
             return (
               <div className={styles.embeddedGistContainer}>
                 <GitHubGist
@@ -106,7 +120,6 @@ const renderOptions = {
           const gistInfo = parseGitHubGistUrl(textContent)
 
           if (gistInfo.isGist && gistInfo.gistId) {
-            // Render as block-level element instead of inside a paragraph
             return (
               <div className={styles.embeddedGistContainer}>
                 <GitHubGist
@@ -120,7 +133,6 @@ const renderOptions = {
         }
       }
 
-      // Regular paragraph rendering
       return (
         <p className={styles.paragraph} style={{ marginTop: 0 }}>
           {children}
@@ -163,126 +175,23 @@ const renderOptions = {
     ),
     [BLOCKS.HR]: () => <hr className={styles.horizontalRule} />,
     [BLOCKS.EMBEDDED_ASSET]: (node: any) => {
-      const asset = node.data.target
+      const asset = node.data?.target
 
-      // Enhanced debugging and error handling
-      logToLocalStorage('richtext-embedded-asset', {
-        hasAsset: !!asset,
-        nodeData: node.data ? Object.keys(node.data) : [],
-        asset: asset
-          ? {
-              sys: asset.sys ? Object.keys(asset.sys) : null,
-              hasFields: !!asset.fields,
-              hasFile: !!asset.fields?.file,
-              hasUrl: !!asset.fields?.file?.url,
-              contentType: asset.fields?.file?.contentType,
-              url: asset.fields?.file?.url,
-              fileName: asset.fields?.file?.fileName,
-              title: asset.fields?.title,
-              description: asset.fields?.description,
-            }
-          : null,
-      })
-
-      if (!asset) {
-        logToLocalStorage(
-          'richtext-error',
-          'Embedded asset node has no target data'
-        )
-        return (
-          <div className={styles.embeddedImageContainer}>
-            <div
-              style={{
-                padding: '20px',
-                background: '#f5f5f5',
-                borderRadius: '8px',
-                textAlign: 'center' as const,
-                color: '#666',
-              }}
-            >
-              Missing asset data
-            </div>
-          </div>
-        )
-      }
-
-      if (!asset.fields) {
-        logToLocalStorage('richtext-error', {
-          message: 'Asset has no fields',
-          asset,
-        })
-        return (
-          <div className={styles.embeddedImageContainer}>
-            <div
-              style={{
-                padding: '20px',
-                background: '#f5f5f5',
-                borderRadius: '8px',
-                textAlign: 'center' as const,
-                color: '#666',
-              }}
-            >
-              Asset fields missing
-            </div>
-          </div>
-        )
-      }
-
+      if (!asset) return renderAssetPlaceholder('Missing asset data')
+      if (!asset.fields) return renderAssetPlaceholder('Asset fields missing')
       if (!asset.fields.file) {
-        logToLocalStorage('richtext-error', {
-          message: 'Asset has no file field',
-          fields: asset.fields,
-        })
-        return (
-          <div className={styles.embeddedImageContainer}>
-            <div
-              style={{
-                padding: '20px',
-                background: '#f5f5f5',
-                borderRadius: '8px',
-                textAlign: 'center' as const,
-                color: '#666',
-              }}
-            >
-              Asset file missing
-            </div>
-          </div>
-        )
+        return renderAssetPlaceholder('Asset file missing')
       }
 
       const { url, fileName, contentType } = asset.fields.file
+      if (!url) return renderAssetPlaceholder('Image URL missing')
 
-      if (!url) {
-        logToLocalStorage('richtext-error', {
-          message: 'Asset file has no URL',
-          file: asset.fields.file,
-        })
-        return (
-          <div className={styles.embeddedImageContainer}>
-            <div
-              style={{
-                padding: '20px',
-                background: '#f5f5f5',
-                borderRadius: '8px',
-                textAlign: 'center' as const,
-                color: '#666',
-              }}
-            >
-              Image URL missing
-            </div>
-          </div>
-        )
-      }
-
-      // Enhanced URL handling for production
       let imageUrl = url
       if (url.startsWith('//')) {
         imageUrl = `https:${url}`
       } else if (url.startsWith('/')) {
-        // Handle relative URLs by adding Contentful domain
         imageUrl = `https://images.ctfassets.net${url}`
       } else if (!url.startsWith('http')) {
-        // Handle other edge cases
         imageUrl = `https:${url}`
       }
 
@@ -296,20 +205,9 @@ const renderOptions = {
           fileName ||
           'Embedded image'
 
-        logToLocalStorage('richtext-image', {
-          originalUrl: url,
-          processedUrl: imageUrl,
-          alt,
-          width,
-          height,
-          contentType,
-          hasDetails: !!asset.fields.file.details,
-          hasImageDimensions: !!dimensions.width,
-        })
-
         return (
           <figure className={styles.embeddedImageContainer}>
-            <DebugImage
+            <EmbeddedImage
               src={imageUrl}
               alt={alt}
               width={width}
@@ -324,28 +222,11 @@ const renderOptions = {
             )}
           </figure>
         )
-      } else {
-        logToLocalStorage('richtext-error', {
-          message: 'Asset is not an image',
-          contentType,
-          fileName,
-        })
-        return (
-          <div className={styles.embeddedImageContainer}>
-            <div
-              style={{
-                padding: '20px',
-                background: '#f5f5f5',
-                borderRadius: '8px',
-                textAlign: 'center' as const,
-                color: '#666',
-              }}
-            >
-              Non-image asset: {fileName || 'Unknown file'}
-            </div>
-          </div>
-        )
       }
+
+      return renderAssetPlaceholder(
+        `Non-image asset: ${fileName || 'Unknown file'}`
+      )
     },
     [INLINES.HYPERLINK]: (node: any, children: ReactNode) => {
       const url = node.data?.uri
@@ -354,8 +235,6 @@ const renderOptions = {
         return <span>{children}</span>
       }
 
-      // All hyperlinks are now handled as regular links
-      // Gist embedding is handled at the paragraph level to avoid invalid HTML structure
       return (
         <a
           href={url}
@@ -383,16 +262,12 @@ const renderOptions = {
     ),
   },
   renderText: (text: string) => {
-    // Preserve line breaks by converting them to <br> tags
-    // Split on both \n and \r\n to handle different line endings
     const lines = text.split(/\r?\n/)
 
     if (lines.length === 1) {
-      // No line breaks, return as-is
       return text
     }
 
-    // Convert line breaks to <br> elements, preserving empty lines
     return lines.reduce(
       (acc, line, index) => {
         if (index === 0) {
@@ -407,44 +282,8 @@ const renderOptions = {
 
 export default function RichTextRenderer({ content }: RichTextRendererProps) {
   if (!content) {
-    logToLocalStorage('richtext-error', 'No content provided')
     return <p>No content available.</p>
   }
-
-  // Enhanced debugging for rich text content
-  logToLocalStorage('richtext-content', {
-    nodeType: content.nodeType,
-    hasContent: !!content.content,
-    contentLength: content.content?.length || 0,
-  })
-
-  // Look for embedded assets in the content tree
-  const findEmbeddedAssets = (node: any): any[] => {
-    const assets: any[] = []
-
-    if (node.nodeType === 'embedded-asset-block') {
-      assets.push(node)
-    }
-
-    if (node.content) {
-      for (const child of node.content) {
-        assets.push(...findEmbeddedAssets(child))
-      }
-    }
-
-    return assets
-  }
-
-  const embeddedAssets = findEmbeddedAssets(content)
-  logToLocalStorage('richtext-assets', {
-    count: embeddedAssets.length,
-    assets: embeddedAssets.map((asset) => ({
-      nodeType: asset.nodeType,
-      hasTarget: !!asset.data?.target,
-      targetId: asset.data?.target?.sys?.id,
-      hasTargetFields: !!asset.data?.target?.fields,
-    })),
-  })
 
   const usedHeadingIds = new Map<string, number>()
   const getHeadingId = (node: any) => {

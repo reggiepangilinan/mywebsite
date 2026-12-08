@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { cookies, draftMode } from 'next/headers'
-import { getBlogPosts } from '@/lib/contentful'
+import { getBlogPostSummaries } from '@/lib/contentful'
 import { serializePostForList } from '@/lib/blog-post-serializer'
 import BlogPostList from '@/components/BlogPostList'
 import BlogSearch from '@/components/BlogSearch'
@@ -48,11 +48,12 @@ export default async function BlogPage() {
       isDraftMode = false
     }
   }
-  const { items: rawPosts, total } = await getBlogPosts(
+  const { items: rawPosts, total } = await getBlogPostSummaries(
     blogConfig.search.maxCatalogPosts,
     0,
     {
       preview: isDraftMode,
+      includeFeaturedImage: true,
     }
   )
 

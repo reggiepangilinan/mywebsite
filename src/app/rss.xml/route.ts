@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { SITE_CONFIG } from '@/config/site'
-import { BlogPostFields, getBlogPosts } from '@/lib/contentful'
+import { BlogPostFields, getBlogPostSummaries } from '@/lib/contentful'
 import { joinUrl } from '@/lib/url-utils'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,9 @@ function escapeXml(value: string): string {
  * Dynamic RSS 2.0 feed (/rss.xml) for search crawlers, AI aggregators, and feed readers.
  */
 export async function GET() {
-  const { items: posts } = await getBlogPosts(1000, 0)
+  const { items: posts } = await getBlogPostSummaries(1000, 0, {
+    includeFeaturedImage: false,
+  })
   const feedUrl = joinUrl(SITE_CONFIG.url, '/rss.xml')
   const blogUrl = joinUrl(SITE_CONFIG.url, '/blog')
 
