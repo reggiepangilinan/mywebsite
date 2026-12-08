@@ -1,19 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { timingSafeSecretMatch } from '@/lib/security'
 
 /**
  * On-Demand Revalidation API Endpoint
  *
- * This endpoint allows triggering revalidation of specific pages or content
- * when called from Contentful webhooks or manual requests.
+ * Triggers revalidation of specific pages, feeds, or cache tags when called
+ * from Contentful webhooks or authenticated admin requests.
  *
- * Usage:
- * - POST /api/revalidate
- * - Requires secret token for security
- * - Supports revalidating specific paths or tags
- *
- * DEBUGGING: Enhanced logging for webhook troubleshooting
+ * Authentication:
+ * - POST: `Authorization: Bearer <secret>`, `x-revalidation-secret` header, or JSON body `secret` (Contentful webhook compatibility)
+ * - GET: `Authorization: Bearer <secret>` or `x-revalidation-secret` header (never query string)
  */
+
+function extractHeaderSecret(request: NextRequest): string | null {
+  const authHeader = request.headers.get('authorization')
+  if (authHeader?.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim()
+    if (token) return token
+  }
+  const customHeader = request.headers.get('x-revalidation-secret')?.trim()
+  return customHeader || null
+}
 
 // Helper function to validate and clean slug
 function validateSlug(slug: unknown): string | null {
@@ -34,22 +42,42 @@ function validateSlug(slug: unknown): string | null {
   return normalizedSlug
 }
 
-/**
- * On-Demand Revalidation API Endpoint
- *
- * This endpoint allows triggering revalidation of specific pages or content
- * when called from Contentful webhooks or manual requests.
- *
- * Usage:
- * - POST /api/revalidate
- * - Requires secret token for security
- * - Supports revalidating specific paths or tags
- */
+function isValidRevalidatePath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\')
+  )
+}
+
+function revalidateFeedsAndSeo(results: string[]) {
+  try {
+    revalidatePath('/sitemap.xml')
+    revalidatePath('/sitemap-isr.xml')
+    revalidatePath('/robots.txt')
+    revalidatePath('/rss.xml')
+    revalidatePath('/llms.txt')
+    results.push('Revalidated sitemaps, robots.txt, rss.xml, and llms.txt')
+  } catch (error) {
+    console.error('[REVALIDATION ERROR] Failed to revalidate SEO/feeds:', error)
+    results.push('ERROR: Failed to revalidate SEO/feeds')
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { secret, path, tag, type = 'path', ...restPayload } = body
+    const {
+      secret: bodySecret,
+      path,
+      tag,
+      type = 'path',
+      ...restPayload
+    } = body
+    const headerSecret = extractHeaderSecret(request)
+    const providedSecret =
+      headerSecret || (typeof bodySecret === 'string' ? bodySecret.trim() : '')
 
     // Enhanced logging for debugging webhook issues (never log secrets)
     console.log(`[REVALIDATION REQUEST] ${new Date().toISOString()}`)
@@ -57,7 +85,7 @@ export async function POST(request: NextRequest) {
       '[REVALIDATION REQUEST] Sanitized payload:',
       JSON.stringify(
         {
-          hasSecret: Boolean(secret),
+          hasSecret: Boolean(providedSecret),
           path,
           tag,
           type,
@@ -68,19 +96,22 @@ export async function POST(request: NextRequest) {
       )
     )
 
-    // Security: Verify the secret token
-    const expectedSecret = process.env.REVALIDATION_SECRET
+    // Security: Verify the secret token using constant-time comparison
+    const expectedSecret = process.env.REVALIDATION_SECRET?.trim()
     if (!expectedSecret) {
       console.error(
         '[REVALIDATION ERROR] Missing REVALIDATION_SECRET environment variable'
       )
       return NextResponse.json(
-        { error: 'Revalidation not configured - missing REVALIDATION_SECRET' },
+        { error: 'Revalidation not configured' },
         { status: 500 }
       )
     }
 
-    if (secret !== expectedSecret) {
+    if (
+      !providedSecret ||
+      !timingSafeSecretMatch(providedSecret, expectedSecret)
+    ) {
       console.error('[REVALIDATION ERROR] Invalid secret token provided')
       return NextResponse.json(
         { error: 'Invalid secret token' },
@@ -96,7 +127,7 @@ export async function POST(request: NextRequest) {
       const pathsToRevalidate = Array.isArray(path) ? path : [path]
 
       for (const pathToRevalidate of pathsToRevalidate) {
-        if (pathToRevalidate) {
+        if (isValidRevalidatePath(pathToRevalidate)) {
           revalidatePath(pathToRevalidate)
           results.push(`Revalidated path: ${pathToRevalidate}`)
         }
@@ -108,9 +139,9 @@ export async function POST(request: NextRequest) {
       const tagsToRevalidate = Array.isArray(tag) ? tag : [tag]
 
       for (const tagToRevalidate of tagsToRevalidate) {
-        if (tagToRevalidate) {
-          revalidateTag(tagToRevalidate, 'max')
-          results.push(`Revalidated tag: ${tagToRevalidate}`)
+        if (typeof tagToRevalidate === 'string' && tagToRevalidate.trim()) {
+          revalidateTag(tagToRevalidate.trim(), 'max')
+          results.push(`Revalidated tag: ${tagToRevalidate.trim()}`)
         }
       }
     }
@@ -144,6 +175,7 @@ export async function POST(request: NextRequest) {
           )
           revalidatePath('/blog', 'layout')
           results.push('Revalidated all blog content (fallback)')
+          revalidateFeedsAndSeo(results)
         } else {
           // Revalidate specific blog post with multiple strategies
           console.log(
@@ -151,11 +183,9 @@ export async function POST(request: NextRequest) {
           )
 
           try {
-            // Strategy 1: Revalidate the exact path
             revalidatePath(`/blog/${cleanSlug}`)
             results.push(`Revalidated blog post: /blog/${cleanSlug}`)
 
-            // Strategy 2: Revalidate with page option for more thorough invalidation
             revalidatePath(`/blog/${cleanSlug}`, 'page')
             results.push(`Revalidated blog post (page): /blog/${cleanSlug}`)
           } catch (error) {
@@ -180,35 +210,17 @@ export async function POST(request: NextRequest) {
             results.push('ERROR: Failed to revalidate blog list')
           }
 
-          // Revalidate sitemaps and robots.txt
-          console.log('[REVALIDATION] Revalidating sitemaps and robots.txt')
-          try {
-            revalidatePath('/sitemap.xml')
-            revalidatePath('/sitemap-isr.xml')
-            revalidatePath('/robots.txt')
-            results.push('Revalidated sitemaps and robots.txt')
-          } catch (error) {
-            console.error(
-              '[REVALIDATION ERROR] Failed to revalidate sitemaps:',
-              error
-            )
-            results.push('ERROR: Failed to revalidate sitemaps')
-          }
+          revalidateFeedsAndSeo(results)
         }
       } else if (contentType === 'blogPost') {
         // If no slug provided, revalidate all blog content
         console.log(
           '[REVALIDATION] No slug provided, revalidating all blog content'
         )
-        revalidatePath('/blog', 'layout') // Revalidate all blog pages
+        revalidatePath('/blog', 'layout')
         results.push('Revalidated all blog content')
 
-        // Revalidate sitemaps and robots.txt
-        console.log('[REVALIDATION] Revalidating sitemaps and robots.txt')
-        revalidatePath('/sitemap.xml')
-        revalidatePath('/sitemap-isr.xml')
-        revalidatePath('/robots.txt')
-        results.push('Revalidated sitemaps and robots.txt')
+        revalidateFeedsAndSeo(results)
       } else {
         console.log(
           '[REVALIDATION] Non-blog content or unknown content type:',
@@ -220,15 +232,11 @@ export async function POST(request: NextRequest) {
     // Default: revalidate common pages if no specific target
     if (results.length === 0) {
       revalidatePath('/blog')
-      revalidatePath('/sitemap.xml')
-      revalidatePath('/sitemap-isr.xml')
-      revalidatePath('/robots.txt')
-      results.push('Revalidated default paths: /blog, sitemaps, robots.txt')
+      revalidateFeedsAndSeo(results)
     }
 
     const duration = Date.now() - startTime
 
-    // Log the revalidation event with summary
     console.log(
       `[REVALIDATION COMPLETE] ${new Date().toISOString()} - Duration: ${duration}ms`
     )
@@ -248,7 +256,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: 'Revalidation failed',
-        details: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toISOString(),
       },
       { status: 500 }
@@ -256,13 +263,11 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET method for testing and status checks
+// GET method for authenticated status checks (header auth only — no query-string secrets)
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
-  const secret = searchParams.get('secret')
+  const secret = extractHeaderSecret(request)
 
-  // Security check for GET requests too
-  const expectedSecret = process.env.REVALIDATION_SECRET
+  const expectedSecret = process.env.REVALIDATION_SECRET?.trim()
   if (!expectedSecret) {
     return NextResponse.json(
       { error: 'Revalidation not configured' },
@@ -270,7 +275,7 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (secret !== expectedSecret) {
+  if (!secret || !timingSafeSecretMatch(secret, expectedSecret)) {
     return NextResponse.json(
       { error: 'Invalid or missing secret' },
       { status: 401 }
@@ -284,33 +289,7 @@ export async function GET(request: NextRequest) {
     usage: {
       post: '/api/revalidate',
       methods: ['POST', 'GET'],
-      examples: [
-        {
-          description: 'Revalidate specific blog post',
-          body: {
-            secret: 'your-secret-here',
-            type: 'contentful',
-            contentType: 'blogPost',
-            slug: 'your-blog-post-slug',
-          },
-        },
-        {
-          description: 'Revalidate specific path',
-          body: {
-            secret: 'your-secret-here',
-            type: 'path',
-            path: '/blog/some-post',
-          },
-        },
-        {
-          description: 'Revalidate all blog content',
-          body: {
-            secret: 'your-secret-here',
-            type: 'contentful',
-            contentType: 'blogPost',
-          },
-        },
-      ],
+      authHeaders: ['Authorization: Bearer <secret>', 'x-revalidation-secret'],
     },
   })
 }

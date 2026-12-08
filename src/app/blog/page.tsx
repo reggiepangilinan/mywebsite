@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
-import { draftMode } from 'next/headers'
+import { cookies, draftMode } from 'next/headers'
 import { getBlogPosts } from '@/lib/contentful'
 import { serializePostForList } from '@/lib/blog-post-serializer'
 import BlogPostList from '@/components/BlogPostList'
@@ -9,6 +9,7 @@ import DraftPreviewBanner from '@/components/DraftPreviewBanner'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
 import { SITE_CONFIG } from '@/config/site'
+import { DRAFT_SLUG_COOKIE } from '@/lib/security'
 import { joinUrl } from '@/lib/url-utils'
 import styles from './blog.module.css'
 
@@ -38,7 +39,15 @@ export async function generateMetadata({
 }
 
 export default async function BlogPage() {
-  const { isEnabled: isDraftMode } = await draftMode()
+  const { isEnabled: rawDraftMode } = await draftMode()
+  let isDraftMode = rawDraftMode
+  if (rawDraftMode) {
+    const cookieStore = await cookies()
+    // Signed PR preview links are scoped to a single slug and must not expose all drafts on /blog
+    if (cookieStore.get(DRAFT_SLUG_COOKIE)?.value) {
+      isDraftMode = false
+    }
+  }
   const { items: rawPosts, total } = await getBlogPosts(
     blogConfig.search.maxCatalogPosts,
     0,

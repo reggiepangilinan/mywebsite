@@ -35,13 +35,13 @@ const getLanguageDisplayName = (language: string | null): string => {
   return langMap[language] || language.toLowerCase()
 }
 
-// Syntax highlighting with Prism.js
+// Syntax highlighting with Prism.js (returns null when no grammar highlighted the code)
 const highlightCode = async (
   code: string,
-  language: string
-): Promise<string> => {
+  language: string | null
+): Promise<string | null> => {
   if (typeof window === 'undefined') {
-    return code // Return plain code on server side
+    return null
   }
 
   try {
@@ -95,10 +95,10 @@ const highlightCode = async (
       return Prism.highlight(code, Prism.languages[prismLang], prismLang)
     }
 
-    return code // Return plain code if language not supported
+    return null // Render as safe plain text if language grammar is unavailable
   } catch (error) {
     console.error('Prism highlighting failed:', error)
-    return code // Fallback to plain code
+    return null
   }
 }
 
@@ -162,7 +162,13 @@ export default function GitHubGist({
         setLoading(true)
         setError(null)
 
-        const response = await fetch(`https://api.github.com/gists/${gistId}`)
+        if (!/^[a-f0-9]+$/i.test(gistId)) {
+          throw new Error('Invalid GitHub Gist ID')
+        }
+
+        const response = await fetch(
+          `https://api.github.com/gists/${encodeURIComponent(gistId)}`
+        )
 
         if (!response.ok) {
           throw new Error(
@@ -173,13 +179,16 @@ export default function GitHubGist({
         const data: GistData = await response.json()
         setGistData(data)
 
-        // Highlight all files
+        // Highlight all files (only store Prism-highlighted HTML; unhighlighted files render as plain text)
         const highlighted: Record<string, string> = {}
         for (const [filename, fileData] of Object.entries(data.files)) {
-          highlighted[filename] = await highlightCode(
+          const result = await highlightCode(
             fileData.content,
             fileData.language
           )
+          if (result !== null) {
+            highlighted[filename] = result
+          }
         }
         setHighlightedFiles(highlighted)
       } catch (err) {
@@ -298,8 +307,8 @@ export default function GitHubGist({
       </div>
 
       {filesToShow.map(([filename, fileData]) => {
-        // Get highlighted code
-        const highlightedCode = highlightedFiles[filename] || fileData.content
+        const highlightedCode = highlightedFiles[filename]
+        const languageClass = `language-${getLanguageDisplayName(fileData.language)}`
 
         return (
           <div key={filename} className={styles.gistFile}>
@@ -354,10 +363,14 @@ export default function GitHubGist({
             <div className={styles.fileContent}>
               <div className={styles.codeBlock}>
                 <pre className={styles.codeContent}>
-                  <code
-                    className={`language-${getLanguageDisplayName(fileData.language)}`}
-                    dangerouslySetInnerHTML={{ __html: highlightedCode }}
-                  />
+                  {highlightedCode ? (
+                    <code
+                      className={languageClass}
+                      dangerouslySetInnerHTML={{ __html: highlightedCode }}
+                    />
+                  ) : (
+                    <code className={languageClass}>{fileData.content}</code>
+                  )}
                 </pre>
               </div>
             </div>

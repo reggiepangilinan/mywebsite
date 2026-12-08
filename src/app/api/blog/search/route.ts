@@ -6,23 +6,41 @@ import {
   buildSearchableCatalog,
   runGeminiBlogSearch,
   runLocalBlogSearch,
+  SearchableBlogPost,
 } from '@/lib/blog-search'
+import { getTrustedClientIp } from '@/lib/security'
 
 interface CacheEntry {
   expiresAt: number
   payload: AiSearchResponse
 }
 
+interface CatalogCacheEntry {
+  expiresAt: number
+  catalog: SearchableBlogPost[]
+}
+
 const MAX_CACHE_ENTRIES = 100
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000
 const responseCache = new Map<string, CacheEntry>()
 const ipRequestLog = new Map<string, number[]>()
+let catalogCache: CatalogCacheEntry | null = null
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  if (forwarded) {
-    return forwarded.split(',')[0]?.trim() || 'unknown'
+async function getCachedCatalog(): Promise<SearchableBlogPost[]> {
+  const now = Date.now()
+  if (catalogCache && now < catalogCache.expiresAt) {
+    return catalogCache.catalog
   }
-  return request.headers.get('x-nf-client-connection-ip') || 'unknown'
+  const { items: posts } = await getBlogPosts(
+    blogConfig.search.maxCatalogPosts,
+    0
+  )
+  const catalog = buildSearchableCatalog(posts, true)
+  catalogCache = {
+    expiresAt: now + CATALOG_CACHE_TTL_MS,
+    catalog,
+  }
+  return catalog
 }
 
 function isRateLimited(ip: string): boolean {
@@ -125,16 +143,11 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    const { items: posts } = await getBlogPosts(
-      blogConfig.search.maxCatalogPosts,
-      0
-    )
-    const catalog = buildSearchableCatalog(posts, true)
-
-    // If rate-limited, gracefully degrade to local lexical search instead of hard-failing UX
-    const clientIp = getClientIp(request)
+    // Check rate limit before hitting Contentful or Gemini to protect free-tier quotas
+    const clientIp = getTrustedClientIp(request.headers)
     if (isRateLimited(clientIp)) {
-      const fallback = runLocalBlogSearch(rawQuery, catalog, rawTag)
+      const fallbackCatalog = catalogCache?.catalog ?? []
+      const fallback = runLocalBlogSearch(rawQuery, fallbackCatalog, rawTag)
       return NextResponse.json(fallback, {
         headers: {
           'X-Search-Mode': 'rate-limit-fallback',
@@ -142,6 +155,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
+    const catalog = await getCachedCatalog()
     const result = await runGeminiBlogSearch(rawQuery, catalog, rawTag)
     const { fallbackReason, ...publicPayload } = result
 

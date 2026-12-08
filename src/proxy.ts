@@ -17,35 +17,40 @@ export function proxy(request: NextRequest) {
   }
 
   // Security headers (framing restricted via CSP frame-ancestors below)
+  const isProd = process.env.NODE_ENV === 'production'
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.headers.set('X-DNS-Prefetch-Control', 'on')
+  if (isProd) {
+    response.headers.set(
+      'Strict-Transport-Security',
+      'max-age=31536000; includeSubDomains'
+    )
+  }
 
   // Content Security Policy
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(isProd ? [] : ["'unsafe-eval'"]),
+    'https://gist.github.com',
+  ].join(' ')
+
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://gist.github.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' https: data: blob: https://avatars.githubusercontent.com",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    "img-src 'self' data: blob: https://images.ctfassets.net https://avatars.githubusercontent.com",
     "connect-src 'self' https://cdn.contentful.com https://api.contentful.com https://api.github.com",
+    "object-src 'none'",
     "frame-ancestors 'self' https://app.contentful.com",
     "base-uri 'self'",
     "form-action 'self'",
+    ...(isProd ? ['upgrade-insecure-requests'] : []),
   ].join('; ')
 
   response.headers.set('Content-Security-Policy', csp)
-
-  // Rate limiting for API routes
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    // Get client IP for rate limiting (unused for now but ready for implementation)
-    // const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'anonymous';
-
-    // Implement rate limiting logic here
-    // For now, just add headers
-    response.headers.set('X-RateLimit-Limit', '100')
-    response.headers.set('X-RateLimit-Remaining', '99')
-  }
 
   return response
 }

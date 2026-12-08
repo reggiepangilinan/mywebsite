@@ -103,7 +103,7 @@ ${SITE_CONFIG.staticPages
     return new NextResponse(fallbackSitemap, {
       headers: {
         'Content-Type': 'application/xml',
-        'Cache-Control': 'public, max-age=10800, s-maxage=10800',
+        'Cache-Control': 'no-store',
       },
     })
   }

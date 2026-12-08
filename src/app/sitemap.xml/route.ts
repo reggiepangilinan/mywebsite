@@ -77,7 +77,7 @@ ${blogPosts
       headers: {
         'Content-Type': 'application/xml',
         'Cache-Control':
-          'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+          'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
       },
     })
   } catch (error) {
@@ -100,7 +100,7 @@ ${SITE_CONFIG.staticPages
     return new NextResponse(fallbackSitemap, {
       headers: {
         'Content-Type': 'application/xml',
-        'Cache-Control': 'public, max-age=10800, s-maxage=10800',
+        'Cache-Control': 'no-store',
       },
     })
   }
