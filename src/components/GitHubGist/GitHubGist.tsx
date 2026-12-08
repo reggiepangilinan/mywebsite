@@ -54,36 +54,25 @@ const highlightCode = async (
     if (prismLang && prismLang !== 'text' && !Prism.languages[prismLang]) {
       try {
         if (prismLang === 'javascript') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-javascript' as any)
+          await import('prismjs/components/prism-javascript')
         } else if (prismLang === 'typescript') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-javascript' as any)
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-typescript' as any)
+          await import('prismjs/components/prism-javascript')
+          await import('prismjs/components/prism-typescript')
         } else if (prismLang === 'python') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-python' as any)
+          await import('prismjs/components/prism-python')
         } else if (prismLang === 'java') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-java' as any)
+          await import('prismjs/components/prism-java')
         } else if (prismLang === 'csharp') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-csharp' as any)
+          await import('prismjs/components/prism-csharp')
         } else if (prismLang === 'cpp') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-c' as any)
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-cpp' as any)
+          await import('prismjs/components/prism-c')
+          await import('prismjs/components/prism-cpp')
         } else if (prismLang === 'css') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-css' as any)
+          await import('prismjs/components/prism-css')
         } else if (prismLang === 'json') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-json' as any)
+          await import('prismjs/components/prism-json')
         } else if (prismLang === 'bash') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await import('prismjs/components/prism-bash' as any)
+          await import('prismjs/components/prism-bash')
         }
       } catch (error) {
         console.warn(`Failed to load Prism language: ${prismLang}`, error)

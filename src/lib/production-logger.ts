@@ -1,52 +1,54 @@
-// Temporary production logging utility for debugging image issues
-// This will work even when console.log is stripped in production
+// Local development logging utility for inspecting cached diagnostic logs
 
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
+export interface LocalLogEntry {
+  timestamp: string
+  data: unknown
+}
 
-export function logToLocalStorage(key: string, data: any) {
+export function logToLocalStorage(key: string, data: unknown): void {
   try {
     if (typeof window !== 'undefined') {
       const timestamp = new Date().toISOString()
-      const logEntry = { timestamp, data }
+      const logEntry: LocalLogEntry = { timestamp, data }
 
-      // Store in localStorage for inspection
-      const existingLogs = JSON.parse(localStorage.getItem(key) || '[]')
+      const existingLogs = JSON.parse(
+        localStorage.getItem(key) || '[]'
+      ) as LocalLogEntry[]
       existingLogs.push(logEntry)
 
-      // Keep only last 50 entries to avoid storage issues
       if (existingLogs.length > 50) {
         existingLogs.splice(0, existingLogs.length - 50)
       }
 
       localStorage.setItem(key, JSON.stringify(existingLogs))
 
-      // Also log to console in development
       if (process.env.NODE_ENV === 'development') {
         console.log(`[${key}]`, data)
       }
     }
-  } catch (error) {
+  } catch {
     // Silently fail if localStorage is not available
   }
 }
 
-export function getLogsFromLocalStorage(key: string) {
+export function getLogsFromLocalStorage(key: string): LocalLogEntry[] {
   try {
     if (typeof window !== 'undefined') {
-      return JSON.parse(localStorage.getItem(key) || '[]')
+      const parsed: unknown = JSON.parse(localStorage.getItem(key) || '[]')
+      return Array.isArray(parsed) ? (parsed as LocalLogEntry[]) : []
     }
-  } catch (error) {
+  } catch {
     return []
   }
   return []
 }
 
-export function clearLogsFromLocalStorage(key: string) {
+export function clearLogsFromLocalStorage(key: string): void {
   try {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(key)
     }
-  } catch (error) {
+  } catch {
     // Silently fail
   }
 }

@@ -1,44 +1,34 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 import { useState, useEffect } from 'react'
 import {
   getLogsFromLocalStorage,
   clearLogsFromLocalStorage,
+  type LocalLogEntry,
 } from '@/lib/production-logger'
 
+const LOG_KEYS = [
+  'richtext-content',
+  'richtext-assets',
+  'richtext-embedded-asset',
+  'richtext-image',
+  'richtext-image-success',
+  'richtext-image-error',
+  'richtext-error',
+] as const
+
 export default function DebugPage() {
-  const [logs, setLogs] = useState<Record<string, any>>({})
+  const [logs, setLogs] = useState<Record<string, LocalLogEntry[]>>({})
 
   const loadLogs = () => {
-    const logKeys = [
-      'richtext-content',
-      'richtext-assets',
-      'richtext-embedded-asset',
-      'richtext-image',
-      'richtext-image-success',
-      'richtext-image-error',
-      'richtext-error',
-    ]
-
-    const allLogs: Record<string, any> = {}
-    for (const key of logKeys) {
+    const allLogs: Record<string, LocalLogEntry[]> = {}
+    for (const key of LOG_KEYS) {
       allLogs[key] = getLogsFromLocalStorage(key)
     }
     setLogs(allLogs)
   }
 
   const clearAllLogs = () => {
-    const logKeys = [
-      'richtext-content',
-      'richtext-assets',
-      'richtext-embedded-asset',
-      'richtext-image',
-      'richtext-image-success',
-      'richtext-image-error',
-      'richtext-error',
-    ]
-
-    for (const key of logKeys) {
+    for (const key of LOG_KEYS) {
       clearLogsFromLocalStorage(key)
     }
     setLogs({})
@@ -61,10 +51,10 @@ export default function DebugPage() {
         <button onClick={clearAllLogs}>Clear All Logs</button>
       </div>
 
-      {Object.entries(logs).map(([key, logEntries]: [string, any]) => (
+      {Object.entries(logs).map(([key, logEntries]) => (
         <div key={key} style={{ marginBottom: '30px' }}>
           <h2>
-            {key} ({Array.isArray(logEntries) ? logEntries.length : 0} entries)
+            {key} ({logEntries.length} entries)
           </h2>
           <div
             style={{

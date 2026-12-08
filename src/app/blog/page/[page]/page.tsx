@@ -1,19 +1,28 @@
 import { Suspense } from 'react'
+import { notFound } from 'next/navigation'
 import { getBlogPostSummaries } from '@/lib/contentful'
 import { serializePostForList } from '@/lib/blog-post-serializer'
+import BlogPageHeader from '@/components/BlogPageHeader'
 import BlogPostList from '@/components/BlogPostList'
 import BlogSearch from '@/components/BlogSearch'
 import PaginationControls from '@/components/PaginationControls'
 import { blogConfig } from '@/config/blog'
+import { ISR_CONFIG } from '@/config/isr'
 import { SITE_CONFIG } from '@/config/site'
 import { joinUrl } from '@/lib/url-utils'
 import styles from '../../blog.module.css'
-import { notFound } from 'next/navigation'
 
 // Use ISR for paginated pages (pages 2+) for cost efficiency
+// NOTE: Must match ISR_CONFIG.BLOG_PAGINATION_REVALIDATE (3600)
 export const revalidate = 3600 // 1 hour
 
 const POSTS_PER_PAGE = blogConfig.postsPerPage
+
+function parsePageParam(raw: string): number | null {
+  if (!/^\d+$/.test(raw)) return null
+  const num = Number.parseInt(raw, 10)
+  return Number.isSafeInteger(num) ? num : null
+}
 
 export default async function BlogPagePaginated({
   params,
@@ -21,12 +30,14 @@ export default async function BlogPagePaginated({
   params: Promise<{ page: string }>
 }) {
   const resolvedParams = await params
-  const pageNumber = parseInt(resolvedParams.page)
+  const pageNumber = parsePageParam(resolvedParams.page)
 
-  // Validate page number
-  if (isNaN(pageNumber) || pageNumber < 2) {
+  // Validate page number strictly (reject malformed slugs like "2abc")
+  if (pageNumber === null || pageNumber < 2) {
     notFound()
   }
+
+  ISR_CONFIG.validatePageRevalidate('blog-pagination', revalidate)
 
   const skip = (pageNumber - 1) * POSTS_PER_PAGE
   const { items: rawPosts, total } = await getBlogPostSummaries(
@@ -53,55 +64,7 @@ export default async function BlogPagePaginated({
     <div className={styles.page}>
       <div className="container">
         <div className={styles.content}>
-          <header className={styles.pageHeader}>
-            <div className={styles.eyebrowRow}>
-              <span className={styles.eyebrow}>Writing</span>
-              {total > 0 && (
-                <>
-                  <span className={styles.eyebrowDot} aria-hidden="true">
-                    ·
-                  </span>
-                  <span className={styles.postCount}>
-                    {total} {total === 1 ? 'article' : 'articles'}
-                  </span>
-                </>
-              )}
-              <span className={styles.eyebrowDot} aria-hidden="true">
-                ·
-              </span>
-              <a
-                href="/rss.xml"
-                className={styles.rssLink}
-                aria-label="Subscribe via RSS feed"
-              >
-                <svg
-                  className={styles.rssIcon}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 11a9 9 0 0 1 9 9" />
-                  <path d="M4 4a16 16 0 0 1 16 16" />
-                  <circle cx="5" cy="19" r="1" />
-                </svg>
-                <span>RSS</span>
-              </a>
-            </div>
-
-            <div className={styles.titleRow}>
-              <h1 className={styles.title}>Blog Posts</h1>
-              <span className={styles.pageIndicator}>Page {pageNumber}</span>
-            </div>
-
-            <p className={styles.intro}>
-              Technical insights, tutorials, and thoughts on software
-              engineering, leadership, and technology.
-            </p>
-          </header>
+          <BlogPageHeader total={total} pageNumber={pageNumber} />
 
           <Suspense
             fallback={
@@ -169,7 +132,7 @@ export async function generateMetadata({
   params: Promise<{ page: string }>
 }) {
   const resolvedParams = await params
-  const pageNumber = parseInt(resolvedParams.page)
+  const pageNumber = parsePageParam(resolvedParams.page) ?? 2
   const canonicalUrl = joinUrl(SITE_CONFIG.url, `/blog/page/${pageNumber}`)
 
   return {

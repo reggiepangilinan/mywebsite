@@ -183,7 +183,12 @@ export const SITE_CONFIG = {
         'https://ko-fi.com/reggiepangilinan',
       ],
       /** Image path patterns that should use SITE_CONFIG.images.* */
-      imagePaths: ['/profile.webp', '/og-image.png'],
+      imagePaths: [
+        '/profile.webp',
+        '/hero-photo.webp',
+        '/about-photo.webp',
+        '/og-image.png',
+      ],
     },
     /** Files and directories to exclude from pattern detection */
     excludes: [

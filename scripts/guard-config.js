@@ -26,7 +26,12 @@ module.exports = {
       'ko-fi.com/reggiepangilinan',
       'https://ko-fi.com/reggiepangilinan',
     ],
-    imagePaths: ['/profile.webp', '/og-image.png'],
+    imagePaths: [
+      '/profile.webp',
+      '/hero-photo.webp',
+      '/about-photo.webp',
+      '/og-image.png',
+    ],
   },
   excludes: [
     'node_modules',

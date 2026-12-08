@@ -2,17 +2,20 @@
 //
 // IMPORTANT: Next.js requires literal values for revalidate exports
 // To change timing, update the values below and in the corresponding pages:
-// - src/app/blog/[slug]/page.tsx (ISR enabled)
-// - src/app/dev-info/page.tsx (ISR enabled)
+// - src/app/blog/[slug]/page.tsx (ISR enabled: 86400)
+// - src/app/blog/page/[page]/page.tsx (ISR enabled: 3600)
+// - src/app/sitemap-isr.xml/route.ts (ISR enabled: 21600)
 //
-// Note: Blog list page (src/app/blog/page.tsx) is now dynamic for immediate post visibility
+// Note: Blog list page (src/app/blog/page.tsx) is currently dynamic for immediate post visibility
 
 export const ISR_CONFIG = {
   // Blog pages revalidation timing (in seconds)
   BLOG_POST_REVALIDATE: 86400, // 24 hours - Individual blog posts (cost-optimized)
+  BLOG_PAGINATION_REVALIDATE: 3600, // 1 hour - Paginated blog archive pages
+  SITEMAP_ISR_REVALIDATE: 21600, // 6 hours - ISR sitemap
 
-  // Dev info page revalidation timing
-  DEV_INFO_PAGE_REVALIDATE: 1800, // 30 minutes - Dev info (cost-optimized)
+  // Dev info page revalidation timing (kept for local dev diagnostics)
+  DEV_INFO_PAGE_REVALIDATE: 1800, // 30 minutes
 
   // Helper functions for display
   formatDuration: (seconds: number): string => {
@@ -26,11 +29,12 @@ export const ISR_CONFIG = {
 
   // Validation helper to ensure pages match config
   validatePageRevalidate: (
-    pageType: 'blog-post' | 'dev-info',
+    pageType: 'blog-post' | 'blog-pagination' | 'dev-info',
     actualValue: number
   ): boolean => {
     const expected = {
       'blog-post': ISR_CONFIG.BLOG_POST_REVALIDATE,
+      'blog-pagination': ISR_CONFIG.BLOG_PAGINATION_REVALIDATE,
       'dev-info': ISR_CONFIG.DEV_INFO_PAGE_REVALIDATE,
     }[pageType]
 

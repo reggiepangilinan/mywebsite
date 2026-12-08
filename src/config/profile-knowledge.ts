@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from '@/config/site'
+import { experienceData } from '@/app/about/experience-data'
 import { keySkillsData, skillsData } from '@/app/about/skills-data'
 
 export interface SiteSearchPage {
@@ -96,68 +97,7 @@ export const SITE_SEARCH_STARTER_PROMPTS: string[] = [
   'How can I connect with Reggie or view his code?',
 ]
 
-/**
- * Curated, privacy-safe professional career timeline (strictly excludes phone,
- * personal Gmail, birthday, home address, and any private PII).
- */
-const CAREER_HISTORY: CareerRoleSummary[] = [
-  {
-    title: 'Engineering Chapter Lead',
-    company: 'Woolworths Group',
-    period: 'Nov 2023 – Present',
-    location: 'Sydney, Australia',
-    stack:
-      'React, Angular, Adobe AEM, Next.js, Node.js, C#, ASP.NET Minimal API, Vertical Slice, GraphQL, SQL, MongoDB Atlas, Azure, Rancher, Dynatrace, Docker, Akamai, SEO, Microservices, Microfrontends, Lighthouse',
-    highlights: [
-      'Leads the product details web squad (engineers, product/business, and designers) for the Woolworths Supermarket website (product tiles, product details page, ratings & reviews).',
-      'Architected and executed uplifts for the product details, ratings, and review pages to improve UX, SEO, and Lighthouse performance.',
-      'Planned and delivered the React redesign of the supermarket product tile component with modern performance and accessibility standards.',
-    ],
-  },
-  {
-    title: 'Technical Lead',
-    company: 'WooliesX',
-    period: 'Nov 2022 – Dec 2023',
-    location: 'Sydney, Australia',
-    highlights: [
-      'Led a multidisciplinary squad managing product tiles, product details, tagging, and promotion services for Woolworths Supermarket.',
-      'Designed and delivered the Angular uplift for the core product tile component and improved reliability and performance of the pre-purchase promotions tagging service.',
-    ],
-  },
-  {
-    title: 'Senior Software Engineer',
-    company: 'WooliesX',
-    period: 'Sep 2021 – Nov 2022',
-    location: 'Sydney, Australia',
-    highlights: [
-      'Implemented complex pricing mechanics and promotional experiences including Member Price, Specials, Buy More Save More, and Lower Shelf Price.',
-      'Maintained the promotions tagging service and contributed to service modularisation.',
-    ],
-  },
-  {
-    title: 'Senior Software Engineer',
-    company: 'Zip Co',
-    period: 'Oct 2020 – Sep 2021',
-    location: 'Sydney, Australia',
-    stack:
-      'React, Node.js, C#, ASP.NET API, GraphQL, SQL, MongoDB Atlas, Azure, New Relic, Kafka, Docker, Microservices, Microfrontends',
-    highlights: [
-      'Senior member of the customer acquisition engineering team for ZipAU, managing microservices for credit checks, identity validation, and fraud detection.',
-      'Delivered new ZipAU branding across customer acquisition pages.',
-    ],
-  },
-  {
-    title: '.NET Developer',
-    company: 'InfoTrack',
-    period: 'Jan 2019 – Oct 2020',
-    location: 'Sydney, Australia',
-    stack:
-      'React, Node.js, C#, ASP.NET API, REST, SQL, MSSQL, AWS, RabbitMQ, Rancher, Redis, DocuSign',
-    highlights: [
-      'Senior member of the PlanIT team building off-the-plan property management software and microservices for bulk property contract generation.',
-      'Implemented a new design system for an emerging internal React component library.',
-    ],
-  },
+const EARLIER_CAREER_HISTORY: CareerRoleSummary[] = [
   {
     title: 'Senior Engineer / Project Tech Lead',
     company: 'Adaca',
@@ -199,6 +139,22 @@ const CAREER_HISTORY: CareerRoleSummary[] = [
       'Started software engineering career in Makati building enterprise .NET web applications and SQL Server backends.',
     ],
   },
+]
+
+/**
+ * Curated, privacy-safe professional career timeline derived from `experienceData`
+ * plus earlier pre-2019 roles (strictly excludes private PII).
+ */
+const CAREER_HISTORY: CareerRoleSummary[] = [
+  ...experienceData.map((role) => ({
+    title: role.title,
+    company: role.company,
+    period: role.period,
+    location: role.location,
+    stack: role.stack,
+    highlights: [role.description, ...role.achievements],
+  })),
+  ...EARLIER_CAREER_HISTORY,
 ]
 
 /**

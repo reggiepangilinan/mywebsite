@@ -1,10 +1,15 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { BLOCKS, Document } from '@contentful/rich-text-types'
 
 export interface TocHeading {
   id: string
   text: string
   level: 2
+}
+
+export interface RichTextNodeLike {
+  nodeType?: string
+  value?: string
+  content?: RichTextNodeLike[]
 }
 
 /**
@@ -25,7 +30,9 @@ export function stripEmojis(text: string): string {
 /**
  * Recursively extracts plain text from a Contentful Rich Text node.
  */
-export function extractNodePlainText(node: any): string {
+export function extractNodePlainText(
+  node: RichTextNodeLike | null | undefined
+): string {
   if (!node) return ''
   if (typeof node.value === 'string') return node.value
   if (Array.isArray(node.content)) {
@@ -91,9 +98,11 @@ export function extractHeadingsFromRichText(
     return headings
   }
 
-  const nodes = Array.isArray(content.content) ? content.content : []
+  const nodes = Array.isArray(content.content)
+    ? (content.content as unknown as RichTextNodeLike[])
+    : []
   for (const node of nodes) {
-    const level = HEADING_LEVEL_MAP[node?.nodeType]
+    const level = node?.nodeType ? HEADING_LEVEL_MAP[node.nodeType] : undefined
     if (!level) continue
     const rawText = extractNodePlainText(node).trim()
     if (!rawText) continue

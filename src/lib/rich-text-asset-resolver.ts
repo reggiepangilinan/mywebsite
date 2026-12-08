@@ -1,5 +1,24 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Document } from '@contentful/rich-text-types'
 import { getContentfulClient } from '@/lib/contentful'
+
+interface AssetFileLike {
+  url?: string
+}
+
+interface AssetTargetLike {
+  sys?: { id?: string }
+  fields?: { file?: AssetFileLike }
+}
+
+interface RichTextAssetNode {
+  nodeType?: string
+  data?: {
+    target?: AssetTargetLike
+    [key: string]: unknown
+  }
+  content?: RichTextAssetNode[]
+  [key: string]: unknown
+}
 
 /**
  * Resolve any embedded Contentful RichText assets that were not already
@@ -7,22 +26,25 @@ import { getContentfulClient } from '@/lib/contentful'
  * whenever all embedded assets already have `fields.file.url`.
  */
 export async function resolveRichTextAssets(
-  richTextContent: any,
+  richTextContent: Document,
   options: { preview?: boolean } = {}
-): Promise<any> {
+): Promise<Document> {
   if (!richTextContent || !richTextContent.content) {
     return richTextContent
   }
 
+  const rootNode = richTextContent as unknown as RichTextAssetNode
+
   // Collect only embedded asset IDs missing resolved file metadata
   const unresolvedIds = new Set<string>()
-  const findUnresolvedAssetIds = (node: any): void => {
+  const findUnresolvedAssetIds = (node: RichTextAssetNode): void => {
+    const targetId = node.data?.target?.sys?.id
     if (
       node.nodeType === 'embedded-asset-block' &&
-      node.data?.target?.sys?.id &&
+      targetId &&
       !node.data?.target?.fields?.file?.url
     ) {
-      unresolvedIds.add(node.data.target.sys.id)
+      unresolvedIds.add(targetId)
     }
 
     if (Array.isArray(node.content)) {
@@ -32,7 +54,7 @@ export async function resolveRichTextAssets(
     }
   }
 
-  findUnresolvedAssetIds(richTextContent)
+  findUnresolvedAssetIds(rootNode)
 
   if (unresolvedIds.size === 0) {
     return richTextContent
@@ -49,26 +71,29 @@ export async function resolveRichTextAssets(
   try {
     const assets = await client.getAssets({
       'sys.id[in]': Array.from(unresolvedIds),
-    } as any)
+    })
 
-    const assetMap = new Map()
+    const assetMap = new Map<string, unknown>()
     for (const asset of assets.items) {
       assetMap.set(asset.sys.id, asset)
     }
 
-    const replaceAssetReferences = (node: any): any => {
+    const replaceAssetReferences = (
+      node: RichTextAssetNode
+    ): RichTextAssetNode => {
+      const targetId = node.data?.target?.sys?.id
       if (
         node.nodeType === 'embedded-asset-block' &&
-        node.data?.target?.sys?.id &&
+        targetId &&
         !node.data?.target?.fields?.file?.url
       ) {
-        const fullAsset = assetMap.get(node.data.target.sys.id)
+        const fullAsset = assetMap.get(targetId)
         if (fullAsset) {
           return {
             ...node,
             data: {
               ...node.data,
-              target: fullAsset,
+              target: fullAsset as AssetTargetLike,
             },
           }
         }
@@ -84,7 +109,7 @@ export async function resolveRichTextAssets(
       return node
     }
 
-    return replaceAssetReferences(richTextContent)
+    return replaceAssetReferences(rootNode) as unknown as Document
   } catch (error) {
     console.error('Failed to resolve rich text assets:', error)
     return richTextContent

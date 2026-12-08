@@ -1,15 +1,47 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { documentToReactComponents } from '@contentful/rich-text-react-renderer'
-import { Document, BLOCKS, MARKS, INLINES } from '@contentful/rich-text-types'
+import {
+  documentToReactComponents,
+  type Options,
+} from '@contentful/rich-text-react-renderer'
+import {
+  Document,
+  BLOCKS,
+  MARKS,
+  INLINES,
+  type Block,
+  type Inline,
+  type Text,
+} from '@contentful/rich-text-types'
 import React, { ReactNode } from 'react'
 import EmbeddedImage from '@/components/EmbeddedImage'
 import GitHubGist from '@/components/GitHubGist'
 import styles from './RichTextRenderer.module.css'
 import { isSafeHref } from '@/lib/security'
-import { createHeadingSlug, extractNodePlainText } from '@/lib/toc'
+import {
+  createHeadingSlug,
+  extractNodePlainText,
+  type RichTextNodeLike,
+} from '@/lib/toc'
 
 interface RichTextRendererProps {
   content: Document
+}
+
+interface EmbeddedAssetTarget {
+  fields?: {
+    title?: string
+    description?: string
+    file?: {
+      url?: string
+      fileName?: string
+      contentType?: string
+      details?: {
+        image?: {
+          width?: number
+          height?: number
+        }
+      }
+    }
+  }
 }
 
 // Helper function to detect and extract GitHub Gist information from URLs or script tags
@@ -85,18 +117,19 @@ const renderAssetPlaceholder = (message: string) => (
 )
 
 // Custom rendering options for rich text content
-const renderOptions = {
+const renderOptions: Options = {
   renderNode: {
-    [BLOCKS.PARAGRAPH]: (node: any, children: ReactNode) => {
+    [BLOCKS.PARAGRAPH]: (node: Block | Inline, children: ReactNode) => {
       // Check if this paragraph contains only a GitHub Gist link that should be embedded
       if (node.content && node.content.length === 1) {
         const child = node.content[0]
 
         // Case 1: Hyperlink with Gist URL
         if (child.nodeType === 'hyperlink') {
-          const url = child.data.uri
+          const url = typeof child.data?.uri === 'string' ? child.data.uri : ''
           const gistInfo = parseGitHubGistUrl(url)
-          const linkText = child.content?.[0]?.value || ''
+          const firstChild = child.content?.[0] as Text | undefined
+          const linkText = firstChild?.value || ''
           const isGistEmbed =
             gistInfo.isGist &&
             (linkText === url || linkText.includes('gist.github.com'))
@@ -116,7 +149,7 @@ const renderOptions = {
 
         // Case 2: Text content containing script tag or Gist URL
         if (child.nodeType === 'text') {
-          const textContent = child.value || ''
+          const textContent = (child as Text).value || ''
           const gistInfo = parseGitHubGistUrl(textContent)
 
           if (gistInfo.isGist && gistInfo.gistId) {
@@ -146,36 +179,36 @@ const renderOptions = {
     [BLOCKS.TABLE_ROW]: () => null,
     [BLOCKS.TABLE_CELL]: () => null,
     [BLOCKS.TABLE_HEADER_CELL]: () => null,
-    [BLOCKS.HEADING_2]: (node: any, children: ReactNode) => (
+    [BLOCKS.HEADING_2]: (_node, children: ReactNode) => (
       <h2 className={styles.heading2}>{children}</h2>
     ),
-    [BLOCKS.HEADING_3]: (node: any, children: ReactNode) => (
+    [BLOCKS.HEADING_3]: (_node, children: ReactNode) => (
       <h3 className={styles.heading3}>{children}</h3>
     ),
-    [BLOCKS.HEADING_4]: (node: any, children: ReactNode) => (
+    [BLOCKS.HEADING_4]: (_node, children: ReactNode) => (
       <h4 className={styles.heading4}>{children}</h4>
     ),
-    [BLOCKS.HEADING_5]: (node: any, children: ReactNode) => (
+    [BLOCKS.HEADING_5]: (_node, children: ReactNode) => (
       <h5 className={styles.heading5}>{children}</h5>
     ),
-    [BLOCKS.HEADING_6]: (node: any, children: ReactNode) => (
+    [BLOCKS.HEADING_6]: (_node, children: ReactNode) => (
       <h6 className={styles.heading6}>{children}</h6>
     ),
-    [BLOCKS.UL_LIST]: (node: any, children: ReactNode) => (
+    [BLOCKS.UL_LIST]: (_node, children: ReactNode) => (
       <ul className={styles.unorderedList}>{children}</ul>
     ),
-    [BLOCKS.OL_LIST]: (node: any, children: ReactNode) => (
+    [BLOCKS.OL_LIST]: (_node, children: ReactNode) => (
       <ol className={styles.orderedList}>{children}</ol>
     ),
-    [BLOCKS.LIST_ITEM]: (node: any, children: ReactNode) => (
+    [BLOCKS.LIST_ITEM]: (_node, children: ReactNode) => (
       <li className={styles.listItem}>{children}</li>
     ),
-    [BLOCKS.QUOTE]: (node: any, children: ReactNode) => (
+    [BLOCKS.QUOTE]: (_node, children: ReactNode) => (
       <blockquote className={styles.blockquote}>{children}</blockquote>
     ),
     [BLOCKS.HR]: () => <hr className={styles.horizontalRule} />,
-    [BLOCKS.EMBEDDED_ASSET]: (node: any) => {
-      const asset = node.data?.target
+    [BLOCKS.EMBEDDED_ASSET]: (node: Block | Inline) => {
+      const asset = node.data?.target as EmbeddedAssetTarget | undefined
 
       if (!asset) return renderAssetPlaceholder('Missing asset data')
       if (!asset.fields) return renderAssetPlaceholder('Asset fields missing')
@@ -228,7 +261,7 @@ const renderOptions = {
         `Non-image asset: ${fileName || 'Unknown file'}`
       )
     },
-    [INLINES.HYPERLINK]: (node: any, children: ReactNode) => {
+    [INLINES.HYPERLINK]: (node: Block | Inline, children: ReactNode) => {
       const url = node.data?.uri
 
       if (!isSafeHref(url)) {
@@ -286,26 +319,28 @@ export default function RichTextRenderer({ content }: RichTextRendererProps) {
   }
 
   const usedHeadingIds = new Map<string, number>()
-  const getHeadingId = (node: any) => {
-    const text = extractNodePlainText(node).trim()
+  const getHeadingId = (node: Block | Inline) => {
+    const text = extractNodePlainText(
+      node as unknown as RichTextNodeLike
+    ).trim()
     return text ? createHeadingSlug(text, usedHeadingIds) : undefined
   }
 
-  const optionsWithHeadingIds = {
+  const optionsWithHeadingIds: Options = {
     ...renderOptions,
     renderNode: {
       ...renderOptions.renderNode,
-      [BLOCKS.HEADING_2]: (node: any, children: ReactNode) => (
+      [BLOCKS.HEADING_2]: (node, children: ReactNode) => (
         <h2 id={getHeadingId(node)} className={styles.heading2}>
           {children}
         </h2>
       ),
-      [BLOCKS.HEADING_3]: (node: any, children: ReactNode) => (
+      [BLOCKS.HEADING_3]: (node, children: ReactNode) => (
         <h3 id={getHeadingId(node)} className={styles.heading3}>
           {children}
         </h3>
       ),
-      [BLOCKS.HEADING_4]: (node: any, children: ReactNode) => (
+      [BLOCKS.HEADING_4]: (node, children: ReactNode) => (
         <h4 id={getHeadingId(node)} className={styles.heading4}>
           {children}
         </h4>

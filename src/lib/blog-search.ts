@@ -1,5 +1,6 @@
 import { blogConfig } from '@/config/blog'
 import { SITE_CONFIG } from '@/config/site'
+import { callGeminiJson } from '@/lib/gemini-client'
 import {
   AiSearchMatch,
   AiSearchResponse,
@@ -189,7 +190,6 @@ export async function runGeminiBlogSearch(
 
   const model =
     process.env.GEMINI_MODEL?.trim() || blogConfig.search.defaultGeminiModel
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
 
   const catalogContext = buildRankedCatalogContext(
     trimmedQuery,
@@ -222,126 +222,71 @@ export async function runGeminiBlogSearch(
     .filter((line) => line !== null)
     .join('\n')
 
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 15_000)
+  const geminiResult = await callGeminiJson<GeminiRawResult>({
+    apiKey,
+    model,
+    systemInstruction,
+    userPrompt,
+    responseSchema: GEMINI_RESPONSE_SCHEMA,
+    logPrefix: 'BlogSearch',
+  })
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemInstruction }],
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userPrompt }],
-          },
-        ],
-        generationConfig: {
-          maxOutputTokens: 2048,
-          responseMimeType: 'application/json',
-          responseSchema: GEMINI_RESPONSE_SCHEMA,
-        },
-      }),
-      signal: controller.signal,
-    })
-
-    clearTimeout(timeout)
-
-    if (!response.ok) {
-      const errorSnippet = await response.text().catch(() => '')
-      console.warn(
-        `[BlogSearch] Gemini API (${model}) returned HTTP ${response.status}: ${errorSnippet.slice(0, 200)}`
-      )
-      const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
-      return {
-        ...fallback,
-        fallbackReason: `gemini-http-${response.status}`,
-      }
-    }
-
-    const data = (await response.json()) as {
-      candidates?: Array<{
-        content?: {
-          parts?: Array<{ text?: string }>
-        }
-      }>
-    }
-
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text
-    if (!rawText) {
-      const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
-      return {
-        ...fallback,
-        fallbackReason: 'empty-gemini-response',
-      }
-    }
-
-    const parsed = JSON.parse(rawText) as GeminiRawResult
-    const validSlugs = new Set(scopedCatalog.map((p) => p.slug))
-    const seenSlugs = new Set<string>()
-
-    const validatedResults: AiSearchMatch[] = Array.isArray(parsed.results)
-      ? parsed.results
-          .filter((item): item is { slug: string; relevanceReason: string } => {
-            if (
-              !item ||
-              typeof item.slug !== 'string' ||
-              !validSlugs.has(item.slug) ||
-              seenSlugs.has(item.slug)
-            ) {
-              return false
-            }
-            seenSlugs.add(item.slug)
-            return true
-          })
-          .slice(0, 6)
-          .map((item) => ({
-            slug: item.slug,
-            relevanceReason:
-              typeof item.relevanceReason === 'string' &&
-              item.relevanceReason.trim()
-                ? item.relevanceReason.trim().slice(0, 180)
-                : 'Relevant to your query.',
-          }))
-      : []
-
-    const suggestedQueries = Array.isArray(parsed.suggestedQueries)
-      ? parsed.suggestedQueries
-          .filter(
-            (q): q is string => typeof q === 'string' && q.trim().length > 0
-          )
-          .map((q) => q.trim().slice(0, 100))
-          .slice(0, 3)
-      : []
-
-    const answer =
-      typeof parsed.answer === 'string' && parsed.answer.trim()
-        ? parsed.answer.trim()
-        : null
-
-    return {
-      mode: 'ai',
-      query: trimmedQuery,
-      answer,
-      results: validatedResults,
-      suggestedQueries,
-    }
-  } catch (error) {
-    console.warn(
-      '[BlogSearch] Gemini request failed; falling back to local search:',
-      error instanceof Error ? error.message : 'Unknown error'
-    )
+  if (!geminiResult.ok) {
     const fallback = runLocalBlogSearch(trimmedQuery, catalog, activeTag)
     return {
       ...fallback,
-      fallbackReason:
-        error instanceof SyntaxError ? 'invalid-json' : 'request-error',
+      fallbackReason: geminiResult.reason,
     }
+  }
+
+  const parsed = geminiResult.data
+  const validSlugs = new Set(scopedCatalog.map((p) => p.slug))
+  const seenSlugs = new Set<string>()
+
+  const validatedResults: AiSearchMatch[] = Array.isArray(parsed.results)
+    ? parsed.results
+        .filter((item): item is { slug: string; relevanceReason: string } => {
+          if (
+            !item ||
+            typeof item.slug !== 'string' ||
+            !validSlugs.has(item.slug) ||
+            seenSlugs.has(item.slug)
+          ) {
+            return false
+          }
+          seenSlugs.add(item.slug)
+          return true
+        })
+        .slice(0, 6)
+        .map((item) => ({
+          slug: item.slug,
+          relevanceReason:
+            typeof item.relevanceReason === 'string' &&
+            item.relevanceReason.trim()
+              ? item.relevanceReason.trim().slice(0, 180)
+              : 'Relevant to your query.',
+        }))
+    : []
+
+  const suggestedQueries = Array.isArray(parsed.suggestedQueries)
+    ? parsed.suggestedQueries
+        .filter(
+          (q): q is string => typeof q === 'string' && q.trim().length > 0
+        )
+        .map((q) => q.trim().slice(0, 100))
+        .slice(0, 3)
+    : []
+
+  const answer =
+    typeof parsed.answer === 'string' && parsed.answer.trim()
+      ? parsed.answer.trim()
+      : null
+
+  return {
+    mode: 'ai',
+    query: trimmedQuery,
+    answer,
+    results: validatedResults,
+    suggestedQueries,
   }
 }
