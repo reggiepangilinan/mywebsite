@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { SITE_CONFIG } from '@/config/site'
-import { BlogPostFields, getBlogPosts } from '@/lib/contentful'
+import { BlogPostFields, getBlogPostSummaries } from '@/lib/contentful'
 import { joinUrl } from '@/lib/url-utils'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,9 @@ export const dynamic = 'force-dynamic'
  * of the site, author identity, and every published blog post.
  */
 export async function GET() {
-  const { items: posts } = await getBlogPosts(1000, 0)
+  const { items: posts } = await getBlogPostSummaries(1000, 0, {
+    includeFeaturedImage: false,
+  })
 
   const postLines =
     posts.length > 0

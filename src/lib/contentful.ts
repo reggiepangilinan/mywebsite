@@ -26,12 +26,17 @@ const previewClient =
       })
     : null
 
-function getContentfulClient(preview = false) {
+export function getContentfulClient(preview = false) {
   return preview ? previewClient : client
 }
 
 export interface ContentfulQueryOptions {
   preview?: boolean
+}
+
+export interface ContentfulSummaryOptions extends ContentfulQueryOptions {
+  /** Include linked featuredImage asset (default true; set false for sitemap/RSS/llms/related) */
+  includeFeaturedImage?: boolean
 }
 
 export interface BlogPostFields {
@@ -56,6 +61,83 @@ export type BlogPost = Entry<BlogPostSkeleton>
 export interface BlogPostsResponse {
   items: BlogPost[]
   total: number
+}
+
+const SUMMARY_SELECT_BASE = [
+  'sys.id',
+  'sys.createdAt',
+  'sys.updatedAt',
+  'fields.title',
+  'fields.subtitle',
+  'fields.slug',
+  'fields.excerpt',
+  'fields.publishDate',
+  'fields.tags',
+  'fields.author',
+] as const
+
+/**
+ * Lightweight projection query that omits full RichText `fields.content` and
+ * limits linked asset resolution. Ideal for `/blog`, sitemaps, RSS, `/llms.txt`,
+ * `/api/search/index`, and related posts.
+ */
+export async function getBlogPostSummaries(
+  limit = 10,
+  skip = 0,
+  options: ContentfulSummaryOptions = {}
+): Promise<BlogPostsResponse> {
+  const { preview = false, includeFeaturedImage = true } = options
+  const activeClient = getContentfulClient(preview)
+
+  if (!activeClient) {
+    await logAppEvent(
+      'Contentful',
+      `${preview ? 'Preview client' : 'Client'} not configured - returning empty blog post summaries`
+    )
+    return {
+      items: [],
+      total: 0,
+    }
+  }
+
+  try {
+    await logAppEvent(
+      'Contentful',
+      `Fetching blog post summaries - limit: ${limit}, skip: ${skip}, preview: ${preview}, image: ${includeFeaturedImage}`
+    )
+
+    const select = includeFeaturedImage
+      ? [...SUMMARY_SELECT_BASE, 'fields.featuredImage']
+      : [...SUMMARY_SELECT_BASE]
+
+    const response = await activeClient.getEntries<BlogPostSkeleton>({
+      content_type: 'blogPost',
+      limit,
+      skip,
+      select,
+      order: ['-fields.publishDate', '-sys.createdAt'],
+      include: includeFeaturedImage ? 1 : 0,
+    } as any)
+
+    await logAppEvent(
+      'Contentful',
+      `Blog post summaries fetched - ${response.items.length} items, total: ${response.total}, preview: ${preview}`
+    )
+
+    return {
+      items: response.items,
+      total: response.total,
+    }
+  } catch (error) {
+    await logAppEvent('Error', 'Failed to fetch blog post summaries', {
+      error: error instanceof Error ? error.message : error,
+      preview,
+    })
+    return {
+      items: [],
+      total: 0,
+    }
+  }
 }
 
 export async function getBlogPosts(
@@ -202,7 +284,10 @@ export async function getRelatedBlogPosts(
   limit = 3,
   options: ContentfulQueryOptions = {}
 ): Promise<BlogPost[]> {
-  const { items } = await getBlogPosts(50, 0, options)
+  const { items } = await getBlogPostSummaries(100, 0, {
+    preview: options.preview,
+    includeFeaturedImage: false,
+  })
   const normalizedTags = new Set(tags.map((t) => t.toLowerCase()))
 
   const candidates = items.filter((item) => {

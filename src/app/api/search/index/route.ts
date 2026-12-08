@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { blogConfig } from '@/config/blog'
 import { SITE_SEARCH_PAGES } from '@/config/profile-knowledge'
-import { getBlogPosts } from '@/lib/contentful'
+import { getBlogPostSummaries } from '@/lib/contentful'
 import { serializePostForList } from '@/lib/blog-post-serializer'
 
 export const dynamic = 'force-dynamic'
@@ -12,9 +12,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   try {
-    const { items: rawPosts } = await getBlogPosts(
+    const { items: rawPosts } = await getBlogPostSummaries(
       blogConfig.search.maxCatalogPosts,
-      0
+      0,
+      { includeFeaturedImage: false }
     )
 
     const posts = rawPosts.map(serializePostForList)

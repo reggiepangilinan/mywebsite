@@ -9,7 +9,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
-import QRCode from 'qrcode'
 import { lockBodyScroll } from '@/lib/scroll-lock'
 import styles from './PostShareBar.module.css'
 
@@ -194,6 +193,7 @@ export default function PostShareBar({
     setIsQrOpen(true)
     if (!qrSvg) {
       try {
+        const QRCode = (await import('qrcode')).default
         const [svgMarkup, pngDataUrl] = await Promise.all([
           QRCode.toString(url, {
             type: 'svg',

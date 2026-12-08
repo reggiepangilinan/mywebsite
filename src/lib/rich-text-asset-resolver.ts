@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { createClient } from 'contentful'
+import { getContentfulClient } from '@/lib/contentful'
 
-// Helper function to manually resolve asset references in rich text
+/**
+ * Resolve any embedded Contentful RichText assets that were not already
+ * populated inline by `include: 2`. Skips extra Contentful API round-trips
+ * whenever all embedded assets already have `fields.file.url`.
+ */
 export async function resolveRichTextAssets(
   richTextContent: any,
   options: { preview?: boolean } = {}
@@ -10,70 +14,55 @@ export async function resolveRichTextAssets(
     return richTextContent
   }
 
-  const { preview = false } = options
-  const spaceId = process.env.CONTENTFUL_SPACE_ID
-  const accessToken = preview
-    ? process.env.CONTENTFUL_PREVIEW_ACCESS_TOKEN
-    : process.env.CONTENTFUL_ACCESS_TOKEN
+  // Collect only embedded asset IDs missing resolved file metadata
+  const unresolvedIds = new Set<string>()
+  const findUnresolvedAssetIds = (node: any): void => {
+    if (
+      node.nodeType === 'embedded-asset-block' &&
+      node.data?.target?.sys?.id &&
+      !node.data?.target?.fields?.file?.url
+    ) {
+      unresolvedIds.add(node.data.target.sys.id)
+    }
 
-  if (!spaceId || !accessToken) {
+    if (Array.isArray(node.content)) {
+      for (const child of node.content) {
+        findUnresolvedAssetIds(child)
+      }
+    }
+  }
+
+  findUnresolvedAssetIds(richTextContent)
+
+  if (unresolvedIds.size === 0) {
+    return richTextContent
+  }
+
+  const { preview = false } = options
+  const client = getContentfulClient(preview)
+
+  if (!client) {
     console.warn('Contentful credentials not available for asset resolution')
     return richTextContent
   }
 
-  const client = createClient({
-    space: spaceId,
-    accessToken: accessToken,
-    ...(preview ? { host: 'preview.contentful.com' } : {}),
-  })
-
-  // Find all asset references in the rich text
-  const findAssetReferences = (node: any): string[] => {
-    const assetIds: string[] = []
-
-    if (
-      node.nodeType === 'embedded-asset-block' &&
-      node.data?.target?.sys?.id
-    ) {
-      assetIds.push(node.data.target.sys.id)
-    }
-
-    if (node.content) {
-      for (const child of node.content) {
-        assetIds.push(...findAssetReferences(child))
-      }
-    }
-
-    return assetIds
-  }
-
-  const assetIds = findAssetReferences(richTextContent)
-
-  if (assetIds.length === 0) {
-    return richTextContent
-  }
-
-  // Fetch all referenced assets
   try {
     const assets = await client.getAssets({
-      'sys.id[in]': assetIds,
+      'sys.id[in]': Array.from(unresolvedIds),
     } as any)
 
-    // Create a map of asset ID to asset data
     const assetMap = new Map()
     for (const asset of assets.items) {
       assetMap.set(asset.sys.id, asset)
     }
 
-    // Replace asset references with full asset data
     const replaceAssetReferences = (node: any): any => {
       if (
         node.nodeType === 'embedded-asset-block' &&
-        node.data?.target?.sys?.id
+        node.data?.target?.sys?.id &&
+        !node.data?.target?.fields?.file?.url
       ) {
-        const assetId = node.data.target.sys.id
-        const fullAsset = assetMap.get(assetId)
-
+        const fullAsset = assetMap.get(node.data.target.sys.id)
         if (fullAsset) {
           return {
             ...node,
@@ -85,7 +74,7 @@ export async function resolveRichTextAssets(
         }
       }
 
-      if (node.content) {
+      if (Array.isArray(node.content)) {
         return {
           ...node,
           content: node.content.map(replaceAssetReferences),

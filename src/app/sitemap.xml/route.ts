@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server'
 import { SITE_CONFIG } from '@/config/site'
-import { BlogPost, BlogPostFields, getBlogPosts } from '@/lib/contentful'
+import {
+  BlogPost,
+  BlogPostFields,
+  getBlogPostSummaries,
+} from '@/lib/contentful'
 import { joinUrl } from '@/lib/url-utils'
 
-// Always render fresh from Contentful (short 60s CDN cache, never browser-cached)
+// Always render fresh from Contentful (1h CDN cache + on-demand revalidation)
 export const dynamic = 'force-dynamic'
 
 function escapeXml(value: string): string {
@@ -34,8 +38,10 @@ function getPostLastMod(post: BlogPost): string {
 
 export async function GET() {
   try {
-    // Fetch all published blog posts (up to Contentful's 1000-entry page limit)
-    const { items: blogPosts } = await getBlogPosts(1000, 0)
+    // Fetch all published blog post metadata (up to Contentful's 1000-entry limit)
+    const { items: blogPosts } = await getBlogPostSummaries(1000, 0, {
+      includeFeaturedImage: false,
+    })
 
     const latestBlogDate =
       blogPosts.length > 0
