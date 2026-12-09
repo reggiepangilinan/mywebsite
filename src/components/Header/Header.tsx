@@ -229,11 +229,10 @@ export default function Header() {
       {mounted &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div
+          <nav
             className={`${styles.mobileMenu} ${isMenuOpen ? styles.mobileMenuOpen : ''}`}
             id="navigation-menu"
-            role="menu"
-            aria-label="Main navigation"
+            aria-label="Mobile navigation"
             aria-hidden={!isMenuOpen}
           >
             <div className={styles.mobileNavLinks}>
@@ -242,7 +241,6 @@ export default function Header() {
                 href="/"
                 className={`${styles.mobileNavLink} ${isActive('/') ? styles.mobileNavLinkActive : ''}`}
                 onClick={handleNavClick}
-                role="menuitem"
                 tabIndex={isMenuOpen ? 0 : -1}
               >
                 Home
@@ -251,7 +249,6 @@ export default function Header() {
                 href="/blog"
                 className={`${styles.mobileNavLink} ${isActive('/blog') ? styles.mobileNavLinkActive : ''}`}
                 onClick={handleNavClick}
-                role="menuitem"
                 tabIndex={isMenuOpen ? 0 : -1}
               >
                 Blog
@@ -260,7 +257,6 @@ export default function Header() {
                 href="/about"
                 className={`${styles.mobileNavLink} ${isActive('/about') ? styles.mobileNavLinkActive : ''}`}
                 onClick={handleNavClick}
-                role="menuitem"
                 tabIndex={isMenuOpen ? 0 : -1}
               >
                 About
@@ -325,7 +321,7 @@ export default function Header() {
             <div className={styles.mobileThemeToggle} aria-label="Theme toggle">
               <ThemeToggle />
             </div>
-          </div>,
+          </nav>,
           document.body
         )}
 

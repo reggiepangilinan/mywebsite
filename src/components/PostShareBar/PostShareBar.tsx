@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { lockBodyScroll } from '@/lib/scroll-lock'
 import styles from './PostShareBar.module.css'
 
@@ -150,7 +151,10 @@ export default function PostShareBar({
   const [qrPngUrl, setQrPngUrl] = useState<string>('')
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
   const triggerButtonRef = useRef<HTMLButtonElement | null>(null)
+  const qrDialogRef = useRef<HTMLDivElement | null>(null)
   const dialogTitleId = useId()
+
+  useFocusTrap(qrDialogRef, isQrOpen, closeButtonRef)
 
   // Safely detect Web Share API after hydration without SSR mismatch
   const canNativeShare = useSyncExternalStore(
@@ -313,6 +317,7 @@ export default function PostShareBar({
             role="presentation"
           >
             <div
+              ref={qrDialogRef}
               className={styles.modal}
               role="dialog"
               aria-modal="true"

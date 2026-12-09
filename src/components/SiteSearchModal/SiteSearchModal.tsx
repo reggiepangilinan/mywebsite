@@ -2,6 +2,7 @@
 
 import {
   FormEvent,
+  KeyboardEvent as ReactKeyboardEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -16,6 +17,7 @@ import {
   SITE_SEARCH_STARTER_PROMPTS,
   SiteSearchPage,
 } from '@/config/profile-knowledge'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import type { BlogPost, BlogPostFields } from '@/lib/contentful'
 import { buildSearchableCatalog } from '@/lib/blog-search-local'
 import { runLocalSiteSearch, SiteSearchResponse } from '@/lib/site-search-local'
@@ -58,8 +60,11 @@ export default function SiteSearchModal() {
     SITE_SEARCH_STARTER_PROMPTS.slice(0, 2)
   )
 
+  const dialogRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+
+  useFocusTrap(dialogRef, isOpen, inputRef)
 
   const postsBySlug = useMemo(() => {
     const map = new Map<string, BlogPost>()
@@ -278,6 +283,35 @@ export default function SiteSearchModal() {
       )
   }, [aiResponse, localResults.matchedPosts, postsBySlug, query])
 
+  const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    const navigableItems = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        `.${styles.body} a[href], .${styles.body} button:not([disabled])`
+      )
+    )
+    if (navigableItems.length === 0) return
+
+    const active = document.activeElement as HTMLElement | null
+    const currentIndex = active ? navigableItems.indexOf(active) : -1
+
+    event.preventDefault()
+    if (event.key === 'ArrowDown') {
+      const nextIndex =
+        currentIndex < 0 ? 0 : (currentIndex + 1) % navigableItems.length
+      navigableItems[nextIndex]?.focus()
+    } else {
+      if (currentIndex <= 0) {
+        inputRef.current?.focus()
+      } else {
+        navigableItems[currentIndex - 1]?.focus()
+      }
+    }
+  }
+
   if (!isOpen || typeof document === 'undefined') return null
 
   const hasQuery = query.trim().length > 0
@@ -291,10 +325,12 @@ export default function SiteSearchModal() {
       role="presentation"
     >
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-label="Site-wide AI search"
+        onKeyDown={handleDialogKeyDown}
       >
         <div className={styles.header}>
           <form
