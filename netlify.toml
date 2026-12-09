@@ -9,12 +9,6 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# Handle trailing slashes
-[[redirects]]
-  from = "/about/"
-  to = "/about"
-  status = 301
-
 # Headers for security and performance (framing is controlled via CSP frame-ancestors in src/proxy.ts)
 [[headers]]
   for = "/*"
