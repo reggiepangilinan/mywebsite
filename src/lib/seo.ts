@@ -155,11 +155,13 @@ export function generatePageMetadata({
       canonical: pageUrl,
     },
 
-    // Additional structured data
-    other: {
-      'article:author': author || SITE_CONFIG.author,
-      ...(publishDate && { 'article:published_time': publishDate }),
-    },
+    // Additional structured data (only emit article:* meta tags on article pages)
+    ...(type === 'article' && {
+      other: {
+        'article:author': author || SITE_CONFIG.author,
+        ...(publishDate && { 'article:published_time': publishDate }),
+      },
+    }),
   }
 }
 

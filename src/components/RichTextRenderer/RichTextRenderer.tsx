@@ -11,9 +11,11 @@ import {
   type Inline,
   type Text,
 } from '@contentful/rich-text-types'
+import Link from 'next/link'
 import React, { ReactNode } from 'react'
 import EmbeddedImage from '@/components/EmbeddedImage'
 import GitHubGist from '@/components/GitHubGist'
+import { SITE_CONFIG } from '@/config/site'
 import styles from './RichTextRenderer.module.css'
 import { isSafeHref } from '@/lib/security'
 import {
@@ -21,6 +23,28 @@ import {
   extractNodePlainText,
   type RichTextNodeLike,
 } from '@/lib/toc'
+
+const SITE_HOST = new URL(SITE_CONFIG.url).hostname.replace(/^www\./, '')
+
+function resolveInternalHref(href: string): string | null {
+  const trimmed = href.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed
+  }
+  if (trimmed.startsWith('#')) {
+    return trimmed
+  }
+  try {
+    const parsed = new URL(trimmed)
+    const host = parsed.hostname.replace(/^www\./, '')
+    if (host === SITE_HOST) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}` || '/'
+    }
+  } catch {
+    // Non-URL string; treat as external/non-internal
+  }
+  return null
+}
 
 interface RichTextRendererProps {
   content: Document
@@ -266,6 +290,15 @@ const renderOptions: Options = {
 
       if (!isSafeHref(url)) {
         return <span>{children}</span>
+      }
+
+      const internalHref = resolveInternalHref(url)
+      if (internalHref) {
+        return (
+          <Link href={internalHref} className={styles.link}>
+            {children}
+          </Link>
+        )
       }
 
       return (
