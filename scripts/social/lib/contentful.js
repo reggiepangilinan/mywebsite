@@ -103,7 +103,7 @@ function sortPosts(posts, order) {
  */
 async function fetchPublishedPosts({ order = 'oldest' } = {}) {
   const siteUrl = getSiteUrl()
-  const indexUrl = `${siteUrl}/api/search/index`
+  const indexUrl = `${siteUrl}/api/search/index?includeImages=1`
 
   const res = await fetch(indexUrl, {
     headers: { Accept: 'application/json' },

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { blogConfig } from '@/config/blog'
 import { SITE_SEARCH_PAGES } from '@/config/profile-knowledge'
 import { getBlogPostSummaries } from '@/lib/contentful'
@@ -9,13 +9,17 @@ export const dynamic = 'force-dynamic'
 /**
  * Lightweight site-wide search index fetched lazily when a visitor opens the ⌘K modal.
  * Keeps static pages (/ and /about) completely static with zero initial bundle bloat.
+ * Pass `?includeImages=1` when consumers (such as social syndication) need hero image URLs.
  */
-export async function GET() {
+export async function GET(request?: NextRequest) {
   try {
+    const includeFeaturedImage =
+      request?.nextUrl?.searchParams?.get('includeImages') === '1'
+
     const { items: rawPosts } = await getBlogPostSummaries(
       blogConfig.search.maxCatalogPosts,
       0,
-      { includeFeaturedImage: false }
+      { includeFeaturedImage }
     )
 
     const posts = rawPosts.map(serializePostForList)
